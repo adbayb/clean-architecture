@@ -1,9 +1,9 @@
 import { createContext, use, useMemo } from "react";
 import type { PropsWithChildren } from "react";
-import { createDependencyInjection } from "../../../../shared";
-import { createBookmarkEntityGateway } from "../adapters/bookmark-entity-gateway";
-import type { BookmarkEntityGatewayBoundary } from "../entities/bookmark-entity";
-import { createInMemoryBookmarkDataSource } from "./in-memory-bookmark-data-source";
+import { createDependencyInjection } from "../../../../../shared";
+import { createBookmarkEntityGateway } from "../../adapters/bookmark-entity-gateway";
+import type { BookmarkEntityGatewayBoundary } from "../../entities/bookmark-entity";
+import { createInMemoryBookmarkDataSource } from "../data-sources/in-memory-bookmark-data-source";
 
 type BookmarkEntityGatewayProviderProps = PropsWithChildren;
 

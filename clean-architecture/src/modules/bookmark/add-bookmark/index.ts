@@ -1,1 +1,1 @@
-export { BookmarkButton } from "./frameworks/bookmark-button";
+export { BookmarkButton } from "./frameworks/react/bookmark-button";

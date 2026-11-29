@@ -3,6 +3,31 @@ import stackConfig from "@adbayb/stack/oxlint";
 export default {
 	...stackConfig,
 	jsPlugins: [...stackConfig.jsPlugins, "eslint-plugin-boundaries"],
+	overrides: [
+		...stackConfig.overrides,
+		{
+			// React is a framework detail: only `frameworks/react` (and hosts) may import it.
+			files: [
+				"clean-architecture/src/modules/*/*/entities/**/*",
+				"clean-architecture/src/modules/*/*/use-cases/**/*",
+				"clean-architecture/src/modules/*/*/adapters/**/*",
+				"clean-architecture/src/modules/*/*/frameworks/data-sources/**/*",
+			],
+			rules: {
+				"no-restricted-imports": [
+					"error",
+					{
+						patterns: [
+							{
+								group: ["react", "react/*", "react-dom", "react-dom/*"],
+								message: "Only `frameworks/react` can depend on React.",
+							},
+						],
+					},
+				],
+			},
+		},
+	],
 	rules: {
 		...stackConfig.rules,
 		// Enforce architecture boundaries and Clean Architecture dependency rules for direct imports.

@@ -1,5 +1,5 @@
-import { createNetworkDataSourceFactory, success } from "../../../../shared";
-import type { ProductDataSourceBoundary } from "../adapters/product-entity-gateway";
+import { createNetworkDataSourceFactory, success } from "../../../../../shared";
+import type { ProductDataSourceBoundary } from "../../adapters/product-entity-gateway";
 
 type ProductDummyJsonDataSourceDto = {
 	id: number;

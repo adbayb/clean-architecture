@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 const root = resolve(import.meta.dirname, "../..");
 const sourceRoot = "clean-architecture/src";
@@ -29,6 +29,44 @@ const createSpecifier = (fromPath: string, toPath: string) => {
 
 	return path.startsWith(".") ? path : `./${path}`;
 };
+
+describe("framework technology boundaries", () => {
+	const probes: string[] = [];
+
+	afterEach(() => {
+		for (const probe of probes.splice(0)) {
+			rmSync(probe, { force: true });
+		}
+	});
+
+	test.each([
+		["entity", `${product}/entities/react-probe.ts`, true],
+		["use case", `${feature}/use-cases/react-probe.ts`, true],
+		["adapter", `${product}/adapters/react-probe.ts`, true],
+		["data source", `${product}/frameworks/data-sources/react-probe.ts`, true],
+		["react framework", `${product}/frameworks/react/react-probe.ts`, false],
+	] as const)("should check React imports from %s", (_name, from, forbidden) => {
+		// The override globs are relative to the real configuration, so probes live in the source tree.
+		const probe = join(root, from);
+
+		probes.push(probe);
+		mkdirSync(dirname(probe), { recursive: true });
+
+		writeFileSync(
+			probe,
+			'import type { ReactNode } from "react";\n\nexport type Node = ReactNode;\n',
+		);
+
+		const result = spawnSync(
+			join(root, "node_modules/.bin/oxlint"),
+			["-c", join(root, "oxlint.config.ts"), "-f", "json", probe],
+			{ cwd: root, encoding: "utf8" },
+		);
+
+		expect(result.error).toBeUndefined();
+		expect(result.stdout.includes("no-restricted-imports")).toBe(forbidden);
+	});
+});
 
 describe("architecture boundaries", () => {
 	beforeAll(() => {

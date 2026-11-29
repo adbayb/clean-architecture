@@ -5,4 +5,4 @@ export {
 	BookmarkEntityGatewayProvider,
 	useBookmarkChangeSubscription,
 	useBookmarkEntityGateway,
-} from "./frameworks/bookmark-entity-gateway-provider";
+} from "./frameworks/react/bookmark-entity-gateway-provider";

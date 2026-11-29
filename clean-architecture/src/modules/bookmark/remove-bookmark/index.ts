@@ -1,1 +1,1 @@
-export { useRemoveBookmark } from "./frameworks/use-remove-bookmark";
+export { useRemoveBookmark } from "./frameworks/react/use-remove-bookmark";

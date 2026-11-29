@@ -29,8 +29,8 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
     - `entities/index.ts`: inner-facing API (types, plus the factory only if inner layers need it).
     - `adapters/<unit>-entity-gateway.ts`: `EntityGatewayFactory` over a `DataSourceBoundary` DTO
       contract; maps DTOs to entities.
-    - `frameworks/`: data source implementation and a provider built with
-      `createDependencyInjection` (one context per module).
+    - `frameworks/data-sources/`: data source implementation.
+    - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module).
     - `index.ts`: outer API (gateway factory, provider, hook).
 2. **Feature slice** `<feature>/` (for example `get-products`, `add-bookmark`):
     - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
@@ -38,8 +38,8 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
     - `adapters/<feature>-controller.ts` (`ControllerFactory`),
       `adapters/<feature>-presenter.ts` (`PresenterFactory`) and
       `adapters/<feature>-view-model.ts` (`ViewModel`).
-    - `frameworks/`: a `use<Feature>` hook typed with `Hook` that wires gateway, interactor,
-      presenter and controller, and the React view.
+    - `frameworks/react/`: a `use<Feature>` hook typed with `Hook` that wires gateway,
+      interactor, presenter and controller, and the React view.
     - `index.ts`: public API of the slice.
 3. Expose the module API in `<module>/index.ts` and compose it in `hosts/web` (modules never import
    each other; use slots or providers).

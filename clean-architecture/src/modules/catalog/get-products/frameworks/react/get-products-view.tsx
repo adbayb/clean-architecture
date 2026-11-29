@@ -1,8 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import type { ReactElement } from "react";
-import { Box, Card, Heading, Input, NativeSelect, Text } from "../../../../shared/design-system";
-import { searchProducts } from "../adapters/search-products";
-import { sortProductsByPrice } from "../adapters/sort-products";
+import { Box, Card, Heading, Input, NativeSelect, Text } from "../../../../../shared/design-system";
+import { searchProducts } from "../../adapters/search-products";
+import { sortProductsByPrice } from "../../adapters/sort-products";
 import { useGetProducts } from "./use-get-products";
 
 type GetProductsViewProps = {

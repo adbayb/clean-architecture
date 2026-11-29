@@ -1,2 +1,2 @@
-export { BookmarksView } from "./frameworks/bookmarks-view";
-export { useViewBookmarks } from "./frameworks/use-view-bookmarks";
+export { BookmarksView } from "./frameworks/react/bookmarks-view";
+export { useViewBookmarks } from "./frameworks/react/use-view-bookmarks";

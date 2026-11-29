@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import type { Hook } from "../../../../shared";
-import { useProductEntityGateway } from "../../product";
-import { createGetProductsController } from "../adapters/get-products-controller";
-import type { GetProductsController } from "../adapters/get-products-controller";
-import { createGetProductsPresenter } from "../adapters/get-products-presenter";
-import type { GetProductsViewModel } from "../adapters/get-products-view-model";
-import { createGetProductsInteractor } from "../use-cases/get-products-use-case";
+import type { Hook } from "../../../../../shared";
+import { useProductEntityGateway } from "../../../product";
+import { createGetProductsController } from "../../adapters/get-products-controller";
+import type { GetProductsController } from "../../adapters/get-products-controller";
+import { createGetProductsPresenter } from "../../adapters/get-products-presenter";
+import type { GetProductsViewModel } from "../../adapters/get-products-view-model";
+import { createGetProductsInteractor } from "../../use-cases/get-products-use-case";
 
 export const useGetProducts: Hook<GetProductsController, GetProductsViewModel> = () => {
 	const { entityGateway } = useProductEntityGateway();

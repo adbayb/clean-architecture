@@ -19,11 +19,12 @@ is the product: a new module must look like the existing ones, not like a simpli
 - Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
   `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
   (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
-  `frameworks/` typed with `Hook`.
+  `frameworks/react/` typed with `Hook`.
 - Entity unit `<unit>` has `entities/<unit>-entity.ts` (`createEntityFactory`, guards, value
   objects, `EntityGatewayBoundary`), `adapters/<unit>-entity-gateway.ts` (`EntityGatewayFactory`
-  over a `DataSourceBoundary`, mapping DTOs to entities), a data source in `frameworks/`, and a
-  provider built with `createDependencyInjection`.
+  over a `DataSourceBoundary`, mapping DTOs to entities), a data source in
+  `frameworks/data-sources/`, and a provider in `frameworks/react/` built with
+  `createDependencyInjection`.
 - Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never
   entities. Presenters turn output data into view models. Failures travel as `Result` / `failure`
   data, not thrown errors.
@@ -32,6 +33,8 @@ is the product: a new module must look like the existing ones, not like a simpli
   work. Views call hooks, not use cases.
 - Modules never import each other; the host composes them (slots, providers). The design system
   is imported from `shared/design-system` by frameworks and hosts only.
+- `frameworks/` only contains `react/` (anything importing React: views, hooks, providers) and
+  `data-sources/` (I/O implementations). Nothing else may import React.
 - Import units only through their `index.ts`.
 
 ## Checks

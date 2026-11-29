@@ -1,5 +1,5 @@
-import { Box, Button, Heading, Text } from "../../../../shared/design-system";
-import { useRemoveBookmark } from "../../remove-bookmark";
+import { Box, Button, Heading, Text } from "../../../../../shared/design-system";
+import { useRemoveBookmark } from "../../../remove-bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
 export const BookmarksView = () => {

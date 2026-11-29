@@ -78,13 +78,14 @@ clean-architecture/src/
       index.ts                     # Module API
       get-products/
         adapters/                  # Controller, presenter, view model, search and sort helpers
-        frameworks/                # React view
+        frameworks/react/          # React view and hook
         use-cases/                 # Get products interactor
         index.ts                   # Feature API
       product/
         adapters/                  # Product gateway
         entities/                  # Entity and inner-facing API
-        frameworks/                # Data source and gateway provider
+        frameworks/data-sources/   # DummyJSON data source
+        frameworks/react/          # Gateway provider
         index.ts                   # Product unit API
     bookmark/
       index.ts                     # Module API
@@ -118,7 +119,7 @@ Its README describes the shared kernel concept; not everything in this directory
 - [Enterprise business rules (entities)](./clean-architecture/src/modules/catalog/product/entities/): Define domain entities, their validation, and the gateway contracts needed to access them. The product entity uses shared value objects for identity, creation date, and price.
 - [Application business rules (use cases)](./clean-architecture/src/modules/catalog/get-products/use-cases/): Coordinate application behavior through inner-owned contracts. The get-products interactor obtains products from a gateway and sends output to a presenter.
 - [Interface adapters](./clean-architecture/src/modules/catalog/get-products/adapters/): Translate between use cases and external representations. The controller invokes the interactor, the presenter formats its output for the view, and the [product gateway](./clean-architecture/src/modules/catalog/product/adapters/) converts data-source records into entities.
-- [Frameworks and drivers](./clean-architecture/src/modules/catalog/product/frameworks/): Integrate external technologies. The example uses a React view and provider and a DummyJSON network data source.
+- [Frameworks and drivers](./clean-architecture/src/modules/catalog/product/frameworks/): Integrate external technologies, grouped by role: `react/` holds everything that imports React (views, hooks, providers) and `data-sources/` holds I/O implementations. The example uses a React view and provider and a DummyJSON network data source.
 - [Hosts](./clean-architecture/src/hosts/): Form the outermost layer, providing entry points and composing the application. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server, and wires the inner layers. The host is not depicted in the diagram above. Here, the web host composes the catalog and bookmark views and their providers; the product provider constructs the gateway and data source.
 
 ### Components

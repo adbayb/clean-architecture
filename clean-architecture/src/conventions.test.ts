@@ -6,6 +6,10 @@ import { describe, expect, test } from "vitest";
 
 const modulesRoot = resolve(import.meta.dirname, "modules");
 
+const listEntries = (path: string) => {
+	return existsSync(path) ? readdirSync(path) : [];
+};
+
 const listDirectories = (path: string) => {
 	return readdirSync(path, { withFileTypes: true })
 		.filter((entry) => {
@@ -53,6 +57,7 @@ const units = listDirectories(modulesRoot).flatMap((moduleName) => {
 		return {
 			label: `${moduleName}/${name}`,
 			conventions: isFeature ? featureConventions(name) : entityConventions(name),
+			frameworkEntries: listEntries(join(path, "frameworks")),
 			path,
 		};
 	});
@@ -75,5 +80,17 @@ describe("module conventions", () => {
 		});
 
 		expect(violations).toStrictEqual([]);
+	});
+
+	test.each(
+		units.map((unit) => {
+			return [unit.label, unit] as const;
+		}),
+	)("should group frameworks by technology role in %s", (_label, unit) => {
+		const unexpected = unit.frameworkEntries.filter((entry) => {
+			return !["data-sources", "react"].includes(entry);
+		});
+
+		expect(unexpected).toStrictEqual([]);
 	});
 });
