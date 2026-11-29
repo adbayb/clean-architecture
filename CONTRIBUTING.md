@@ -32,7 +32,7 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
     - `frameworks/data-sources/`: data source implementation.
     - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module).
     - `index.ts`: outer API (gateway factory, provider, hook).
-2. **Feature slice** `<feature>/` (for example `get-products`, `add-bookmark`):
+2. **Feature slice** `<feature>/` (for example `get-products`, `toggle-bookmark`):
     - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
       `<Feature>Interactor` and `create<Feature>Interactor` typed with `UseCaseInteractorFactory`.
     - `adapters/<feature>-controller.ts` (`ControllerFactory`),
@@ -41,6 +41,8 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
     - `frameworks/react/`: a `use<Feature>` hook typed with `Hook` that wires gateway,
       interactor, presenter and controller, and the React view.
     - `index.ts`: public API of the slice.
+    - A feature slice must not import another feature slice: use the entity unit, a host slot, or
+      merge the slices (see the README section "Dependency rules and slice interactions").
 3. Expose the module API in `<module>/index.ts` and compose it in `hosts/web` (modules never import
    each other; use slots or providers).
 4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and

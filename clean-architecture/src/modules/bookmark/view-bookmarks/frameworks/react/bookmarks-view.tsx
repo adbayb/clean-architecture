@@ -1,10 +1,13 @@
-import { Box, Button, Heading, Text } from "../../../../../shared/design-system";
-import { useRemoveBookmark } from "../../../remove-bookmark";
+import type { ReactElement } from "react";
+import { Box, Heading, Text } from "../../../../../shared/design-system";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
-export const BookmarksView = () => {
+type BookmarksViewProps = {
+	readonly actionSlot: (bookmark: { id: string; title: string }) => ReactElement;
+};
+
+export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	const { viewModel } = useViewBookmarks();
-	const { controller: removeController, viewModel: removeViewModel } = useRemoveBookmark();
 
 	const bookmarks = viewModel.flatMap(({ payload, type }) => {
 		return type === "success" ? [payload] : [];
@@ -24,7 +27,7 @@ export const BookmarksView = () => {
 				as="output"
 				srOnly
 			>
-				{removeViewModel.payload}
+				{bookmarks.length} bookmarks.
 			</Box>
 			{errors.length > 0 && <Text>{errors.join("; ")}</Text>}
 			{bookmarks.length === 0 ? (
@@ -34,14 +37,7 @@ export const BookmarksView = () => {
 					{bookmarks.map(({ id, title }) => {
 						return (
 							<li key={id}>
-								<Text as="span">{title}</Text>{" "}
-								<Button
-									onClick={() => {
-										void removeController.execute({ id });
-									}}
-								>
-									Remove
-								</Button>
+								<Text as="span">{title}</Text> {actionSlot({ id, title })}
 							</li>
 						);
 					})}

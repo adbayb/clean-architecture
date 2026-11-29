@@ -13,7 +13,7 @@ export const Main = () => {
 				<ProductEntityGatewayProvider>
 					<GetProductsView actionSlot={renderBookmarkAction} />
 				</ProductEntityGatewayProvider>
-				<BookmarksView />
+				<BookmarksView actionSlot={renderBookmarkAction} />
 			</BookmarkEntityGatewayProvider>
 		</ChakraProvider>
 	);
@@ -22,8 +22,8 @@ export const Main = () => {
 const renderBookmarkAction = ({ id, title }: { id: string; title: string }) => {
 	return (
 		<BookmarkButton
+			id={id}
 			title={title}
-			productId={id}
 		/>
 	);
 };

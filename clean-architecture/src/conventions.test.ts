@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, test } from "vitest";
 
 const modulesRoot = resolve(import.meta.dirname, "modules");
@@ -49,6 +49,27 @@ const isViolated = (unitPath: string, [file, primitive]: readonly [string, strin
 	return !existsSync(path) || !readFileSync(path, "utf8").includes(primitive);
 };
 
+const listSourceFiles = (path: string) => {
+	return readdirSync(path, { recursive: true, withFileTypes: true })
+		.filter((entry) => {
+			return entry.isFile() && /\.tsx?$/u.test(entry.name);
+		})
+		.map((entry) => {
+			return join(entry.parentPath, entry.name);
+		});
+};
+
+const listRelativeImports = (file: string) => {
+	const content = readFileSync(file, "utf8");
+
+	return Array.from(
+		content.matchAll(/(?:from\s+|import\(\s*)["'](\.{1,2}\/[^"']*)["']/gu),
+		(match) => {
+			return match[1] ?? "";
+		},
+	);
+};
+
 const units = listDirectories(modulesRoot).flatMap((moduleName) => {
 	return listDirectories(join(modulesRoot, moduleName)).map((name) => {
 		const path = join(modulesRoot, moduleName, name);
@@ -58,10 +79,41 @@ const units = listDirectories(modulesRoot).flatMap((moduleName) => {
 			label: `${moduleName}/${name}`,
 			conventions: isFeature ? featureConventions(name) : entityConventions(name),
 			frameworkEntries: listEntries(join(path, "frameworks")),
+			isFeature,
 			path,
 		};
 	});
 });
+
+const featureLabels = new Set(
+	units
+		.filter((unit) => {
+			return unit.isFeature;
+		})
+		.map((unit) => {
+			return unit.label;
+		}),
+);
+
+const findImportedFeatures = (unit: { label: string; path: string }) => {
+	const importedFeatures = listSourceFiles(unit.path).flatMap((file) => {
+		return listRelativeImports(file).map((specifier) => {
+			return relative(modulesRoot, resolve(dirname(file), specifier))
+				.split(sep)
+				.slice(0, 2);
+		});
+	});
+
+	const otherFeatures = importedFeatures
+		.map(([moduleName, name]) => {
+			return `${moduleName}/${name}`;
+		})
+		.filter((label) => {
+			return label !== unit.label && featureLabels.has(label);
+		});
+
+	return otherFeatures;
+};
 
 describe("module conventions", () => {
 	test("should find units to check", () => {
@@ -92,5 +144,17 @@ describe("module conventions", () => {
 		});
 
 		expect(unexpected).toStrictEqual([]);
+	});
+
+	test.each(
+		units
+			.filter((unit) => {
+				return unit.isFeature;
+			})
+			.map((unit) => {
+				return [unit.label, unit] as const;
+			}),
+	)("should not import another feature slice from %s", (_label, unit) => {
+		expect(findImportedFeatures(unit)).toStrictEqual([]);
 	});
 });
