@@ -27,7 +27,9 @@ is the product: a new module must look like the existing ones, not like a simpli
 - Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never
   entities. Presenters turn output data into view models. Failures travel as `Result` / `failure`
   data, not thrown errors.
-- Controllers and use cases are async. Views call hooks, not use cases.
+- Controllers and use cases are async. A controller `await`s the use case and returns nothing (its
+  contract is `Promise<void>`), and the same applies to any `void` contract that delegates to async
+  work. Views call hooks, not use cases.
 - Modules never import each other; the host composes them (slots, providers). The design system
   is imported from `shared/design-system` by frameworks and hosts only.
 - Import units only through their `index.ts`.

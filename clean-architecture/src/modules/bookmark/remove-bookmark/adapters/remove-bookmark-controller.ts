@@ -9,7 +9,7 @@ export const createRemoveBookmarkController: ControllerFactory<
 > = (useCase) => {
 	return {
 		async execute(input) {
-			return useCase.execute(input);
+			await useCase.execute(input);
 		},
 	};
 };

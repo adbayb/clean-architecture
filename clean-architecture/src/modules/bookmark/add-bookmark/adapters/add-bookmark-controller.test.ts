@@ -8,4 +8,12 @@ describe(createAddBookmarkController, () => {
 		await createAddBookmarkController(useCase).execute({ id: "1", title: "Coffee" });
 		expect(useCase.execute).toHaveBeenCalledExactlyOnceWith({ id: "1", title: "Coffee" });
 	});
+
+	test("should not leak the use case output", async () => {
+		const useCase = { execute: vi.fn().mockResolvedValue("leak") };
+
+		await expect(
+			createAddBookmarkController(useCase).execute({ id: "1", title: "Coffee" }),
+		).resolves.toBeUndefined();
+	});
 });

@@ -9,7 +9,7 @@ export const createGetProductsController: ControllerFactory<
 > = (useCase) => {
 	return {
 		async execute() {
-			return useCase.execute({});
+			await useCase.execute({});
 		},
 	};
 };

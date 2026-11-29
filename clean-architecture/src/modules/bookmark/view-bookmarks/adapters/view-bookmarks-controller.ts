@@ -9,7 +9,7 @@ export const createViewBookmarksController: ControllerFactory<
 > = (useCase) => {
 	return {
 		async execute() {
-			return useCase.execute({});
+			await useCase.execute({});
 		},
 	};
 };
