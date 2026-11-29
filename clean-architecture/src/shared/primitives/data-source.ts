@@ -62,7 +62,7 @@ const request = async <Output>(
 	} = {},
 ) => {
 	const createError = (message: string) => {
-		return new Error([`An error occured while fetching \`${url}\`.`, message].join("\n"));
+		return new Error([`An error occurred while fetching \`${url}\`.`, message].join("\n"));
 	};
 
 	try {

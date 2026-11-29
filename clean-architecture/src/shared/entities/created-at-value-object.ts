@@ -5,15 +5,17 @@ export type CreatedAtValueObject = ValueObject<Value>;
 
 type Value = string;
 
-export const createCreatedAtValueObject = createValueObjectFactory<CreatedAtValueObject>(
-	(helpers) => {
-		const valueObject: CreatedAtValueObject = {
-			isEqualTo(value) {
-				return helpers.isEqualTo(valueObject, value);
-			},
-			value: new Date().toISOString(),
-		};
+/** Creates a creation date from an existing ISO date, or from the current time when omitted. */
+export const createCreatedAtValueObject = createValueObjectFactory<
+	CreatedAtValueObject,
+	undefined | Value
+>((helpers, input) => {
+	const valueObject: CreatedAtValueObject = {
+		isEqualTo(value) {
+			return helpers.isEqualTo(valueObject, value);
+		},
+		value: input ?? new Date().toISOString(),
+	};
 
-		return valueObject;
-	},
-);
+	return valueObject;
+});

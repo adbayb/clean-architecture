@@ -35,9 +35,9 @@ export const Guard = {
 
 		return success(input);
 	},
-	mustBePositiveInteger(input: number) {
+	mustBeNonNegativeNumber(input: number) {
 		if (input < 0) {
-			return failure(new TypeError(`\`${input}\` must be a positive integer`));
+			return failure(new TypeError(`\`${input}\` must be a non-negative number`));
 		}
 
 		return success(input);

@@ -7,7 +7,7 @@ type Value = number;
 
 export const createPriceValueObject = createValueObjectFactory<Result<PriceValueObject>, Value>(
 	(helpers, input) => {
-		const failedGuard = Guard.against(Guard.mustBePositiveInteger(input));
+		const failedGuard = Guard.against(Guard.mustBeNonNegativeNumber(input));
 
 		if (failedGuard) {
 			return failedGuard;

@@ -37,11 +37,15 @@ const formatProduct = ({
 	thumbnail,
 }: Extract<GetProductOutputData, { type: "success" }>["payload"]) => {
 	return {
-		formattedPrice: new Intl.NumberFormat("en-EN", {
+		id,
+		title,
+		brand,
+		formattedPrice: new Intl.NumberFormat("en-US", {
 			currency: "USD",
 			style: "currency",
 		}).format(price),
 		formattedTitle: title.toLocaleUpperCase(),
-		product: { id, title, brand, price, thumbnail },
+		price,
+		thumbnail,
 	};
 };

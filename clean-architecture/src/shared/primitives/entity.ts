@@ -31,7 +31,7 @@ export const createEntityFactory = <Output extends Entity, Input = unknown>(
 				return false;
 			}
 
-			return entity.id === value.id;
+			return entity.id.isEqualTo(value.id);
 		},
 		isInstanceOf(input): input is Entity {
 			if (Guard.mustBeRecord(input).type === "failure") {

@@ -21,15 +21,13 @@ describe(createGetProductsPresenter, () => {
 		expect(viewModel).toStrictEqual([
 			{
 				payload: {
+					id: "1",
+					title: "Coffee",
+					brand: "Acme",
 					formattedPrice: "$12.00",
 					formattedTitle: "COFFEE",
-					product: {
-						id: "1",
-						title: "Coffee",
-						brand: "Acme",
-						price: 12,
-						thumbnail: "image",
-					},
+					price: 12,
+					thumbnail: "image",
 				},
 				type: "success",
 			},
