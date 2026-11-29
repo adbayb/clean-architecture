@@ -176,21 +176,62 @@ The rules are independent and do not substitute for each other: a slice importin
 
 Each scope has only the patterns below; each keeps the scopes' members independent of one another.
 
-| Scope            | Pattern                                         | How it works                                                                                                                                                                                 | Use it for                                        | Watch out for                                                                                                                                        |
-| ---------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Slice to slice   | **Entity slice as the shared seam**             | Slices depend on the slice's contract (`entities/index.ts`) and, in `frameworks/react`, on its provider, hooks, and change notification (`useBookmarkChanges`)                               | Shared data and state inside a module             | Keep the slice small and stable; notifications are eventually consistent, so presenters must tolerate ordering (see `createToggleBookmarkPresenter`) |
-| Slice to slice   | **Merge the slices**                            | Slices that always change together and need each other's state are one capability (`toggle-bookmark` merges check, add, and remove)                                                          | When no other pattern fits                        | A wider use case input; split again only when the capabilities diverge                                                                               |
-| Slice or module  | **Host composition with a consumer-owned slot** | A slice declares a slot or callback typed with a minimal structural contract it owns (`actionSlot: ({ id, title }) => ReactElement`), and the host fills it with a slice or module component | Placing one slice's or module's UI inside another | Every host repeats the wiring and can drift: keep it declarative, logic stays in slices, extract the composition if a second host appears            |
-| Module to module | **Mapping at the host**                         | The host converts one module's output into the other module's input (a product becomes `{ id, title }` for the bookmark button), so no module knows the other's model                        | Data crossing a module boundary                   | Keep the mapping trivial; business conversion belongs in a module, not in the host                                                                   |
-| Module to module | **Shared kernel**                               | Domain-free primitives and value objects live in `shared` and are imported through `shared/index.ts`                                                                                         | Generic building blocks used by every module      | Keep it as small as possible: every change needs synchronization with all consumers                                                                  |
+| Scope            | Pattern                                         | Use it for                                        | Enforced by                                                        |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| Slice to slice   | **Entity slice as the shared seam**             | Shared data and state inside a module             | Lint and `architecture.test.ts`                                    |
+| Slice to slice   | **Merge the slices**                            | When no other pattern fits                        | Design decision, not enforceable                                   |
+| Slice or module  | **Host composition with a consumer-owned slot** | Placing one slice's or module's UI inside another | Lint and `architecture.test.ts` (the slot contract is convention)  |
+| Module to module | **Mapping at the host**                         | Data crossing a module boundary                   | `architecture.test.ts` (that the mapping is trivial is convention) |
+| Module to module | **Shared kernel**                               | Generic building blocks used by every module      | Lint and `architecture.test.ts` (its size is convention)           |
 
-Rejected patterns:
+##### Entity slice as the shared seam
 
-- Importing a sibling feature slice's public API: simplest to write, but a change in one slice ripples into the other. Enforced by `conventions.test.ts`.
-- Importing another module, through its public API or its internals: the same coupling at the bounded-context level, and it prevents extracting a module. Enforced by lint.
-- A global store or event bus shared by slices or modules: hidden coupling and implicit ordering.
+Slices depend on the entity slice's contract (`entities/index.ts`) and, in `frameworks/react`, on its provider, hooks, and change notification (`useBookmarkChanges`).
 
-To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability.
+- Pros: feature slices stay independent of each other; the shared state has one owner; the contract is typed and testable.
+- Cons: the entity slice becomes a stable dependency that is costly to change, so it must stay small; change notifications are eventually consistent, so presenters must tolerate ordering (see `createToggleBookmarkPresenter`).
+- Enforced: feature slices never import each other, an entity slice never imports a feature slice, and inner layers reach a sibling slice only through its `entities/index.ts`.
+
+##### Merge the slices
+
+Slices that always change together and need each other's state are one capability (`toggle-bookmark` merges check, add, and remove).
+
+- Pros: no cross-slice dependency to manage; one place to change; one presenter and one view model for a coherent behavior.
+- Cons: a wider use case input (`intent: "check" | "toggle"`); the strict separation of command and query responsibilities (CQS) is lost, as `toggle-bookmark` both reads and changes the bookmark state; the slice grows and must be split again when its capabilities diverge.
+- Enforced: not enforceable, as it is a design decision; the checks above only forbid the alternatives that couple slices.
+
+##### Host composition with a consumer-owned slot
+
+A slice declares a slot or callback typed with a minimal structural contract it owns (`actionSlot: ({ id, title }) => ReactElement`), and the host fills it with a slice or module component.
+
+- Pros: neither side knows the other, so slices and modules stay independently testable and replaceable; the consumer owns the contract, so the provider cannot widen it.
+- Cons: every host repeats the wiring, which can duplicate and drift over time; the composition is only checked at the host, so a wrong wiring fails late.
+- Mitigation: keep the wiring declarative, keep the logic inside slices, and extract the composition if a second host appears.
+- Enforced: a module never imports another module or a host, and a host only imports module public APIs; who owns the slot contract is a convention.
+
+##### Mapping at the host
+
+The host converts one module's output into the other module's input (a product becomes `{ id, title }` for the bookmark button), so no module knows the other's model.
+
+- Pros: modules keep their own language (no shared model between bounded contexts); changing one model only changes the host mapping.
+- Cons: the host gains a small piece of knowledge about both modules; a mapping with business rules would hide domain logic outside the modules.
+- Enforced: the host only imports module public APIs; keeping the mapping trivial is a convention.
+
+##### Shared kernel
+
+Domain-free primitives and value objects live in `shared` and are imported through `shared/index.ts` (and `shared/design-system` for UI).
+
+- Pros: one implementation of generic building blocks (entities, value objects, `Result`, guards); no duplication between modules.
+- Cons: every change needs synchronization with all consumers, and a growing kernel couples modules to each other indirectly.
+- Enforced: the kernel never imports modules or hosts, and modules and hosts only import its two entry points; keeping it small is a convention.
+
+##### Rejected patterns
+
+- Importing a sibling feature slice's public API. Pros: simplest to write. Cons: a change in one slice ripples into the other, and the dependency graph between slices grows. Enforced by `architecture.test.ts`.
+- Importing another module, through its public API or its internals. Pros: no host wiring. Cons: the same coupling at the bounded-context level, and it prevents extracting a module. Enforced by lint and `architecture.test.ts`.
+- A global store or event bus shared by slices or modules. Pros: decoupled senders and receivers. Cons: hidden coupling, implicit ordering, and no static dependency to review. Not detectable by the checks: it is a convention.
+
+To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability (accepting the loss of strict CQS).
 
 #### Enforcement
 
@@ -202,11 +243,10 @@ To choose: shared data or state inside a module goes through the entity slice; p
 | `shared`                | Nothing from modules or hosts                                                 | Modules, hosts                                       |
 | Host                    | Module public APIs (`modules/<module>/index.ts`), `shared`, the design system | Slices and internals of a module                     |
 
-The rules are checked by three tools:
+The rules are checked by two tools:
 
 - The [Oxlint boundary rules](./oxlint.config.ts) check layer direction, slice and module entry points, and the design system, and restrict React to `frameworks/react`. They check direct imports only: they do not follow dependencies through public barrels, check other external framework imports, or analyze dynamically computed import paths.
-- [`architecture.test.ts`](./clean-architecture/src/architecture.test.ts) proves those rules on fixture files.
-- [`conventions.test.ts`](./clean-architecture/src/conventions.test.ts) checks the file recipe and forbids feature slices from importing each other (the boundary plugin cannot tell a feature slice from an entity slice by path).
+- [`architecture.test.ts`](./clean-architecture/src/architecture.test.ts) is the single architecture test file, with three parts: it proves the lint rules on fixture files, it checks the slice conventions (file recipe, shared primitives, `frameworks` grouping, feature slices never importing each other) because the boundary plugin cannot tell a feature slice from an entity slice by path, and it checks the module, slice, and shared kernel interaction rules on the real import graph (static imports, re-exports, side-effect and dynamic imports), proving that each rule detects a violation.
 
 ### Components
 

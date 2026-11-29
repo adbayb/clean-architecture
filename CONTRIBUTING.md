@@ -20,7 +20,7 @@ TODO
 
 A module is a bounded context under `clean-architecture/src/modules/<module>/`. Use
 `modules/catalog` as the template and keep the same conventions (they are checked by
-`src/conventions.test.ts` and `src/architecture.test.ts`).
+`src/architecture.test.ts`).
 
 Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with a singular noun.
 

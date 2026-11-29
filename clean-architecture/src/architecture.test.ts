@@ -1,9 +1,18 @@
 /// <reference types="node" />
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	readdirSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -283,5 +292,367 @@ describe("architecture boundaries", () => {
 		expect(result.stderr).toBe("");
 		expect(result.stdout).toMatch(/"number_of_files":\s*1/u);
 		expect(result.stdout.includes('"code": "boundaries(dependencies)"')).toBe(forbidden);
+	});
+});
+
+// Scanning helpers of the conventions and interaction pattern checks below.
+const sourcePath = resolve(import.meta.dirname);
+
+const listDirectories = (path: string) => {
+	return readdirSync(path, { withFileTypes: true })
+		.filter((entry) => {
+			return entry.isDirectory();
+		})
+		.map((entry) => {
+			return entry.name;
+		});
+};
+
+const listEntries = (path: string) => {
+	return existsSync(path) ? readdirSync(path) : [];
+};
+
+const sourceFilePattern = /\.tsx?$/u;
+const importPattern = /(?:\bfrom\s+|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']*)["']/gu;
+const indexSuffixPattern = /\/index$/u;
+
+const listSourceFiles = (path: string) => {
+	return readdirSync(path, { recursive: true, withFileTypes: true })
+		.filter((entry) => {
+			return entry.isFile() && sourceFilePattern.test(entry.name);
+		})
+		.map((entry) => {
+			return join(entry.parentPath, entry.name);
+		});
+};
+
+// Relative specifiers of static imports, re-exports, side-effect imports, and dynamic imports.
+const listRelativeImports = (file: string) => {
+	const content = readFileSync(file, "utf8");
+
+	return Array.from(content.matchAll(importPattern), (match) => {
+		return match[1] ?? "";
+	});
+};
+
+// Path of a file relative to the source root, without extension nor trailing `/index`.
+const toSourcePath = (path: string) => {
+	return relative(sourcePath, path)
+		.split(sep)
+		.join("/")
+		.replace(sourceFilePattern, "")
+		.replace(indexSuffixPattern, "");
+};
+
+type ImportEdge = {
+	readonly from: string;
+	readonly to: string;
+};
+
+const listImportEdges = () => {
+	return listSourceFiles(sourcePath).flatMap((file) => {
+		return listRelativeImports(file).map((specifier) => {
+			return {
+				from: toSourcePath(file),
+				to: toSourcePath(resolve(dirname(file), specifier)),
+			};
+		});
+	});
+};
+
+const modulesRoot = resolve(sourcePath, "modules");
+
+/*
+ * Required file (relative to the slice) and the shared primitive it must be built with. The recipe
+ * is documented in the CONTRIBUTING guide: keep both in sync.
+ */
+const featureConventions = (name: string) => {
+	return [
+		[`use-cases/${name}-use-case.ts`, "UseCaseInteractorFactory"],
+		[`adapters/${name}-controller.ts`, "ControllerFactory"],
+		[`adapters/${name}-presenter.ts`, "PresenterFactory"],
+		[`adapters/${name}-view-model.ts`, "ViewModel"],
+		[`frameworks/react/use-${name}.ts`, "Hook"],
+	] as const;
+};
+
+const entityConventions = (name: string) => {
+	return [
+		[`entities/${name}-entity.ts`, "createEntityFactory"],
+		[`entities/${name}-entity.ts`, "EntityGatewayBoundary"],
+		[`adapters/${name}-entity-gateway.ts`, "EntityGatewayFactory"],
+		[`adapters/${name}-entity-gateway.ts`, "DataSourceBoundary"],
+		["entities/index.ts", "export"],
+	] as const;
+};
+
+const isViolated = (slicePath: string, [file, primitive]: readonly [string, string]) => {
+	const path = join(slicePath, file);
+
+	return !existsSync(path) || !readFileSync(path, "utf8").includes(primitive);
+};
+
+const slices = listDirectories(modulesRoot).flatMap((moduleName) => {
+	return listDirectories(join(modulesRoot, moduleName)).map((name) => {
+		const path = join(modulesRoot, moduleName, name);
+		const isFeature = existsSync(join(path, "use-cases"));
+
+		return {
+			label: `${moduleName}/${name}`,
+			conventions: isFeature ? featureConventions(name) : entityConventions(name),
+			frameworkEntries: listEntries(join(path, "frameworks")),
+			isFeature,
+			path,
+		};
+	});
+});
+
+const featureLabels = new Set(
+	slices
+		.filter((slice) => {
+			return slice.isFeature;
+		})
+		.map((slice) => {
+			return slice.label;
+		}),
+);
+
+const findImportedFeatures = (slice: { label: string; path: string }) => {
+	const importedFeatures = listSourceFiles(slice.path).flatMap((file) => {
+		return listRelativeImports(file).map((specifier) => {
+			return relative(modulesRoot, resolve(dirname(file), specifier))
+				.split(sep)
+				.slice(0, 2);
+		});
+	});
+
+	const otherFeatures = importedFeatures
+		.map(([moduleName, name]) => {
+			return `${moduleName}/${name}`;
+		})
+		.filter((label) => {
+			return label !== slice.label && featureLabels.has(label);
+		});
+
+	return otherFeatures;
+};
+
+describe("module conventions", () => {
+	test("should find slices to check", () => {
+		expect(slices.length).toBeGreaterThan(0);
+	});
+
+	test.each(
+		slices.map((slice) => {
+			return [slice.label, slice] as const;
+		}),
+	)("should follow the slice recipe in %s", (_label, slice) => {
+		expect(existsSync(join(slice.path, "index.ts"))).toBe(true);
+
+		const violations = slice.conventions.filter((convention) => {
+			return isViolated(slice.path, convention);
+		});
+
+		expect(violations).toStrictEqual([]);
+	});
+
+	test.each(
+		slices.map((slice) => {
+			return [slice.label, slice] as const;
+		}),
+	)("should group frameworks by technology role in %s", (_label, slice) => {
+		const unexpected = slice.frameworkEntries.filter((entry) => {
+			return !["data-sources", "react"].includes(entry);
+		});
+
+		expect(unexpected).toStrictEqual([]);
+	});
+
+	test.each(
+		slices
+			.filter((slice) => {
+				return slice.isFeature;
+			})
+			.map((slice) => {
+				return [slice.label, slice] as const;
+			}),
+	)("should not import another feature slice from %s", (_label, slice) => {
+		expect(findImportedFeatures(slice)).toStrictEqual([]);
+	});
+});
+
+const featureSlices = new Set(
+	listDirectories(modulesRoot).flatMap((moduleName) => {
+		return listDirectories(join(modulesRoot, moduleName))
+			.filter((name) => {
+				return existsSync(join(modulesRoot, moduleName, name, "use-cases"));
+			})
+			.map((name) => {
+				return `${moduleName}/${name}`;
+			});
+	}),
+);
+
+const parse = (path: string) => {
+	const [area = "", moduleName = "", sliceName = "", layer = ""] = path.split("/");
+	const isModule = area === "modules";
+	const hasSlice = isModule && sliceName !== "";
+
+	return {
+		area,
+		layer,
+		moduleName: isModule ? moduleName : "",
+		slice: hasSlice ? `${moduleName}/${sliceName}` : "",
+	};
+};
+
+type Rule = {
+	readonly name: string;
+	readonly isViolation: (edge: ImportEdge) => boolean;
+	// A violating and a valid edge, proving that the rule detects what it claims.
+	readonly samples: { readonly invalid: ImportEdge; readonly valid: ImportEdge };
+};
+
+const rules: readonly Rule[] = [
+	{
+		name: "a module never imports another module",
+		isViolation({ from, to }) {
+			const source = parse(from);
+			const target = parse(to);
+
+			return (
+				target.moduleName !== "" &&
+				source.moduleName !== target.moduleName &&
+				source.area === "modules"
+			);
+		},
+		samples: {
+			invalid: { from: "modules/catalog/product/entities/a", to: "modules/bookmark" },
+			valid: {
+				from: "modules/catalog/product/entities/a",
+				to: "modules/catalog/get-products",
+			},
+		},
+	},
+	{
+		name: "a module never imports a host",
+		isViolation({ from, to }) {
+			return from.startsWith("modules/") && to.startsWith("hosts");
+		},
+		samples: {
+			invalid: { from: "modules/catalog/index", to: "hosts/web/main" },
+			valid: { from: "modules/catalog/index", to: "shared" },
+		},
+	},
+	{
+		name: "a host only imports module public APIs",
+		isViolation({ from, to }) {
+			return (
+				from.startsWith("hosts/") && to.startsWith("modules/") && to.split("/").length > 2
+			);
+		},
+		samples: {
+			invalid: { from: "hosts/web/main", to: "modules/catalog/get-products" },
+			valid: { from: "hosts/web/main", to: "modules/catalog" },
+		},
+	},
+	{
+		name: "the shared kernel never imports modules or hosts",
+		isViolation({ from, to }) {
+			return (
+				from.startsWith("shared/") && (to.startsWith("modules") || to.startsWith("hosts"))
+			);
+		},
+		samples: {
+			invalid: { from: "shared/primitives/a", to: "modules/catalog" },
+			valid: { from: "shared/primitives/a", to: "shared/entities/b" },
+		},
+	},
+	{
+		name: "modules and hosts only import the shared entry points",
+		isViolation({ from, to }) {
+			const isConsumer = from.startsWith("modules/") || from.startsWith("hosts/");
+
+			return isConsumer && to.startsWith("shared/") && to !== "shared/design-system";
+		},
+		samples: {
+			invalid: { from: "modules/catalog/index", to: "shared/primitives/guard" },
+			valid: { from: "modules/catalog/index", to: "shared/design-system" },
+		},
+	},
+	{
+		name: "an entity slice never imports a feature slice",
+		isViolation({ from, to }) {
+			const source = parse(from);
+			const target = parse(to);
+			const isEntitySlice = source.slice !== "" && !featureSlices.has(source.slice);
+
+			return (
+				isEntitySlice &&
+				target.slice !== source.slice &&
+				featureSlices.has(target.slice) &&
+				source.moduleName === target.moduleName
+			);
+		},
+		samples: {
+			invalid: {
+				from: "modules/catalog/product/entities/a",
+				to: "modules/catalog/get-products",
+			},
+			valid: {
+				from: "modules/catalog/get-products/use-cases/a",
+				to: "modules/catalog/product/entities",
+			},
+		},
+	},
+	{
+		name: "inner layers reach a sibling slice only through its entities entry point",
+		isViolation({ from, to }) {
+			const source = parse(from);
+			const target = parse(to);
+			const isInnerLayer = ["adapters", "entities", "use-cases"].includes(source.layer);
+			const isSibling = target.slice !== "" && target.slice !== source.slice;
+
+			return isInnerLayer && isSibling && to !== `modules/${target.slice}/entities`;
+		},
+		samples: {
+			invalid: {
+				from: "modules/catalog/get-products/use-cases/a",
+				to: "modules/catalog/product",
+			},
+			valid: {
+				from: "modules/catalog/get-products/use-cases/a",
+				to: "modules/catalog/product/entities",
+			},
+		},
+	},
+];
+
+const edges = listImportEdges();
+
+describe("interaction patterns", () => {
+	test("should scan the import graph", () => {
+		expect(edges.length).toBeGreaterThan(0);
+	});
+
+	test.each(
+		rules.map((rule) => {
+			return [rule.name, rule] as const;
+		}),
+	)("should enforce that %s", (_name, rule) => {
+		const violations = edges.filter((edge) => {
+			return rule.isViolation(edge);
+		});
+
+		expect(violations).toStrictEqual([]);
+	});
+
+	test.each(
+		rules.map((rule) => {
+			return [rule.name, rule] as const;
+		}),
+	)("should detect a violation of the rule that %s", (_name, rule) => {
+		expect(rule.isViolation(rule.samples.invalid)).toBe(true);
+		expect(rule.isViolation(rule.samples.valid)).toBe(false);
 	});
 });

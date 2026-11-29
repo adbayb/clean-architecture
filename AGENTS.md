@@ -37,7 +37,7 @@ is the product: a new module must look like the existing ones, not like a simpli
   only wires gateway, interactor, presenter and controller and returns `{ controller, viewModel }`,
   and the view triggers `controller.execute` (in an effect, or `useBookmarkChanges`-style helpers
   exposed by the entity slice to refresh on changes).
-- Feature slices never import each other (checked by `conventions.test.ts`). Share data and state
+- Feature slices never import each other (checked by `architecture.test.ts`). Share data and state
   through the entity slice (contract and provider), compose UI through host slots, or merge the
   slices if they are one capability. See the README section "Modules, slices, and
   layers".
@@ -57,6 +57,6 @@ pnpm exec oxfmt --check clean-architecture/src
 cd clean-architecture && pnpm exec tsc --noEmit && pnpm exec vitest run
 ```
 
-`src/architecture.test.ts` guards dependency boundaries; `src/conventions.test.ts` guards the file
-and primitive conventions above. If a convention must change, change the recipe, the test and
-this file together.
+`src/architecture.test.ts` guards the dependency boundaries (lint fixtures), the file and
+primitive conventions above, and the module and slice interaction rules on the real import graph.
+If a convention must change, change the recipe, the test and this file together.
