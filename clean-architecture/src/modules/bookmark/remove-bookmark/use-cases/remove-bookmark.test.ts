@@ -1,11 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
-import { removeBookmark } from "./remove-bookmark";
+import { createRemoveBookmarkInteractor } from "./remove-bookmark";
 
-describe(removeBookmark, () => {
-	test("should send the product identity to the entity gateway", () => {
+describe(createRemoveBookmarkInteractor, () => {
+	test("should send the product identity to the entity gateway and display the removal", () => {
 		const gateway = { remove: vi.fn() };
+		const presenter = { display: vi.fn() };
 
-		removeBookmark(gateway, "1");
+		createRemoveBookmarkInteractor(gateway, presenter).execute("1");
 		expect(gateway.remove).toHaveBeenCalledExactlyOnceWith("1");
+		expect(presenter.display).toHaveBeenCalledExactlyOnceWith("1");
 	});
 });

@@ -1,14 +1,14 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import type { ReactElement } from "react";
-import { Box, Card, Heading, Input, NativeSelect, Text } from "../../../../shared";
 import type { Hook } from "../../../../shared";
+import { Box, Card, Heading, Input, NativeSelect, Text } from "../../../../shared/design-system";
 import { useProductEntityGateway } from "../../product";
-import { searchProducts } from "../../search-products";
-import { sortProductsByPrice } from "../../sort-products";
 import { createGetProductsController } from "../adapters/get-products-controller";
 import type { GetProductsController } from "../adapters/get-products-controller";
 import { createGetProductsPresenter } from "../adapters/get-products-presenter";
 import type { GetProductsViewModel } from "../adapters/get-products-view-model";
+import { searchProducts } from "../adapters/search-products";
+import { sortProductsByPrice } from "../adapters/sort-products";
 import { createGetProductsInteractor } from "../use-cases/get-products-use-case";
 
 type GetProductsViewProps = {
@@ -117,7 +117,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 					return (
 						<Card
 							key={id}
-							actionSlot={actionSlot({ id, title: formattedTitle })}
+							actionSlot={actionSlot({ id, title: product.title })}
 							header={{ title: formattedTitle, description: formattedPrice }}
 							image={{
 								accessibilityLabel: formattedTitle,

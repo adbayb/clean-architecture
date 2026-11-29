@@ -1,6 +1,6 @@
 export const createRemoveBookmarkPresenter = (onViewModelChange: (message: string) => void) => {
 	return {
-		display(_productId: string) {
+		display() {
 			onViewModelChange("Bookmark removed.");
 		},
 	};

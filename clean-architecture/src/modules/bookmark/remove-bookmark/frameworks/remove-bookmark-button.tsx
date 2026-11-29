@@ -1,4 +1,4 @@
-import { Button } from "../../../../shared";
+import { Button } from "../../../../shared/design-system";
 import { useRemoveBookmark } from "./use-remove-bookmark";
 
 export const RemoveBookmarkButton = ({

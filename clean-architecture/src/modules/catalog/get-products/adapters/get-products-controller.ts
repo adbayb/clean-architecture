@@ -9,7 +9,6 @@ export const createGetProductsController: ControllerFactory<
 > = (useCase) => {
 	return {
 		async execute() {
-			// TODO: undefined instead if no parameter?
 			return useCase.execute({});
 		},
 	};

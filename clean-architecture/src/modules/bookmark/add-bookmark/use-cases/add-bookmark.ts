@@ -6,15 +6,8 @@ export const createAddBookmarkInteractor = (
 ) => {
 	return {
 		execute(bookmark: Bookmark) {
-			addBookmark(gateway, bookmark);
+			gateway.create(bookmark);
 			presenter.display(bookmark);
 		},
 	};
-};
-
-export const addBookmark = (
-	gateway: Pick<BookmarkEntityGatewayBoundary, "create">,
-	bookmark: Bookmark,
-) => {
-	gateway.create(bookmark);
 };

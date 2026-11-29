@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Heading, Text } from "../../../../shared";
+import { Box, Heading, Text } from "../../../../shared/design-system";
 import { RemoveBookmarkButton } from "../../remove-bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 

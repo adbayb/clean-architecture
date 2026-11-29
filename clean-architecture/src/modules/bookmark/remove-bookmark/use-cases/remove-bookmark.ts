@@ -6,15 +6,8 @@ export const createRemoveBookmarkInteractor = (
 ) => {
 	return {
 		execute(productId: string) {
-			removeBookmark(gateway, productId);
+			gateway.remove(productId);
 			presenter.display(productId);
 		},
 	};
-};
-
-export const removeBookmark = (
-	gateway: Pick<BookmarkEntityGatewayBoundary, "remove">,
-	productId: string,
-) => {
-	gateway.remove(productId);
 };

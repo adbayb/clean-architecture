@@ -14,8 +14,8 @@ The Clean Architecture is an architectural pattern that enables the creation of 
 Following the ["decompose by subdomain" pattern](https://microservices.io/patterns/decomposition/decompose-by-subdomain.html), a **modular architecture** has also been implemented to encapsulate and group all concerns from presentation to data per bounded context[^1]. This modular monolith approach enables decision autonomy within a module boundary[^2] and the creation of [self-contained systems](https://scs-architecture.org/) centered around business capabilities[^3].
 
 Furthermore, drawing inspiration from [the Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/) and the package by [feature](https://phauer.com/2020/package-by-feature/)/[component](https://learning-notes.mistermicheels.com/architecture-design/reference-architectures/package-by-feature-or-component/) pattern, top-level directories within a module group **business features**[^3] and shared entity units.
-In this codebase, a **feature slice** is a directory for one capability, such as `get-products`, `search-products`, or `add-bookmark`.
-It contains the layers needed for that capability; search and sorting have controllers, use cases, and presenters but reuse the catalog view and do not need their own gateways.
+In this codebase, a **feature slice** is a directory for one capability, such as `get-products` or `add-bookmark`.
+It contains the layers needed for that capability.
 Shared entity units, such as `product` and `bookmark`, are sibling directories named for an entity and contain its model and any supporting integrations.
 The lint configuration calls both kinds of top-level module directory a `slice`; that label does not mean that an entity unit is a feature.
 This organization helps [communicate the application's intent](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html) and keeps business components discoverable and cohesive.
@@ -77,12 +77,10 @@ clean-architecture/src/
     catalog/
       index.ts                     # Module API
       get-products/
-        adapters/                  # Controller, presenter, view model
+        adapters/                  # Controller, presenter, view model, search and sort helpers
         frameworks/                # React view
         use-cases/                 # Get products interactor
         index.ts                   # Feature API
-      search-products/             # Search loaded products
-      sort-products/               # Sort loaded products by price
       product/
         adapters/                  # Product gateway
         entities/                  # Entity and inner-facing API
@@ -94,7 +92,8 @@ clean-architecture/src/
       add-bookmark/                # Add or toggle a bookmark
       remove-bookmark/             # Remove a bookmark
       view-bookmarks/              # Display bookmarked products
-  shared/                          # Shared entities, primitives, design system
+  shared/                          # Shared entities and primitives
+    design-system/                 # UI components, separate entry point
 ```
 
 Each implemented module owns its business capability and exposes a public API through its `index.ts`.
