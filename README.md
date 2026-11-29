@@ -114,6 +114,7 @@ Slices follow these rules:
 - A feature slice is independent: it never imports another feature slice.
 - An entity slice holds the stable contract other slices depend on: the entity, its gateway contract, and the provider that supplies the gateway.
 - Slices of a module are reached through two entry points: `entities/index.ts` for the inner-facing contract (types and entity factory), and the slice `index.ts` for the outer API (views, providers, hooks).
+- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/index.ts`; `frameworks/react` may also use a sibling **entity slice's** outer API (providers and hooks), never another feature slice's.
 - A feature slice needs only the layers its capability requires (no entities of its own: it uses its entity slice's).
 
 ### Layers
@@ -199,17 +200,7 @@ Each scope has only the patterns below; each keeps the scopes' members independe
 
 To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability (accepting the loss of strict CQS).
 
-#### Enforcement
-
-| From                    | May import                                                                    | Must not import                                      |
-| ----------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Inner layers of a slice | A sibling **entity slice's** contract through its `entities/index.ts`         | A sibling's outer API (`index.ts`), or its internals |
-| `frameworks/react`      | A sibling **entity slice's** outer API (`index.ts`: providers and hooks)      | Another feature slice                                |
-| Feature or entity slice | Slices of its own module through their `index.ts`                             | Another module                                       |
-| `shared`                | Nothing from modules or hosts                                                 | Modules, hosts                                       |
-| Host                    | Module public APIs (`modules/<module>/index.ts`), `shared`, the design system | Slices and internals of a module                     |
-
-The rules are checked by two tools:
+All the rules above are checked by two tools:
 
 - The [Oxlint boundary rules](./oxlint.config.ts) check layer direction, slice and module entry points, and the design system, and restrict React to `frameworks/react`. They check direct imports only: they do not follow dependencies through public barrels, check other external framework imports, or analyze dynamically computed import paths.
 - [`architecture.test.ts`](./clean-architecture/src/architecture.test.ts) is the single architecture test file, with three parts: it proves the lint rules on fixture files, it checks the slice conventions (file recipe, shared primitives, `frameworks` grouping, feature slices never importing each other) because the boundary plugin cannot tell a feature slice from an entity slice by path, and it checks the module, slice, and shared kernel interaction rules on the real import graph (static imports, re-exports, side-effect and dynamic imports), proving that each rule detects a violation.
