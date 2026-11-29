@@ -19,7 +19,7 @@ It contains the layers needed for that capability.
 Shared entity units, such as `product` and `bookmark`, are sibling directories named for an entity and contain its model and any supporting integrations.
 The lint configuration calls both kinds of top-level module directory a `slice`; that label does not mean that an entity unit is a feature.
 This organization helps [communicate the application's intent](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html) and keeps business components discoverable and cohesive.
-Second-level directories follow the Clean Architecture layers; lint rules check their direct dependencies.
+Second-level directories follow the Clean Architecture layers; lint rules check their direct dependencies (see [Slices and layers](#slices-and-layers)).
 
 [^1]: In this repository, a [bounded context](https://martinfowler.com/bliki/BoundedContext.html) is implemented by one module, so a bounded context is equivalent to a module here. However, it's not always the case since [a bounded context is not strictly equivalent to a module](https://stackoverflow.com/a/77923055). Indeed, while a module is a technical-oriented concept that defines logical boundaries in the code, a [bounded context](https://deviq.com/domain-driven-design/bounded-context) is a business-oriented one (domain-driven design tactical pattern) that represents a [cohesive area of the business domain](https://ddd-practitioners.com/2023/03/07/the-difference-between-domains-subdomains-and-bounded-contexts/). A module is a technical enabler to implement a bounded context, which can contain one or multiple modules.
 
@@ -102,14 +102,38 @@ Within a module, feature and entity units expose entry points for collaboration:
 The web host composes the catalog and bookmark APIs using action slots (`GetProductsView` and `BookmarksView` both render a bookmark button supplied by the host), so neither module imports the other.
 The shared code is accessed through `shared/index.ts` and does not depend on business modules or hosts.
 
-The intended source dependency direction is frameworks and drivers to interface adapters, then use cases, then entities.
-The [Oxlint boundary rules](./oxlint.config.ts) check module and unit entry points and direct imports between categorized layers.
-They restrict React to `frameworks/react`, but do not follow dependencies through public barrels, check other external framework imports, or analyze dynamically computed import paths.
+The rules between layers, slices, modules, and hosts are detailed in [Slices and layers](#slices-and-layers) and [Dependency rules and slice interactions](#dependency-rules-and-slice-interactions).
+The [Oxlint boundary rules](./oxlint.config.ts) check them for direct imports only: they do not follow dependencies through public barrels, check other external framework imports, or analyze dynamically computed import paths.
 
 #### Shared code
 
 The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and a design system exposed through its own entry point (`shared/design-system`), which only frameworks and hosts import.
 Its README describes the shared kernel concept; not everything in this directory is domain code.
+
+### Slices and layers
+
+A module is organized along two independent axes that are easy to mix up:
+
+```text
+                  toggle-bookmark   view-bookmarks   bookmark (entity unit)
+                 ┌─────────────────┬────────────────┬────────────────────────┐   ▲
+  frameworks     │        ■        │       ■        │           ■            │   │
+  adapters       │        ■        │       ■        │           ■            │   │ layers: source
+  use-cases      │        ■        │       ■        │                        │   │ dependencies point
+  entities       │                 │                │           ■            │   │ inward, per slice
+                 └─────────────────┴────────────────┴────────────────────────┘   │
+                  ◄──── slices: independent capabilities, composed by the host ────►
+```
+
+| Axis      | Groups                                                 | Answers the question            | Dependency rule                                                                                         | Example                                        |
+| --------- | ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **Slice** | Everything needed by one capability (or one entity)    | "What does the application do?" | Slices stay independent: they share only through an entity unit's contract and are composed by the host | `toggle-bookmark`, `get-products`, `product`   |
+| **Layer** | Code with the same level of abstraction inside a slice | "How is this capability built?" | The Clean Architecture dependency rule: source dependencies only point inward                           | `use-cases/`, `adapters/`, `frameworks/react/` |
+
+- A slice is the unit of change, ownership, and discovery: adding or removing a capability touches one directory.
+- A layer is the unit of dependency direction: it exists inside each slice and inside each entity unit, never across them.
+- The two rules are different and do not substitute for each other: a slice importing another slice can still respect the layer direction, and a slice can be perfectly independent while breaking layer direction.
+- Entity units (`product`, `bookmark`) are slices that own an entity and its gateway contract; they are the only slices other slices may depend on.
 
 ### Layers
 
@@ -123,48 +147,58 @@ Its README describes the shared kernel concept; not everything in this directory
 
 ### Dependency rules and slice interactions
 
-#### Dependency rules
+#### Dependency rules inside a slice
 
-Source dependencies point inward: frameworks and drivers, then interface adapters, then use cases, then entities.
-Importing a file of the same layer, such as one framework file importing another, never points the wrong way and is not forbidden by this rule.
-The rules below add the boundaries between units, modules, and hosts.
+The Clean Architecture dependency rule applies **inside every slice and entity unit**, layer by layer: source dependencies point inward (frameworks and drivers, then interface adapters, then use cases, then entities), and an inner layer never knows an outer one.
+Importing a file of the same layer, such as one framework file importing another, does not point the wrong way and is allowed.
 
-| From                      | May import                                                                                     | Must not import                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `entities`                | Its own unit's entities, `shared`                                                              | Use cases, adapters, frameworks, React, the design system                  |
-| `use-cases`               | Entities (own unit, or a sibling unit through `entities/index.ts`), `shared`                   | Adapters, frameworks, a sibling unit's outer API, React, the design system |
-| `adapters`                | Use cases, entities, `shared`                                                                  | Frameworks, a sibling unit's outer API, React, the design system           |
-| `frameworks/data-sources` | Adapter contracts, entities, `shared`                                                          | React, the design system                                                   |
-| `frameworks/react`        | Every inner layer, a sibling **entity unit's** outer API (providers, hooks), the design system | Another feature slice                                                      |
-| Feature or entity unit    | Units of its own module                                                                        | Another module                                                             |
-| `shared`                  | Nothing from modules or hosts                                                                  | Modules, hosts                                                             |
-| Host                      | Module public APIs (`modules/<module>/index.ts`), `shared`, the design system                  | Units and internals of a module                                            |
+| Layer                     | May import                                                  | Must not import                                       |
+| ------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| `entities`                | Entities of its own unit, `shared`                          | Use cases, adapters, frameworks, React, design system |
+| `use-cases`               | Entities, `shared`                                          | Adapters, frameworks, React, design system            |
+| `adapters`                | Use cases, entities, `shared`                               | Frameworks, React, design system                      |
+| `frameworks/data-sources` | Adapter contracts, entities, `shared`                       | React, design system                                  |
+| `frameworks/react`        | Every inner layer of the slice, `shared`, the design system | Nothing: it is the outermost layer                    |
+
+Contracts are owned by the inner layer: the use case defines the gateway and presenter interfaces, and the outer layers implement them.
+Runtime calls cross outward through these interfaces while source dependencies point inward.
+
+#### Dependency rules between slices, modules, and hosts
+
+These rules are about the slice axis and are separate from layer direction:
+
+| From                    | May import                                                                    | Must not import                                      |
+| ----------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Inner layers of a slice | A sibling **entity unit's** contract through its `entities/index.ts`          | A sibling's outer API (`index.ts`), or its internals |
+| `frameworks/react`      | A sibling **entity unit's** outer API (`index.ts`: providers and hooks)       | Another feature slice                                |
+| Slice or entity unit    | Units of its own module through their `index.ts`                              | Another module                                       |
+| `shared`                | Nothing from modules or hosts                                                 | Modules, hosts                                       |
+| Host                    | Module public APIs (`modules/<module>/index.ts`), `shared`, the design system | Units and internals of a module                      |
 
 The rules are checked by three tools:
 
 - The [Oxlint boundary rules](./oxlint.config.ts) check layer direction, unit and module entry points, and the design system, and restrict React to `frameworks/react`.
 - [`architecture.test.ts`](./clean-architecture/src/architecture.test.ts) proves those rules on fixture files.
-- [`conventions.test.ts`](./clean-architecture/src/conventions.test.ts) checks the file recipe and forbids feature slices from importing each other.
-
-A feature slice is a capability, such as `toggle-bookmark`; an entity unit, such as `bookmark`, owns an entity, its gateway contract, a data source, and the provider.
-Only entity units are meant to be depended on by their siblings, because they hold the stable contract.
+- [`conventions.test.ts`](./clean-architecture/src/conventions.test.ts) checks the file recipe and forbids feature slices from importing each other (the boundary plugin cannot tell a feature slice from an entity unit by path).
 
 #### Slice interaction patterns
 
 Slices sometimes need each other, for example a bookmark button must stay in sync with the bookmark list.
-These are the patterns this repository recognizes, and the verdict for each:
+Only these patterns are used; each keeps slices independent of one another:
 
-| Pattern                                                   | How it works                                                                                          | Trade-offs                                                                                                                                                        | Verdict                                         |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **Shared seam in an entity unit**                         | Slices depend on the unit's contract (`entities/index.ts`) or on its provider and hooks (`index.ts`)  | The unit becomes a stable dependency, so keep it small and change it carefully; slices stay independent of each other                                             | Allowed, default for shared data and state      |
-| **Host composition (slots, props, callbacks)**            | A slice exposes a slot or callback, and the host fills it with another slice or module's component    | Slices stay unaware of each other; every host repeats the wiring, which can duplicate and drift over time, so keep wiring declarative and the logic inside slices | Allowed, default for UI composition             |
-| **Change notification through the shared unit**           | The entity unit exposes a subscription; slices react to changes and reload through their own use case | Loose coupling, but eventual consistency: updates can interleave, so presenters must tolerate ordering (see the message kept by `createToggleBookmarkPresenter`)  | Allowed, only through an entity unit's provider |
-| **Merge the slices**                                      | Slices that always change together and need each other's state are one capability                     | One larger slice with a wider use case input (`toggle-bookmark` merges check, add, and remove)                                                                    | Preferred when the other patterns feel forced   |
-| **Direct import of a sibling feature slice's public API** | A slice imports another slice's `index.ts`                                                            | Simplest to write, but couples lifecycles: a change in one slice ripples into the other, and the dependency graph between slices grows                            | Rejected, enforced by `conventions.test.ts`     |
-| **Direct import across modules**                          | A module imports another module's `index.ts`                                                          | Same coupling at the bounded-context level, and it prevents extracting a module                                                                                   | Rejected, enforced by lint                      |
-| **Global store or event bus shared by slices**            | Slices read and write a global mutable store or publish events on a bus                               | Hidden, untraceable coupling and implicit ordering                                                                                                                | Rejected                                        |
+| Pattern                                         | How it works                                                                                                                                                                             | Use it for                              | Watch out for                                                                                                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Entity unit as the shared seam**              | Slices depend on the unit's contract (`entities/index.ts`) and, in `frameworks/react`, on its provider, hooks, and change notification (`useBookmarkChanges`)                            | Shared data and state                   | Keep the unit small and stable; notifications are eventually consistent, so presenters must tolerate ordering (see `createToggleBookmarkPresenter`) |
+| **Host composition with a consumer-owned slot** | A slice declares a slot or callback typed with a minimal structural contract it owns (`actionSlot: ({ id, title }) => ReactElement`), and the host fills it with another slice or module | Placing one slice's UI inside another's | Every host repeats the wiring and can drift: keep it declarative, logic stays in slices, and extract the composition if a second host appears       |
+| **Merge the slices**                            | Slices that always change together and need each other's state are one capability, so they become one slice (`toggle-bookmark` merges check, add, and remove)                            | When neither pattern above fits         | A wider use case input; split again only when the capabilities diverge                                                                              |
 
-To choose: if the interaction is about shared data or state, use the entity unit's contract and notifications; if it is about placing one slice's UI inside another's, let the host compose them through a slot; if neither feels natural, the two slices are probably one capability.
+Rejected patterns:
+
+- Importing a sibling feature slice's public API: simplest to write, but a change in one slice ripples into the other. Enforced by `conventions.test.ts`.
+- Importing another module: the same coupling at the bounded-context level, and it prevents extracting a module. Enforced by lint.
+- A global store or event bus shared by slices: hidden coupling and implicit ordering.
+
+To choose: shared data or state goes through the entity unit; placing one slice's UI inside another's goes through a host slot; if neither feels natural, the two slices are probably one capability.
 
 ### Components
 
