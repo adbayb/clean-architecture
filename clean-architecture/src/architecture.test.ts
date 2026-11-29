@@ -95,10 +95,10 @@ describe("architecture boundaries", () => {
 			`${orders}/order/entities/entity.ts`,
 			`${sourceRoot}/shared/index.ts`,
 			`${sourceRoot}/shared/primitives/private.ts`,
-			`${sourceRoot}/shared/design-system/index.tsx`,
-			`${sourceRoot}/shared/design-system/private.ts`,
-			`${sourceRoot}/shared/network/index.ts`,
-			`${sourceRoot}/shared/react/index.tsx`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
+			`${sourceRoot}/shared/frameworks/design-system/private.ts`,
+			`${sourceRoot}/shared/frameworks/data-sources/index.ts`,
+			`${sourceRoot}/shared/frameworks/react/index.tsx`,
 			`${sourceRoot}/hosts/web/main.ts`,
 		]) {
 			const path = join(fixtureRoot, target);
@@ -230,63 +230,63 @@ describe("architecture boundaries", () => {
 		[
 			"design system from entity",
 			`${product}/entities/probe.ts`,
-			`${sourceRoot}/shared/design-system/index.tsx`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
 			"value",
 			true,
 		],
 		[
 			"design system from adapter",
 			`${product}/adapters/probe.ts`,
-			`${sourceRoot}/shared/design-system/index.tsx`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
 			"value",
 			true,
 		],
 		[
 			"design system from framework",
 			`${product}/frameworks/probe.ts`,
-			`${sourceRoot}/shared/design-system/index.tsx`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
 			"value",
 			false,
 		],
 		[
 			"design system from host",
 			`${sourceRoot}/hosts/web/probe.ts`,
-			`${sourceRoot}/shared/design-system/index.tsx`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
 			"value",
 			false,
 		],
 		[
 			"design system internals",
 			`${product}/frameworks/probe.ts`,
-			`${sourceRoot}/shared/design-system/private.ts`,
+			`${sourceRoot}/shared/frameworks/design-system/private.ts`,
 			"value",
 			true,
 		],
 		[
-			"shared network entry from use case",
+			"shared data sources entry from use case",
 			`${feature}/use-cases/probe.ts`,
-			`${sourceRoot}/shared/network/index.ts`,
+			`${sourceRoot}/shared/frameworks/data-sources/index.ts`,
 			"value",
 			true,
 		],
 		[
-			"shared network entry from framework",
+			"shared data sources entry from framework",
 			`${product}/frameworks/probe.ts`,
-			`${sourceRoot}/shared/network/index.ts`,
+			`${sourceRoot}/shared/frameworks/data-sources/index.ts`,
 			"value",
 			false,
 		],
 		[
 			"shared react entry from entity",
 			`${product}/entities/probe.ts`,
-			`${sourceRoot}/shared/react/index.tsx`,
+			`${sourceRoot}/shared/frameworks/react/index.tsx`,
 			"value",
 			true,
 		],
 		[
 			"shared react entry from framework",
 			`${product}/frameworks/probe.ts`,
-			`${sourceRoot}/shared/react/index.tsx`,
+			`${sourceRoot}/shared/frameworks/react/index.tsx`,
 			"value",
 			false,
 		],
@@ -543,7 +543,7 @@ type Rule = {
 	readonly samples: { readonly invalid: ImportEdge; readonly valid: ImportEdge };
 };
 
-const sharedEntries = new Set(["shared/design-system", "shared/network", "shared/react"]);
+const sharedFrameworkEntryPattern = /^shared\/frameworks\/[^/]+$/u;
 
 const rules: readonly Rule[] = [
 	{
@@ -605,11 +605,11 @@ const rules: readonly Rule[] = [
 		isViolation({ from, to }) {
 			const isConsumer = from.startsWith("modules/") || from.startsWith("hosts/");
 
-			return isConsumer && to.startsWith("shared/") && !sharedEntries.has(to);
+			return isConsumer && to.startsWith("shared/") && !sharedFrameworkEntryPattern.test(to);
 		},
 		samples: {
 			invalid: { from: "modules/catalog/index", to: "shared/primitives/guard" },
-			valid: { from: "modules/catalog/index", to: "shared/react" },
+			valid: { from: "modules/catalog/index", to: "shared/frameworks/react" },
 		},
 	},
 	{

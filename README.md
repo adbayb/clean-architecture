@@ -112,10 +112,11 @@ clean-architecture/src/
       toggle-bookmark/             # Feature slice: bookmark button (check, add or remove)
       view-bookmarks/              # Feature slice: display bookmarked products
       bookmark/                    # Entity slice
-  shared/                          # Shared entities and primitives
-    design-system/                 # UI components, separate entry point
-    network/                       # Network data source factory, separate entry point
-    react/                         # Dependency injection, separate entry point
+  shared/                          # Shared kernel: entities and primitives
+    frameworks/                    # Framework helpers, one entry point each
+      design-system/               # UI components
+      data-sources/                # Network data source factory
+      react/                       # Dependency injection
 ```
 
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
@@ -124,8 +125,8 @@ clean-architecture/src/
 
 #### Shared code
 
-The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and framework-specific helpers exposed through their own entry points, which only frameworks and hosts import: `shared/design-system` (UI components), `shared/react` (dependency injection) and `shared/network` (network data source factory).
-The main entry point (`shared/index.ts`) is free of React, network, and UI code, so entities and use cases can depend on it.
+The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and a `frameworks` directory of technology helpers, each exposed through its own entry point: `shared/frameworks/design-system` (UI components), `shared/frameworks/react` (dependency injection) and `shared/frameworks/data-sources` (network data source factory). Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
+The kernel entry point (`shared/index.ts`) is free of React, network, and UI code, so entities and use cases can depend on it.
 It is accessed through `shared/index.ts` and does not depend on business modules or hosts.
 Its README describes the shared kernel concept; not everything in this directory is domain code.
 
@@ -206,7 +207,7 @@ entities      │ │                 │        ■        │ │ │ │     
               │ └─────────────────┴─────────────────┘ │ │ └─────────────────┴─────────────────┴─────────────────┘ │
               └───────────────────────────────────────┘ └─────────────────────────────────────────────────────────┘
                                                                 ▲
-                                   shared kernel (primitives, value objects) and design system
+                                   shared kernel (primitives, value objects) and shared/frameworks
 ```
 
 Read it from the outside in: the host composes **modules** (outer boxes), each module contains independent **slices** (columns, `■` marks the layers a slice has), and each slice is built from **layers** (rows) whose source dependencies point inward.

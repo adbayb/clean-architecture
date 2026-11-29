@@ -1,4 +1,4 @@
-import { Box, Button } from "../../../../../shared/design-system";
+import { Box, Button } from "../../../../../shared/frameworks/design-system";
 import { useBookmarkChanges } from "../../../bookmark";
 import { useToggleBookmark } from "./use-toggle-bookmark";
 

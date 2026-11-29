@@ -4,7 +4,7 @@ import {
 	BookmarksView,
 } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
-import { ChakraProvider, chakraDefaultSystem } from "../../shared/design-system";
+import { ChakraProvider, chakraDefaultSystem } from "../../shared/frameworks/design-system";
 
 export const Main = () => {
 	return (

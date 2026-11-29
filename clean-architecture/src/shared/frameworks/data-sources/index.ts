@@ -1,5 +1,5 @@
-import type { DataSourceBoundary, Result } from "../primitives";
-import { failure, success } from "../primitives/result";
+import type { DataSourceBoundary, Result } from "../../primitives";
+import { failure, success } from "../../primitives/result";
 
 type NetworkClient<NetworkDto> = {
 	delete: (endpoint: `/${string}`, payload?: { token?: string }) => Promise<Result<NetworkDto>>;

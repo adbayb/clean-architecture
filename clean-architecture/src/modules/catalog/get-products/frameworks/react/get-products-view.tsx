@@ -1,6 +1,13 @@
 import { useEffect, useId, useState } from "react";
 import type { ReactElement } from "react";
-import { Box, Card, Heading, Input, NativeSelect, Text } from "../../../../../shared/design-system";
+import {
+	Box,
+	Card,
+	Heading,
+	Input,
+	NativeSelect,
+	Text,
+} from "../../../../../shared/frameworks/design-system";
 import { searchProducts } from "../../adapters/search-products";
 import { sortProductsByPrice } from "../../adapters/sort-products";
 import { useGetProducts } from "./use-get-products";

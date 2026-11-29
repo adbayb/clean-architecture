@@ -197,7 +197,7 @@ export default {
 			},
 			{
 				partialMatch: false,
-				pattern: "clean-architecture/src/shared/{design-system,network,react}",
+				pattern: "clean-architecture/src/shared/frameworks/*",
 				type: "shared-framework",
 			},
 			{

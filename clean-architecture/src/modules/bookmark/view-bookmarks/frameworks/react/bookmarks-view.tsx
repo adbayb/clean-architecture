@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Box, Heading, Text } from "../../../../../shared/design-system";
+import { Box, Heading, Text } from "../../../../../shared/frameworks/design-system";
 import { useBookmarkChanges } from "../../../bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
