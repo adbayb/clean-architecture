@@ -1,4 +1,5 @@
 import { Box, Button } from "../../../../../shared/design-system";
+import { useBookmarkChanges } from "../../../bookmark";
 import { useToggleBookmark } from "./use-toggle-bookmark";
 
 type BookmarkButtonProps = {
@@ -7,7 +8,13 @@ type BookmarkButtonProps = {
 };
 
 export const BookmarkButton = ({ id, title }: BookmarkButtonProps) => {
-	const { controller, viewModel } = useToggleBookmark({ id, title });
+	const { controller, viewModel } = useToggleBookmark();
+
+	// Keeps the state in sync with bookmark changes made elsewhere (for example from the list).
+	useBookmarkChanges(() => {
+		void controller.execute({ id, title, intent: "check" });
+	});
+
 	const isBookmarked = viewModel.type === "success" && viewModel.payload.isBookmarked;
 	const message = viewModel.type === "success" ? viewModel.payload.message : viewModel.payload;
 

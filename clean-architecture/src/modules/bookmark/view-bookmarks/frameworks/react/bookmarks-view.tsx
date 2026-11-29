@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { Box, Heading, Text } from "../../../../../shared/design-system";
+import { useBookmarkChanges } from "../../../bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
 type BookmarksViewProps = {
@@ -7,7 +8,11 @@ type BookmarksViewProps = {
 };
 
 export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
-	const { viewModel } = useViewBookmarks();
+	const { controller, viewModel } = useViewBookmarks();
+
+	useBookmarkChanges(() => {
+		void controller.execute({});
+	});
 
 	const bookmarks = viewModel.flatMap(({ payload, type }) => {
 		return type === "success" ? [payload] : [];

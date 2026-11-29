@@ -1,8 +1,7 @@
-export { createBookmarkEntityGateway } from "./adapters/bookmark-entity-gateway";
 export type { BookmarkEntity, BookmarkEntityGatewayBoundary } from "./entities";
 
 export {
 	BookmarkEntityGatewayProvider,
-	useBookmarkChangeSubscription,
+	useBookmarkChanges,
 	useBookmarkEntityGateway,
 } from "./frameworks/react/bookmark-entity-gateway-provider";

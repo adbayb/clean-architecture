@@ -30,6 +30,7 @@ const featureConventions = (name: string) => {
 		[`adapters/${name}-controller.ts`, "ControllerFactory"],
 		[`adapters/${name}-presenter.ts`, "PresenterFactory"],
 		[`adapters/${name}-view-model.ts`, "ViewModel"],
+		[`frameworks/react/use-${name}.ts`, "Hook"],
 	] as const;
 };
 

@@ -40,6 +40,7 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
       `adapters/<feature>-view-model.ts` (`ViewModel`).
     - `frameworks/react/`: a `use<Feature>` hook typed with `Hook` that wires gateway,
       interactor, presenter and controller, and the React view.
+      The hook only wires; the view triggers `controller.execute`.
     - `index.ts`: public API of the slice.
     - A feature slice must not import another feature slice: use the entity unit, a host slot, or
       merge the slices (see the README section "Dependency rules and slice interactions").

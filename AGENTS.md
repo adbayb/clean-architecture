@@ -30,7 +30,10 @@ is the product: a new module must look like the existing ones, not like a simpli
   data, not thrown errors.
 - Controllers and use cases are async. A controller `await`s the use case and returns nothing (its
   contract is `Promise<void>`), and the same applies to any `void` contract that delegates to async
-  work. Views call hooks, not use cases.
+  work. Views call hooks, not use cases: a hook
+  only wires gateway, interactor, presenter and controller and returns `{ controller, viewModel }`,
+  and the view triggers `controller.execute` (in an effect, or `useBookmarkChanges`-style helpers
+  exposed by the entity unit to refresh on changes).
 - Feature slices never import each other (checked by `conventions.test.ts`). Share data and state
   through the entity unit (contract and provider), compose UI through host slots, or merge the
   slices if they are one capability. See the README section "Dependency rules and slice

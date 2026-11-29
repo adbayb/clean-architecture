@@ -1,4 +1,4 @@
-import { createContext, use, useMemo } from "react";
+import { createContext, use, useEffect, useEffectEvent, useMemo } from "react";
 import type { PropsWithChildren } from "react";
 import { createDependencyInjection } from "../../../../../shared";
 import { createBookmarkEntityGateway } from "../../adapters/bookmark-entity-gateway";
@@ -36,12 +36,26 @@ export const BookmarkEntityGatewayProvider = ({ children }: BookmarkEntityGatewa
 
 export const useBookmarkEntityGateway = useDependencyInjection;
 
-export const useBookmarkChangeSubscription = () => {
+/**
+ * Runs `load` once, then again after every bookmark change, so a view stays in sync with changes
+ * made by other slices without importing them.
+ *
+ * @param load - The function (typically a controller call) refreshing the view.
+ */
+export const useBookmarkChanges = (load: () => void) => {
 	const subscribe = use(BookmarkChangeContext);
 
 	if (!subscribe) {
 		throw new Error("Bookmarks must be used within a BookmarkEntityGatewayProvider.");
 	}
 
-	return subscribe;
+	const onChange = useEffectEvent(load);
+
+	useEffect(() => {
+		onChange();
+
+		return subscribe(() => {
+			onChange();
+		});
+	}, [subscribe]);
 };

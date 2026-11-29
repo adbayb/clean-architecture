@@ -104,11 +104,11 @@ The shared code is accessed through `shared/index.ts` and does not depend on bus
 
 The intended source dependency direction is frameworks and drivers to interface adapters, then use cases, then entities.
 The [Oxlint boundary rules](./oxlint.config.ts) check module and unit entry points and direct imports between categorized layers.
-They do not follow dependencies through public barrels, check external framework imports, or analyze dynamically computed import paths.
+They restrict React to `frameworks/react`, but do not follow dependencies through public barrels, check other external framework imports, or analyze dynamically computed import paths.
 
 #### Shared code
 
-The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and a design system.
+The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and a design system exposed through its own entry point (`shared/design-system`), which only frameworks and hosts import.
 Its README describes the shared kernel concept; not everything in this directory is domain code.
 
 ### Layers
@@ -170,9 +170,11 @@ To choose: if the interaction is about shared data or state, use the entity unit
 
 Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/ddd-part-2-tactical-domain-driven-design)):
 
-- Entities
-- Value Objects
-- ...
+- Entities and Value Objects: built with `createEntityFactory` and `createValueObjectFactory`, validated by guards, and failing with a `Result` instead of throwing.
+- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters over a `DataSourceBoundary` that exchanges data transfer objects.
+- Use cases: interactors created by `UseCaseInteractorFactory`, with input and output data, and presenting through an output boundary.
+- Controllers, presenters, and view models: adapters typed with `ControllerFactory`, `PresenterFactory`, and `ViewModel`.
+- Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
 <br>
 
