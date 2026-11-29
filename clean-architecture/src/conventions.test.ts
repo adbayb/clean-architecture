@@ -21,7 +21,7 @@ const listDirectories = (path: string) => {
 };
 
 /*
- * Required file (relative to the unit) and the shared primitive it must be built with. The recipe
+ * Required file (relative to the slice) and the shared primitive it must be built with. The recipe
  * is documented in the CONTRIBUTING guide: keep both in sync.
  */
 const featureConventions = (name: string) => {
@@ -44,8 +44,8 @@ const entityConventions = (name: string) => {
 	] as const;
 };
 
-const isViolated = (unitPath: string, [file, primitive]: readonly [string, string]) => {
-	const path = join(unitPath, file);
+const isViolated = (slicePath: string, [file, primitive]: readonly [string, string]) => {
+	const path = join(slicePath, file);
 
 	return !existsSync(path) || !readFileSync(path, "utf8").includes(primitive);
 };
@@ -71,7 +71,7 @@ const listRelativeImports = (file: string) => {
 	);
 };
 
-const units = listDirectories(modulesRoot).flatMap((moduleName) => {
+const slices = listDirectories(modulesRoot).flatMap((moduleName) => {
 	return listDirectories(join(modulesRoot, moduleName)).map((name) => {
 		const path = join(modulesRoot, moduleName, name);
 		const isFeature = existsSync(join(path, "use-cases"));
@@ -87,17 +87,17 @@ const units = listDirectories(modulesRoot).flatMap((moduleName) => {
 });
 
 const featureLabels = new Set(
-	units
-		.filter((unit) => {
-			return unit.isFeature;
+	slices
+		.filter((slice) => {
+			return slice.isFeature;
 		})
-		.map((unit) => {
-			return unit.label;
+		.map((slice) => {
+			return slice.label;
 		}),
 );
 
-const findImportedFeatures = (unit: { label: string; path: string }) => {
-	const importedFeatures = listSourceFiles(unit.path).flatMap((file) => {
+const findImportedFeatures = (slice: { label: string; path: string }) => {
+	const importedFeatures = listSourceFiles(slice.path).flatMap((file) => {
 		return listRelativeImports(file).map((specifier) => {
 			return relative(modulesRoot, resolve(dirname(file), specifier))
 				.split(sep)
@@ -110,37 +110,37 @@ const findImportedFeatures = (unit: { label: string; path: string }) => {
 			return `${moduleName}/${name}`;
 		})
 		.filter((label) => {
-			return label !== unit.label && featureLabels.has(label);
+			return label !== slice.label && featureLabels.has(label);
 		});
 
 	return otherFeatures;
 };
 
 describe("module conventions", () => {
-	test("should find units to check", () => {
-		expect(units.length).toBeGreaterThan(0);
+	test("should find slices to check", () => {
+		expect(slices.length).toBeGreaterThan(0);
 	});
 
 	test.each(
-		units.map((unit) => {
-			return [unit.label, unit] as const;
+		slices.map((slice) => {
+			return [slice.label, slice] as const;
 		}),
-	)("should follow the unit recipe in %s", (_label, unit) => {
-		expect(existsSync(join(unit.path, "index.ts"))).toBe(true);
+	)("should follow the slice recipe in %s", (_label, slice) => {
+		expect(existsSync(join(slice.path, "index.ts"))).toBe(true);
 
-		const violations = unit.conventions.filter((convention) => {
-			return isViolated(unit.path, convention);
+		const violations = slice.conventions.filter((convention) => {
+			return isViolated(slice.path, convention);
 		});
 
 		expect(violations).toStrictEqual([]);
 	});
 
 	test.each(
-		units.map((unit) => {
-			return [unit.label, unit] as const;
+		slices.map((slice) => {
+			return [slice.label, slice] as const;
 		}),
-	)("should group frameworks by technology role in %s", (_label, unit) => {
-		const unexpected = unit.frameworkEntries.filter((entry) => {
+	)("should group frameworks by technology role in %s", (_label, slice) => {
+		const unexpected = slice.frameworkEntries.filter((entry) => {
 			return !["data-sources", "react"].includes(entry);
 		});
 
@@ -148,14 +148,14 @@ describe("module conventions", () => {
 	});
 
 	test.each(
-		units
-			.filter((unit) => {
-				return unit.isFeature;
+		slices
+			.filter((slice) => {
+				return slice.isFeature;
 			})
-			.map((unit) => {
-				return [unit.label, unit] as const;
+			.map((slice) => {
+				return [slice.label, slice] as const;
 			}),
-	)("should not import another feature slice from %s", (_label, unit) => {
-		expect(findImportedFeatures(unit)).toStrictEqual([]);
+	)("should not import another feature slice from %s", (_label, slice) => {
+		expect(findImportedFeatures(slice)).toStrictEqual([]);
 	});
 });

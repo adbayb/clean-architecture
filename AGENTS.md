@@ -6,7 +6,7 @@ is the product: a new module must look like the existing ones, not like a simpli
 ## Before adding or changing a module
 
 1. Read the reference module end to end: `clean-architecture/src/modules/catalog/` (feature slice
-   `get-products`, entity unit `product`) and the shared primitives in
+   `get-products`, entity slice `product`) and the shared primitives in
    `clean-architecture/src/shared/primitives/`.
 2. Follow the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module). Copy the shape of
    the reference files; do not invent inline types where a shared primitive exists.
@@ -17,14 +17,14 @@ is the product: a new module must look like the existing ones, not like a simpli
 ## Non-negotiable conventions
 
 - Slice names: a feature slice is a verb phrase (`<verb>-<noun>`: `get-products`,
-  `toggle-bookmark`), an entity unit is a singular noun (`product`, `bookmark`). Files are named
+  `toggle-bookmark`), an entity slice is a singular noun (`product`, `bookmark`). Files are named
   after their slice.
 - Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
   `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
   (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
   `frameworks/react/` typed with `Hook`.
-- Entity unit `<unit>` has `entities/<unit>-entity.ts` (`createEntityFactory`, guards, value
-  objects, `EntityGatewayBoundary`), `adapters/<unit>-entity-gateway.ts` (`EntityGatewayFactory`
+- Entity slice `<entity>` has `entities/<entity>-entity.ts` (`createEntityFactory`, guards, value
+  objects, `EntityGatewayBoundary`), `adapters/<entity>-entity-gateway.ts` (`EntityGatewayFactory`
   over a `DataSourceBoundary`, mapping DTOs to entities), a data source in
   `frameworks/data-sources/`, and a provider in `frameworks/react/` built with
   `createDependencyInjection`.
@@ -36,16 +36,16 @@ is the product: a new module must look like the existing ones, not like a simpli
   work. Views call hooks, not use cases: a hook
   only wires gateway, interactor, presenter and controller and returns `{ controller, viewModel }`,
   and the view triggers `controller.execute` (in an effect, or `useBookmarkChanges`-style helpers
-  exposed by the entity unit to refresh on changes).
+  exposed by the entity slice to refresh on changes).
 - Feature slices never import each other (checked by `conventions.test.ts`). Share data and state
-  through the entity unit (contract and provider), compose UI through host slots, or merge the
+  through the entity slice (contract and provider), compose UI through host slots, or merge the
   slices if they are one capability. See the README section "Modules, slices, and
   layers".
 - Modules never import each other; the host composes them (slots, providers). The design system
   is imported from `shared/design-system` by frameworks and hosts only.
 - `frameworks/` only contains `react/` (anything importing React: views, hooks, providers) and
   `data-sources/` (I/O implementations). Nothing else may import React.
-- Import units only through their `index.ts`.
+- Import slices only through their `index.ts`.
 
 ## Checks
 
