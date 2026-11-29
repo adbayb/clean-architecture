@@ -1,4 +1,4 @@
-import type { Presenter, PresenterFactory } from "../../../../shared";
+import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
 import type { GetProductsOutputData } from "../use-cases/get-products-use-case";
 import type { GetProductsViewModel } from "./get-products-view-model";
 

@@ -1,4 +1,4 @@
-import type { EntityGatewayBoundary } from "./entity";
+import type { EntityGatewayBoundary } from "../entities";
 import type { UseCaseInputBoundary } from "./use-case-input-boundary";
 import type { UseCaseInputData } from "./use-case-input-data";
 import type { UseCaseOutputBoundary } from "./use-case-output-boundary";

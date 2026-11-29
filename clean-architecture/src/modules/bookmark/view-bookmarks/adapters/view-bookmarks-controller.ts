@@ -1,4 +1,4 @@
-import type { Controller, ControllerFactory } from "../../../../shared";
+import type { Controller, ControllerFactory } from "../../../../shared/adapters";
 import type { ViewBookmarksInputData } from "../use-cases/view-bookmarks-use-case";
 
 export type ViewBookmarksController = Controller;

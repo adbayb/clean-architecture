@@ -5,7 +5,7 @@ import {
 	createIdValueObject,
 	createPriceValueObject,
 	success,
-} from "../../../../shared";
+} from "../../../../shared/entities";
 import type {
 	CreatedAtValueObject,
 	Entity,
@@ -13,7 +13,7 @@ import type {
 	IdValueObject,
 	PriceValueObject,
 	Result,
-} from "../../../../shared";
+} from "../../../../shared/entities";
 
 export type ProductEntity = Entity<{
 	id: IdValueObject;

@@ -1,7 +1,5 @@
 import type { Result } from "@open-vanilla/result";
-import type { AnyInput } from "./any-input";
-import type { EntityGatewayBoundary } from "./entity";
-import type { Mapper } from "./mapper";
+import type { AnyInput, EntityGatewayBoundary, Mapper } from "../entities";
 
 export type DataSourceBoundary<DataSourceDto = unknown> = {
 	create: (payload: Partial<DataSourceDto>) => Promise<Result<DataSourceDto>>;

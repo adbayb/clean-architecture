@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { unwrap } from "../../../../shared";
+import { unwrap } from "../../../../shared/entities";
 import { createBookmarkEntity } from "./bookmark-entity";
 
 describe(createBookmarkEntity, () => {

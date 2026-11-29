@@ -112,11 +112,14 @@ clean-architecture/src/
       toggle-bookmark/             # Feature slice: bookmark button (check, add or remove)
       view-bookmarks/              # Feature slice: display bookmarked products
       bookmark/                    # Entity slice
-  shared/                          # Shared kernel: entities and primitives
-    frameworks/                    # Framework helpers, one entry point each
+  shared/                          # Shared kernel, organized by the same layers as slices
+    entities/                      # Entity, value objects, guards, result
+    use-cases/                     # Use case input, output, and interactor contracts
+    adapters/                      # Controller, presenter, view model, gateway contracts
+    frameworks/                    # Technology helpers, one entry point each
       design-system/               # UI components
       data-sources/                # Network data source factory
-      react/                       # Dependency injection
+      react/                       # Dependency injection and hook contract
 ```
 
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
@@ -125,9 +128,16 @@ clean-architecture/src/
 
 #### Shared code
 
-The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and a `frameworks` directory of technology helpers, each exposed through its own entry point: `shared/frameworks/design-system` (UI components), `shared/frameworks/react` (dependency injection) and `shared/frameworks/data-sources` (network data source factory). Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
-The kernel entry point (`shared/index.ts`) is free of React, network, and UI code, so entities and use cases can depend on it.
-It is accessed through `shared/index.ts` and does not depend on business modules or hosts.
+The [shared directory](./clean-architecture/src/shared/) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
+
+- `shared/entities`: the entity and value object factories, guards, the `Result` type, and the id, price, and creation date value objects.
+- `shared/use-cases`: the use case input, output, interactor, and boundary contracts.
+- `shared/adapters`: the controller, presenter, view model, entity gateway factory, and data source contracts.
+- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source factory).
+
+There is no root `shared/index.ts`: each layer is imported through its own entry point, and a layer only imports the same or an inner kernel layer (an entity cannot import the `Presenter` contract, a use case cannot import the controller contract).
+Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
+The kernel does not depend on business modules or hosts.
 Its README describes the shared kernel concept; not everything in this directory is domain code.
 
 ### Slices
@@ -165,13 +175,13 @@ Slices follow these rules:
 The Clean Architecture dependency rule applies **inside every slice**: source dependencies point inward (frameworks and drivers, then interface adapters, then use cases, then entities), and an inner layer never knows an outer one.
 Importing a file of the same layer, such as one framework file importing another, does not point the wrong way and is allowed.
 
-| Layer                     | May import                                                  | Must not import                                       |
-| ------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
-| `entities`                | Entities of its own slice, `shared`                         | Use cases, adapters, frameworks, React, design system |
-| `use-cases`               | Entities, `shared`                                          | Adapters, frameworks, React, design system            |
-| `adapters`                | Use cases, entities, `shared`                               | Frameworks, React, design system                      |
-| `frameworks/data-sources` | Adapter contracts, entities, `shared`                       | React, design system                                  |
-| `frameworks/react`        | Every inner layer of the slice, `shared`, the design system | Nothing: it is the outermost layer                    |
+| Layer                     | May import                                                                     | Must not import                                       |
+| ------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `entities`                | Entities of its own slice, `shared/entities`                                   | Use cases, adapters, frameworks, React, design system |
+| `use-cases`               | Entities, `shared/{entities,use-cases}`                                        | Adapters, frameworks, React, design system            |
+| `adapters`                | Use cases, entities, `shared/{entities,use-cases,adapters}`                    | Frameworks, React, design system                      |
+| `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                          | React, design system                                  |
+| `frameworks/react`        | Every inner layer of the slice, every shared kernel layer, `shared/frameworks` | Nothing: it is the outermost layer                    |
 
 Contracts are owned by the inner layer: the use case defines the gateway and presenter interfaces, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
@@ -207,7 +217,7 @@ entities      │ │                 │        ■        │ │ │ │     
               │ └─────────────────┴─────────────────┘ │ │ └─────────────────┴─────────────────┴─────────────────┘ │
               └───────────────────────────────────────┘ └─────────────────────────────────────────────────────────┘
                                                                 ▲
-                                   shared kernel (primitives, value objects) and shared/frameworks
+                                   shared kernel: entities, use-cases, adapters layers, and shared/frameworks
 ```
 
 Read it from the outside in: the host composes **modules** (outer boxes), each module contains independent **slices** (columns, `■` marks the layers a slice has), and each slice is built from **layers** (rows) whose source dependencies point inward.

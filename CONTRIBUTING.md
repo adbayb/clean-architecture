@@ -28,7 +28,7 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
 
 1. **Entity slice** `<entity>/` (for example `product`, `bookmark`):
     - `entities/<entity>-entity.ts`: entity type built with `Entity`, factory with
-      `createEntityFactory` (guards and value objects from `shared`), and the
+      `createEntityFactory` (guards and value objects from `shared/entities`), and the
       `<Entity>EntityGatewayBoundary` contract (`EntityGatewayBoundary`, with `toEntity`).
     - `entities/index.ts`: inner-facing API (types, plus the factory only if inner layers need it).
     - `adapters/<entity>-entity-gateway.ts`: `EntityGatewayFactory` over a `DataSourceBoundary` DTO

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { failure, success, unwrap } from "../../../../shared";
+import { failure, success, unwrap } from "../../../../shared/entities";
 import { createProductEntityGateway } from "./product-entity-gateway";
 
 const dto = {

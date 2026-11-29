@@ -1,4 +1,4 @@
-import type { Presenter, PresenterFactory } from "../../../../shared";
+import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
 import type { ViewBookmarksOutputData } from "../use-cases/view-bookmarks-use-case";
 import type { ViewBookmarksViewModel } from "./view-bookmarks-view-model";
 

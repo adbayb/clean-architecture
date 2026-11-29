@@ -1,7 +1,7 @@
-import type { IdValueObject } from "../entities/id-value-object";
 import type { AnyInput } from "./any-input";
 import type { AnyRecord } from "./any-record";
 import { Guard } from "./guard";
+import type { IdValueObject } from "./id-value-object";
 import type { Mapper } from "./mapper";
 import type { Result } from "./result";
 

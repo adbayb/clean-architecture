@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Hook } from "../../../../../shared";
+import type { Hook } from "../../../../../shared/frameworks/react";
 import { useProductEntityGateway } from "../../../product";
 import { createGetProductsController } from "../../adapters/get-products-controller";
 import type { GetProductsController } from "../../adapters/get-products-controller";

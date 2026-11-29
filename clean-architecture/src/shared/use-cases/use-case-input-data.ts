@@ -1,3 +1,3 @@
-import type { AnyRecord } from "./any-record";
+import type { AnyRecord } from "../entities";
 
 export type UseCaseInputData<Input extends AnyRecord = AnyRecord> = Input;

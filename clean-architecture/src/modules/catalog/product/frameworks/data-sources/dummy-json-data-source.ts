@@ -1,4 +1,4 @@
-import { success } from "../../../../../shared";
+import { success } from "../../../../../shared/entities";
 import { createNetworkDataSourceFactory } from "../../../../../shared/frameworks/data-sources";
 import type { ProductDataSourceBoundary } from "../../adapters/product-entity-gateway";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { unwrap } from "../../../../shared";
+import { unwrap } from "../../../../shared/entities";
 import { createProductEntity } from "./product-entity";
 
 const input = {

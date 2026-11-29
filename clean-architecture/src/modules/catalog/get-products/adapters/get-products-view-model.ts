@@ -1,4 +1,4 @@
-import type { ViewModel } from "../../../../shared";
+import type { ViewModel } from "../../../../shared/adapters";
 
 export type GetProductsViewModel = ViewModel<{
 	id: string;

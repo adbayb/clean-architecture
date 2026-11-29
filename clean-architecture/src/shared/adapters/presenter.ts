@@ -1,5 +1,4 @@
-import type { UseCaseOutputBoundary } from "./use-case-output-boundary";
-import type { UseCaseOutputData } from "./use-case-output-data";
+import type { UseCaseOutputBoundary, UseCaseOutputData } from "../use-cases";
 import type { ViewModel } from "./view-model";
 
 /**

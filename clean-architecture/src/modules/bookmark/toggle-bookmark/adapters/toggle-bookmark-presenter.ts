@@ -1,4 +1,4 @@
-import type { Presenter, PresenterFactory } from "../../../../shared";
+import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
 import type { ToggleBookmarkOutputData } from "../use-cases/toggle-bookmark-use-case";
 import type { ToggleBookmarkViewModel } from "./toggle-bookmark-view-model";
 

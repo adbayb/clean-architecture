@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { failure, success, unwrap } from "../../../../shared";
+import { failure, success, unwrap } from "../../../../shared/entities";
 import type { ProductEntityGatewayBoundary } from "../../product/entities";
 import { createProductEntity } from "../../product/entities";
 import { createGetProductsInteractor } from "./get-products-use-case";

@@ -1,5 +1,5 @@
 /* oxlint-disable typescript/require-await -- In-memory implementation of an asynchronous contract. */
-import { failure, success } from "../../../../../shared";
+import { failure, success } from "../../../../../shared/entities";
 import type { BookmarkDataSourceBoundary } from "../../adapters/bookmark-entity-gateway";
 
 export type InMemoryBookmarkDataSource = BookmarkDataSourceBoundary & {

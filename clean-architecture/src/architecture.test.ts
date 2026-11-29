@@ -93,8 +93,11 @@ describe("architecture boundaries", () => {
 			`${catalog}/internal.ts`,
 			`${orders}/index.ts`,
 			`${orders}/order/entities/entity.ts`,
-			`${sourceRoot}/shared/index.ts`,
-			`${sourceRoot}/shared/primitives/private.ts`,
+			`${sourceRoot}/shared/entities/index.ts`,
+			`${sourceRoot}/shared/entities/private.ts`,
+			`${sourceRoot}/shared/use-cases/private.ts`,
+			`${sourceRoot}/shared/use-cases/index.ts`,
+			`${sourceRoot}/shared/adapters/index.ts`,
 			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
 			`${sourceRoot}/shared/frameworks/design-system/private.ts`,
 			`${sourceRoot}/shared/frameworks/data-sources/index.ts`,
@@ -216,14 +219,70 @@ describe("architecture boundaries", () => {
 		[
 			"shared API",
 			`${feature}/use-cases/probe.ts`,
-			`${sourceRoot}/shared/index.ts`,
+			`${sourceRoot}/shared/use-cases/index.ts`,
+			"type",
+			false,
+		],
+		[
+			"shared entity API from entity",
+			`${product}/entities/probe.ts`,
+			`${sourceRoot}/shared/entities/index.ts`,
+			"type",
+			false,
+		],
+		[
+			"shared use case API from entity",
+			`${product}/entities/probe.ts`,
+			`${sourceRoot}/shared/use-cases/index.ts`,
+			"type",
+			true,
+		],
+		[
+			"shared adapter API from entity",
+			`${product}/entities/probe.ts`,
+			`${sourceRoot}/shared/adapters/index.ts`,
+			"type",
+			true,
+		],
+		[
+			"shared adapter API from use case",
+			`${feature}/use-cases/probe.ts`,
+			`${sourceRoot}/shared/adapters/index.ts`,
+			"type",
+			true,
+		],
+		[
+			"shared adapter API from adapter",
+			`${feature}/adapters/probe.ts`,
+			`${sourceRoot}/shared/adapters/index.ts`,
+			"type",
+			false,
+		],
+		[
+			"shared adapter API from framework",
+			`${feature}/frameworks/probe.ts`,
+			`${sourceRoot}/shared/adapters/index.ts`,
+			"type",
+			false,
+		],
+		[
+			"shared use case API from shared entity layer",
+			`${sourceRoot}/shared/entities/probe.ts`,
+			`${sourceRoot}/shared/use-cases/index.ts`,
+			"type",
+			true,
+		],
+		[
+			"shared entity API from shared adapter layer",
+			`${sourceRoot}/shared/adapters/probe.ts`,
+			`${sourceRoot}/shared/entities/index.ts`,
 			"type",
 			false,
 		],
 		[
 			"shared internals",
 			`${feature}/use-cases/probe.ts`,
-			`${sourceRoot}/shared/primitives/private.ts`,
+			`${sourceRoot}/shared/use-cases/private.ts`,
 			"type",
 			true,
 		],
@@ -290,7 +349,13 @@ describe("architecture boundaries", () => {
 			"value",
 			false,
 		],
-		["shared to module", `${sourceRoot}/shared/probe.ts`, `${catalog}/index.ts`, "value", true],
+		[
+			"shared to module",
+			`${sourceRoot}/shared/entities/probe.ts`,
+			`${catalog}/index.ts`,
+			"value",
+			true,
+		],
 		[
 			"module to host",
 			`${product}/frameworks/probe.ts`,
@@ -543,7 +608,22 @@ type Rule = {
 	readonly samples: { readonly invalid: ImportEdge; readonly valid: ImportEdge };
 };
 
-const sharedFrameworkEntryPattern = /^shared\/frameworks\/[^/]+$/u;
+const sharedEntryPattern = /^shared\/(?:entities|use-cases|adapters|frameworks\/[^/]+)$/u;
+
+// Layers ordered from the innermost to the outermost.
+const layerRanks: Record<string, number> = {
+	"adapters": 2,
+	"entities": 0,
+	"frameworks": 3,
+	"use-cases": 1,
+};
+
+const layerRank = (path: string) => {
+	const [area = "", second = "", , third = ""] = path.split("/");
+	const layer = area === "shared" ? second : third;
+
+	return layerRanks[layer] ?? -1;
+};
 
 const rules: readonly Rule[] = [
 	{
@@ -596,8 +676,8 @@ const rules: readonly Rule[] = [
 			);
 		},
 		samples: {
-			invalid: { from: "shared/primitives/a", to: "modules/catalog" },
-			valid: { from: "shared/primitives/a", to: "shared/entities/b" },
+			invalid: { from: "shared/entities/a", to: "modules/catalog" },
+			valid: { from: "shared/entities/a", to: "shared/entities/b" },
 		},
 	},
 	{
@@ -605,11 +685,29 @@ const rules: readonly Rule[] = [
 		isViolation({ from, to }) {
 			const isConsumer = from.startsWith("modules/") || from.startsWith("hosts/");
 
-			return isConsumer && to.startsWith("shared/") && !sharedFrameworkEntryPattern.test(to);
+			return isConsumer && to.startsWith("shared/") && !sharedEntryPattern.test(to);
 		},
 		samples: {
-			invalid: { from: "modules/catalog/index", to: "shared/primitives/guard" },
+			invalid: { from: "modules/catalog/index", to: "shared/entities/guard" },
 			valid: { from: "modules/catalog/index", to: "shared/frameworks/react" },
+		},
+	},
+	{
+		name: "layers only import the same or an inner layer of the shared kernel",
+		isViolation({ from, to }) {
+			const isKernel = to.startsWith("shared/") && layerRank(to) !== -1;
+
+			return isKernel && layerRank(from) !== -1 && layerRank(from) < layerRank(to);
+		},
+		samples: {
+			invalid: {
+				from: "modules/catalog/get-products/use-cases/a",
+				to: "shared/adapters",
+			},
+			valid: {
+				from: "modules/catalog/get-products/adapters/a",
+				to: "shared/use-cases",
+			},
 		},
 	},
 	{

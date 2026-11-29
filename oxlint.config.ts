@@ -202,7 +202,7 @@ export default {
 			},
 			{
 				partialMatch: false,
-				pattern: "clean-architecture/src/shared",
+				pattern: "clean-architecture/src/shared/*",
 				type: "shared",
 			},
 			{
@@ -211,13 +211,23 @@ export default {
 				type: "host",
 			},
 		],
+		// The shared kernel follows the same layers as the slices, so the same dependency rules apply.
 		"boundaries/files": [
-			{ category: "entities", pattern: "clean-architecture/src/modules/*/*/entities/**/*" },
-			{ category: "use-cases", pattern: "clean-architecture/src/modules/*/*/use-cases/**/*" },
-			{ category: "adapters", pattern: "clean-architecture/src/modules/*/*/adapters/**/*" },
+			{
+				category: "entities",
+				pattern: "clean-architecture/src/{modules/*/*,shared}/entities/**/*",
+			},
+			{
+				category: "use-cases",
+				pattern: "clean-architecture/src/{modules/*/*,shared}/use-cases/**/*",
+			},
+			{
+				category: "adapters",
+				pattern: "clean-architecture/src/{modules/*/*,shared}/adapters/**/*",
+			},
 			{
 				category: "frameworks",
-				pattern: "clean-architecture/src/modules/*/*/frameworks/**/*",
+				pattern: "clean-architecture/src/{modules/*/*,shared}/frameworks/**/*",
 			},
 		],
 		"boundaries/include": ["clean-architecture/src/**/*"],

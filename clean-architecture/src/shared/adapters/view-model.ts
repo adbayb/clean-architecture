@@ -1,4 +1,4 @@
-import type { DataTransferObject } from "./data-transfer-object";
+import type { DataTransferObject } from "../use-cases";
 
 export type ViewModel<
 	SuccessInput = unknown,

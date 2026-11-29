@@ -1,4 +1,4 @@
-import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared";
+import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared/adapters";
 import { createBookmarkEntity } from "../entities/bookmark-entity";
 import type {
 	BookmarkEntityFactoryInput,

@@ -3,7 +3,7 @@ import type {
 	UseCaseInteractor,
 	UseCaseInteractorFactory,
 	UseCaseOutputData,
-} from "../../../../shared";
+} from "../../../../shared/use-cases";
 import type { ProductEntityGatewayBoundary } from "../../product/entities";
 
 export type GetProductsInputData = UseCaseInputData;

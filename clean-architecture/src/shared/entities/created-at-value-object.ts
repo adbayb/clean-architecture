@@ -1,5 +1,5 @@
-import { createValueObjectFactory } from "../primitives";
-import type { ValueObject } from "../primitives";
+import type { ValueObject } from "./value-object";
+import { createValueObjectFactory } from "./value-object";
 
 export type CreatedAtValueObject = ValueObject<Value>;
 

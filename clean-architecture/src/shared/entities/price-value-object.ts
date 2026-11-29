@@ -1,5 +1,8 @@
-import { Guard, createValueObjectFactory, success } from "../primitives";
-import type { Result, ValueObject } from "../primitives";
+import { Guard } from "./guard";
+import { success } from "./result";
+import type { Result } from "./result";
+import type { ValueObject } from "./value-object";
+import { createValueObjectFactory } from "./value-object";
 
 export type PriceValueObject = ValueObject<Value>;
 

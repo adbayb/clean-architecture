@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { failure, success, unwrap } from "../../../../shared";
+import { failure, success, unwrap } from "../../../../shared/entities";
 import { createBookmarkEntity } from "../../bookmark/entities";
 import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities";
 import { createViewBookmarksInteractor } from "./view-bookmarks-use-case";

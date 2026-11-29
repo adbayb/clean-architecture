@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Hook } from "../../../../../shared";
+import type { Hook } from "../../../../../shared/frameworks/react";
 import { useBookmarkEntityGateway } from "../../../bookmark";
 import { createToggleBookmarkController } from "../../adapters/toggle-bookmark-controller";
 import type { ToggleBookmarkController } from "../../adapters/toggle-bookmark-controller";

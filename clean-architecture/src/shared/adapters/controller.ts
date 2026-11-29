@@ -1,5 +1,4 @@
-import type { UseCaseInputBoundary } from "./use-case-input-boundary";
-import type { UseCaseInputData } from "./use-case-input-data";
+import type { UseCaseInputBoundary, UseCaseInputData } from "../use-cases";
 
 /**
  * A controller translates a view request into use case input data. Its `execute` resolves with

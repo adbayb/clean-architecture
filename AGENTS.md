@@ -7,7 +7,8 @@ is the product: a new module must look like the existing ones, not like a simpli
 
 1. Read the reference module end to end: `clean-architecture/src/modules/catalog/` (feature slice
    `get-products`, entity slice `product`) and the shared primitives in
-   `clean-architecture/src/shared/primitives/`.
+   `clean-architecture/src/shared/` (organized by layer: `entities`, `use-cases`, `adapters`,
+   `frameworks`).
 2. Follow the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module). Copy the shape of
    the reference files; do not invent inline types where a shared primitive exists.
 3. Reuse a shared primitive before writing a local type. Local `{ execute }` or `{ display }`
@@ -43,8 +44,10 @@ is the product: a new module must look like the existing ones, not like a simpli
   layers".
 - Modules never import each other; the host composes them (slots, providers). The design system
   and the other framework helpers live in `shared/frameworks/{design-system,react,data-sources}`;
-  each is imported through its own entry point by frameworks and hosts only, and `shared` itself
-  stays free of them.
+  each is imported through its own entry point by frameworks and hosts only, and the kernel layers
+  (`shared/entities`, `shared/use-cases`, `shared/adapters`) stay free of them. Import each kernel
+  layer through its own entry point and respect the layer direction (a use case cannot import
+  `shared/adapters`); there is no root `shared` entry point.
 - `frameworks/` only contains `react/` (anything importing React: views, hooks, providers) and
   `data-sources/` (I/O implementations). Nothing else may import React.
 - Import slices only through their `index.ts`.

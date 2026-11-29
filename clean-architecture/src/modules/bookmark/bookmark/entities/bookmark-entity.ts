@@ -1,5 +1,15 @@
-import { Guard, createEntityFactory, createIdValueObject, success } from "../../../../shared";
-import type { Entity, EntityGatewayBoundary, IdValueObject, Result } from "../../../../shared";
+import {
+	Guard,
+	createEntityFactory,
+	createIdValueObject,
+	success,
+} from "../../../../shared/entities";
+import type {
+	Entity,
+	EntityGatewayBoundary,
+	IdValueObject,
+	Result,
+} from "../../../../shared/entities";
 
 /**
  * A bookmark is identified by the identifier of the bookmarked product: a product can be bookmarked

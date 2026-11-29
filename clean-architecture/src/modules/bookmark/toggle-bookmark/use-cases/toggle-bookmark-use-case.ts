@@ -3,7 +3,7 @@ import type {
 	UseCaseInteractor,
 	UseCaseInteractorFactory,
 	UseCaseOutputData,
-} from "../../../../shared";
+} from "../../../../shared/use-cases";
 import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities";
 
 /**

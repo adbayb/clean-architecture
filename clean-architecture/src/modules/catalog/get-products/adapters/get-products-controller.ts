@@ -1,4 +1,4 @@
-import type { Controller, ControllerFactory } from "../../../../shared";
+import type { Controller, ControllerFactory } from "../../../../shared/adapters";
 import type { GetProductsInputData } from "../use-cases/get-products-use-case";
 
 export type GetProductsController = Controller;
