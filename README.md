@@ -36,17 +36,20 @@ Search and sorting operate on the products already loaded, not the entire remote
 The bookmark module lets users toggle a bookmark on a product and view the bookmark list, where each bookmark can be toggled off, through an entity gateway.
 The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
 
-The following diagram shows the runtime flow when the catalog view loads, not the direction of source-code dependencies:
+The following diagrams show runtime flows, not the direction of source-code dependencies.
+Each participant is annotated with its layer.
+
+When the catalog view loads (hooks only wire the view, controller, use case, and presenter, so they are not shown):
 
 ```mermaid
 sequenceDiagram
-    participant View as Catalog view
-    participant Controller
-    participant UseCase as Get products use case
-    participant Gateway as Product gateway
-    participant DataSource as DummyJSON data source
+    participant View as Catalog view<br/>(frameworks/react)
+    participant Controller as Controller<br/>(adapters)
+    participant UseCase as Get products use case<br/>(use-cases)
+    participant Gateway as Product gateway<br/>(adapters)
+    participant DataSource as DummyJSON data source<br/>(frameworks/data-sources)
     participant API as DummyJSON API
-    participant Presenter
+    participant Presenter as Presenter<br/>(adapters)
 
     View->>Controller: execute
     Controller->>UseCase: execute
@@ -58,6 +61,34 @@ sequenceDiagram
     Gateway-->>UseCase: product entities or errors
     UseCase->>Presenter: display output
     Presenter-->>View: update view model
+```
+
+When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice:
+
+```mermaid
+sequenceDiagram
+    participant Button as Bookmark button<br/>(frameworks/react)
+    participant Controller as Controller<br/>(adapters)
+    participant UseCase as Toggle bookmark use case<br/>(use-cases)
+    participant Gateway as Bookmark gateway<br/>(adapters)
+    participant DataSource as In-memory data source<br/>(frameworks/data-sources)
+    participant Views as Other bookmark views<br/>(frameworks/react)
+    participant Presenter as Presenter<br/>(adapters)
+
+    Button->>Controller: execute (toggle)
+    Controller->>UseCase: execute
+    UseCase->>Gateway: getMany
+    Gateway->>DataSource: readMany
+    DataSource-->>Gateway: bookmark data
+    Gateway-->>UseCase: bookmark entities
+    UseCase->>Gateway: create or remove
+    Gateway->>DataSource: create or delete
+    DataSource-->>Views: notify the change
+    Views->>Views: reload through their own use case
+    DataSource-->>Gateway: done or error
+    Gateway-->>UseCase: result
+    UseCase->>Presenter: display output
+    Presenter-->>Button: update view model
 ```
 
 The use case calls the gateway and presenter through interfaces owned by the inner layers.
