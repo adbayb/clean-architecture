@@ -8,11 +8,13 @@ It can be about reporting an issue, proposing a bug fix, adding some features, a
 
 ## 🥇 Your first contribution
 
-TODO
+1. Read the [Architecture section of the README](./README.md#️-architecture), in particular [Modules, slices, and layers](./README.md#modules-slices-and-layers).
+2. Install the dependencies with `pnpm install`, then run `pnpm check` and `pnpm test` to get a green baseline.
+3. Follow the recipe below, and run the checks listed in [AGENTS.md](./AGENTS.md) before opening a pull request.
 
 ## 🗂️ Conventions
 
-TODO
+The conventions (slice naming, file recipe, dependency rules, interaction patterns) are documented in the [README](./README.md#modules-slices-and-layers) and enforced by `clean-architecture/src/architecture.test.ts` and the [Oxlint configuration](./oxlint.config.ts). Commits follow the [Conventional Commits](https://www.conventionalcommits.org/) specification.
 
 ## 👨‍🍳 Recipes
 

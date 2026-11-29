@@ -1,7 +1,7 @@
 import { createContext, use, useMemo } from "react";
 import type { PropsWithChildren } from "react";
-import type { EntityGatewayBoundary } from "./entity";
-import { Guard } from "./guard";
+import type { EntityGatewayBoundary } from "../primitives/entity";
+import { Guard } from "../primitives/guard";
 
 type DependencyInjectionContextValue<EntityGateway extends EntityGatewayBoundary> = {
 	readonly entityGateway: EntityGateway;

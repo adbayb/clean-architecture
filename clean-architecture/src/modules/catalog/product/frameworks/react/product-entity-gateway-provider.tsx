@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { PropsWithChildren } from "react";
-import { createDependencyInjection } from "../../../../../shared";
+import { createDependencyInjection } from "../../../../../shared/react";
 import { createProductEntityGateway } from "../../adapters/product-entity-gateway";
 import type { ProductEntityGatewayBoundary } from "../../entities/product-entity";
 import { createProductsDummyJsonDataSource } from "../data-sources/dummy-json-data-source";

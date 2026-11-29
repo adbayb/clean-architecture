@@ -1,6 +1,5 @@
-import { failure, success } from "@open-vanilla/result";
-import type { Result } from "@open-vanilla/result";
-import type { DataSourceBoundary } from "./entity-gateway";
+import type { DataSourceBoundary, Result } from "../primitives";
+import { failure, success } from "../primitives/result";
 
 type NetworkClient<NetworkDto> = {
 	delete: (endpoint: `/${string}`, payload?: { token?: string }) => Promise<Result<NetworkDto>>;

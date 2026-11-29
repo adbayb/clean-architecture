@@ -39,28 +39,33 @@ export default {
 				policies: [
 					{
 						disallow: { to: { element: { type: "host" } } },
-						from: { element: { type: ["module", "slice", "shared", "design-system"] } },
+						from: {
+							element: { type: ["module", "slice", "shared", "shared-framework"] },
+						},
 					},
 					{
 						disallow: { to: { element: { type: ["module", "slice"] } } },
-						from: { element: { type: "design-system" } },
+						from: { element: { type: "shared-framework" } },
 					},
 					{
 						disallow: {
 							to: {
-								element: { fileInternalPath: "!index.tsx", type: "design-system" },
+								element: {
+									fileInternalPath: "!index.{ts,tsx}",
+									type: "shared-framework",
+								},
 							},
 						},
 						from: { element: { type: ["host", "module", "slice"] } },
 					},
 					{
-						disallow: { to: { element: { type: "design-system" } } },
+						disallow: { to: { element: { type: "shared-framework" } } },
 						from: {
 							file: { categories: ["entities", "use-cases", "adapters"] },
 						},
 					},
 					{
-						disallow: { to: { element: { type: "design-system" } } },
+						disallow: { to: { element: { type: "shared-framework" } } },
 						from: { element: { type: "shared" } },
 					},
 					{
@@ -192,8 +197,8 @@ export default {
 			},
 			{
 				partialMatch: false,
-				pattern: "clean-architecture/src/shared/design-system",
-				type: "design-system",
+				pattern: "clean-architecture/src/shared/{design-system,network,react}",
+				type: "shared-framework",
 			},
 			{
 				partialMatch: false,

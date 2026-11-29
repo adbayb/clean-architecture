@@ -97,6 +97,8 @@ describe("architecture boundaries", () => {
 			`${sourceRoot}/shared/primitives/private.ts`,
 			`${sourceRoot}/shared/design-system/index.tsx`,
 			`${sourceRoot}/shared/design-system/private.ts`,
+			`${sourceRoot}/shared/network/index.ts`,
+			`${sourceRoot}/shared/react/index.tsx`,
 			`${sourceRoot}/hosts/web/main.ts`,
 		]) {
 			const path = join(fixtureRoot, target);
@@ -259,6 +261,34 @@ describe("architecture boundaries", () => {
 			`${sourceRoot}/shared/design-system/private.ts`,
 			"value",
 			true,
+		],
+		[
+			"shared network entry from use case",
+			`${feature}/use-cases/probe.ts`,
+			`${sourceRoot}/shared/network/index.ts`,
+			"value",
+			true,
+		],
+		[
+			"shared network entry from framework",
+			`${product}/frameworks/probe.ts`,
+			`${sourceRoot}/shared/network/index.ts`,
+			"value",
+			false,
+		],
+		[
+			"shared react entry from entity",
+			`${product}/entities/probe.ts`,
+			`${sourceRoot}/shared/react/index.tsx`,
+			"value",
+			true,
+		],
+		[
+			"shared react entry from framework",
+			`${product}/frameworks/probe.ts`,
+			`${sourceRoot}/shared/react/index.tsx`,
+			"value",
+			false,
 		],
 		["shared to module", `${sourceRoot}/shared/probe.ts`, `${catalog}/index.ts`, "value", true],
 		[
@@ -513,6 +543,8 @@ type Rule = {
 	readonly samples: { readonly invalid: ImportEdge; readonly valid: ImportEdge };
 };
 
+const sharedEntries = new Set(["shared/design-system", "shared/network", "shared/react"]);
+
 const rules: readonly Rule[] = [
 	{
 		name: "a module never imports another module",
@@ -573,11 +605,11 @@ const rules: readonly Rule[] = [
 		isViolation({ from, to }) {
 			const isConsumer = from.startsWith("modules/") || from.startsWith("hosts/");
 
-			return isConsumer && to.startsWith("shared/") && to !== "shared/design-system";
+			return isConsumer && to.startsWith("shared/") && !sharedEntries.has(to);
 		},
 		samples: {
 			invalid: { from: "modules/catalog/index", to: "shared/primitives/guard" },
-			valid: { from: "modules/catalog/index", to: "shared/design-system" },
+			valid: { from: "modules/catalog/index", to: "shared/react" },
 		},
 	},
 	{

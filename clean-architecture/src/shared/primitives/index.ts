@@ -1,9 +1,6 @@
 export type { Controller, ControllerFactory } from "./controller";
-export { createNetworkDataSourceFactory } from "./data-source";
 /** Uncategorized shared interfaces. */
 export type { DataTransferObject } from "./data-transfer-object";
-/** Framework/Driver-related shared interfaces. */
-export { createDependencyInjection } from "./dependency-injection";
 /** Domain-related shared interfaces. */
 export type { Entity, EntityGatewayBoundary } from "./entity";
 export { createEntityFactory } from "./entity";

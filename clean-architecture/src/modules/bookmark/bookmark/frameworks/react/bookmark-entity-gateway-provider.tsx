@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useEffectEvent, useMemo } from "react";
 import type { PropsWithChildren } from "react";
-import { createDependencyInjection } from "../../../../../shared";
+import { createDependencyInjection } from "../../../../../shared/react";
 import { createBookmarkEntityGateway } from "../../adapters/bookmark-entity-gateway";
 import type { BookmarkEntityGatewayBoundary } from "../../entities/bookmark-entity";
 import { createInMemoryBookmarkDataSource } from "../data-sources/in-memory-bookmark-data-source";

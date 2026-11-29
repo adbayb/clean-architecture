@@ -114,6 +114,8 @@ clean-architecture/src/
       bookmark/                    # Entity slice
   shared/                          # Shared entities and primitives
     design-system/                 # UI components, separate entry point
+    network/                       # Network data source factory, separate entry point
+    react/                         # Dependency injection, separate entry point
 ```
 
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
@@ -122,7 +124,8 @@ clean-architecture/src/
 
 #### Shared code
 
-The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and a design system exposed through its own entry point (`shared/design-system`), which only frameworks and hosts import.
+The [shared directory](./clean-architecture/src/shared/) contains value objects, common primitives, and framework-specific helpers exposed through their own entry points, which only frameworks and hosts import: `shared/design-system` (UI components), `shared/react` (dependency injection) and `shared/network` (network data source factory).
+The main entry point (`shared/index.ts`) is free of React, network, and UI code, so entities and use cases can depend on it.
 It is accessed through `shared/index.ts` and does not depend on business modules or hosts.
 Its README describes the shared kernel concept; not everything in this directory is domain code.
 

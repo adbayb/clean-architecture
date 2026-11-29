@@ -42,7 +42,8 @@ is the product: a new module must look like the existing ones, not like a simpli
   slices if they are one capability. See the README section "Modules, slices, and
   layers".
 - Modules never import each other; the host composes them (slots, providers). The design system
-  is imported from `shared/design-system` by frameworks and hosts only.
+  and the other framework helpers (`shared/react`, `shared/network`) are imported through their
+  own entry points by frameworks and hosts only; `shared` itself stays free of them.
 - `frameworks/` only contains `react/` (anything importing React: views, hooks, providers) and
   `data-sources/` (I/O implementations). Nothing else may import React.
 - Import slices only through their `index.ts`.
