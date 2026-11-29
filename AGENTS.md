@@ -1,0 +1,47 @@
+# Agent instructions
+
+This repository is a reference implementation of Clean Architecture. Consistency between modules
+is the product: a new module must look like the existing ones, not like a simplified variant.
+
+## Before adding or changing a module
+
+1. Read the reference module end to end: `clean-architecture/src/modules/catalog/` (feature slice
+   `get-products`, entity unit `product`) and the shared primitives in
+   `clean-architecture/src/shared/primitives/`.
+2. Follow the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module). Copy the shape of
+   the reference files; do not invent inline types where a shared primitive exists.
+3. Reuse a shared primitive before writing a local type. Local `{ execute }` or `{ display }`
+   structural types, hand-written controllers or presenters, and bare `type` entities are
+   violations.
+
+## Non-negotiable conventions
+
+- Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
+  `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
+  (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
+  `frameworks/` typed with `Hook`.
+- Entity unit `<unit>` has `entities/<unit>-entity.ts` (`createEntityFactory`, guards, value
+  objects, `EntityGatewayBoundary`), `adapters/<unit>-entity-gateway.ts` (`EntityGatewayFactory`
+  over a `DataSourceBoundary`, mapping DTOs to entities), a data source in `frameworks/`, and a
+  provider built with `createDependencyInjection`.
+- Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never
+  entities. Presenters turn output data into view models. Failures travel as `Result` / `failure`
+  data, not thrown errors.
+- Controllers and use cases are async. Views call hooks, not use cases.
+- Modules never import each other; the host composes them (slots, providers). The design system
+  is imported from `shared/design-system` by frameworks and hosts only.
+- Import units only through their `index.ts`.
+
+## Checks
+
+Run before finishing, all must pass:
+
+```bash
+pnpm exec oxlint -c oxlint.config.ts clean-architecture/src
+pnpm exec oxfmt --check clean-architecture/src
+cd clean-architecture && pnpm exec tsc --noEmit && pnpm exec vitest run
+```
+
+`src/architecture.test.ts` guards dependency boundaries; `src/conventions.test.ts` guards the file
+and primitive conventions above. If a convention must change, change the recipe, the test and
+this file together.

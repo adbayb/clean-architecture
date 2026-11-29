@@ -16,6 +16,33 @@ TODO
 
 ## 👨‍🍳 Recipes
 
-### How to XXX?
+### How to add a module?
 
-TODO
+A module is a bounded context under `clean-architecture/src/modules/<module>/`. Use
+`modules/catalog` as the template and keep the same conventions (they are checked by
+`src/conventions.test.ts` and `src/architecture.test.ts`).
+
+1. **Entity unit** `<unit>/` (for example `product`, `bookmark`):
+    - `entities/<unit>-entity.ts`: entity type built with `Entity`, factory with
+      `createEntityFactory` (guards and value objects from `shared`), and the
+      `<Unit>EntityGatewayBoundary` contract (`EntityGatewayBoundary`, with `toEntity`).
+    - `entities/index.ts`: inner-facing API (types, plus the factory only if inner layers need it).
+    - `adapters/<unit>-entity-gateway.ts`: `EntityGatewayFactory` over a `DataSourceBoundary` DTO
+      contract; maps DTOs to entities.
+    - `frameworks/`: data source implementation and a provider built with
+      `createDependencyInjection` (one context per module).
+    - `index.ts`: outer API (gateway factory, provider, hook).
+2. **Feature slice** `<feature>/` (for example `get-products`, `add-bookmark`):
+    - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
+      `<Feature>Interactor` and `create<Feature>Interactor` typed with `UseCaseInteractorFactory`.
+    - `adapters/<feature>-controller.ts` (`ControllerFactory`),
+      `adapters/<feature>-presenter.ts` (`PresenterFactory`) and
+      `adapters/<feature>-view-model.ts` (`ViewModel`).
+    - `frameworks/`: a `use<Feature>` hook typed with `Hook` that wires gateway, interactor,
+      presenter and controller, and the React view.
+    - `index.ts`: public API of the slice.
+3. Expose the module API in `<module>/index.ts` and compose it in `hosts/web` (modules never import
+   each other; use slots or providers).
+4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and
+   controller.
+5. Run the checks listed in [AGENTS.md](./AGENTS.md).

@@ -1,9 +1,15 @@
-import type { Bookmark } from "../../bookmark/entities";
+import type { Controller, ControllerFactory } from "../../../../shared";
+import type { AddBookmarkInputData } from "../use-cases/add-bookmark-use-case";
 
-export const createAddBookmarkController = (useCase: { execute: (bookmark: Bookmark) => void }) => {
+export type AddBookmarkController = Controller<AddBookmarkInputData>;
+
+export const createAddBookmarkController: ControllerFactory<
+	AddBookmarkController,
+	AddBookmarkInputData
+> = (useCase) => {
 	return {
-		execute(bookmark: Bookmark) {
-			useCase.execute(bookmark);
+		async execute(input) {
+			return useCase.execute(input);
 		},
 	};
 };

@@ -1,0 +1,79 @@
+/// <reference types="node" />
+
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, test } from "vitest";
+
+const modulesRoot = resolve(import.meta.dirname, "modules");
+
+const listDirectories = (path: string) => {
+	return readdirSync(path, { withFileTypes: true })
+		.filter((entry) => {
+			return entry.isDirectory();
+		})
+		.map((entry) => {
+			return entry.name;
+		});
+};
+
+/*
+ * Required file (relative to the unit) and the shared primitive it must be built with. The recipe
+ * is documented in the CONTRIBUTING guide: keep both in sync.
+ */
+const featureConventions = (name: string) => {
+	return [
+		[`use-cases/${name}-use-case.ts`, "UseCaseInteractorFactory"],
+		[`adapters/${name}-controller.ts`, "ControllerFactory"],
+		[`adapters/${name}-presenter.ts`, "PresenterFactory"],
+		[`adapters/${name}-view-model.ts`, "ViewModel"],
+	] as const;
+};
+
+const entityConventions = (name: string) => {
+	return [
+		[`entities/${name}-entity.ts`, "createEntityFactory"],
+		[`entities/${name}-entity.ts`, "EntityGatewayBoundary"],
+		[`adapters/${name}-entity-gateway.ts`, "EntityGatewayFactory"],
+		[`adapters/${name}-entity-gateway.ts`, "DataSourceBoundary"],
+		["entities/index.ts", "export"],
+	] as const;
+};
+
+const isViolated = (unitPath: string, [file, primitive]: readonly [string, string]) => {
+	const path = join(unitPath, file);
+
+	return !existsSync(path) || !readFileSync(path, "utf8").includes(primitive);
+};
+
+const units = listDirectories(modulesRoot).flatMap((moduleName) => {
+	return listDirectories(join(modulesRoot, moduleName)).map((name) => {
+		const path = join(modulesRoot, moduleName, name);
+		const isFeature = existsSync(join(path, "use-cases"));
+
+		return {
+			label: `${moduleName}/${name}`,
+			conventions: isFeature ? featureConventions(name) : entityConventions(name),
+			path,
+		};
+	});
+});
+
+describe("module conventions", () => {
+	test("should find units to check", () => {
+		expect(units.length).toBeGreaterThan(0);
+	});
+
+	test.each(
+		units.map((unit) => {
+			return [unit.label, unit] as const;
+		}),
+	)("should follow the unit recipe in %s", (_label, unit) => {
+		expect(existsSync(join(unit.path, "index.ts"))).toBe(true);
+
+		const violations = unit.conventions.filter((convention) => {
+			return isViolated(unit.path, convention);
+		});
+
+		expect(violations).toStrictEqual([]);
+	});
+});

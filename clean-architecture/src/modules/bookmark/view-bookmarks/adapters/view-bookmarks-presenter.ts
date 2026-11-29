@@ -1,20 +1,23 @@
-import type { Bookmark } from "../../bookmark/entities";
+import type { Presenter, PresenterFactory } from "../../../../shared";
+import type { ViewBookmarksOutputData } from "../use-cases/view-bookmarks-use-case";
+import type { ViewBookmarksViewModel } from "./view-bookmarks-view-model";
 
-export const createViewBookmarksPresenter = (
-	onViewModelChange: (bookmarks: readonly Bookmark[]) => void,
-) => {
-	let previousBookmarks: readonly Bookmark[] | undefined;
-	let viewModel: readonly Bookmark[] = [];
+export type ViewBookmarksPresenter = Presenter<ViewBookmarksOutputData>;
 
+export const createViewBookmarksPresenter: PresenterFactory<
+	ViewBookmarksPresenter,
+	ViewBookmarksOutputData,
+	ViewBookmarksViewModel
+> = (onViewModelChange) => {
 	return {
-		display(bookmarks: readonly Bookmark[]) {
-			if (bookmarks !== previousBookmarks) {
-				previousBookmarks = bookmarks;
+		display(input) {
+			const viewModel: ViewBookmarksViewModel = input.map(({ payload, type }) => {
+				if (type === "failure") {
+					return { payload: String(payload), type: "failure" };
+				}
 
-				viewModel = bookmarks.map(({ title, productId }) => {
-					return { title, productId };
-				});
-			}
+				return { payload: { id: payload.id, title: payload.title }, type: "success" };
+			});
 
 			onViewModelChange(viewModel);
 		},

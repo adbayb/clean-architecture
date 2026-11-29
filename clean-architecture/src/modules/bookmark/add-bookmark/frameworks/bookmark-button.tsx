@@ -10,28 +10,28 @@ type BookmarkButtonProps = {
 };
 
 export const BookmarkButton = ({ title, productId }: BookmarkButtonProps) => {
-	const { bookmarks, getSnapshot } = useViewBookmarks();
-	const [message, setMessage] = useState("");
-	const addBookmark = useAddBookmark(setMessage);
-	const removeBookmark = useRemoveBookmark(setMessage);
+	const { viewModel } = useViewBookmarks();
+	const { controller: addController, viewModel: addViewModel } = useAddBookmark();
+	const { controller: removeController, viewModel: removeViewModel } = useRemoveBookmark();
+	const [lastAction, setLastAction] = useState<"add" | "remove">("add");
 
-	const isBookmarked = bookmarks.some((bookmark) => {
-		return bookmark.productId === productId;
+	const isBookmarked = viewModel.some(({ payload, type }) => {
+		return type === "success" && payload.id === productId;
 	});
+
+	const message = lastAction === "add" ? addViewModel.payload : removeViewModel.payload;
 
 	return (
 		<>
 			<Button
 				aria-pressed={isBookmarked}
 				onClick={() => {
-					if (
-						getSnapshot().some((bookmark) => {
-							return bookmark.productId === productId;
-						})
-					) {
-						removeBookmark.execute(productId);
+					if (isBookmarked) {
+						setLastAction("remove");
+						void removeController.execute({ id: productId });
 					} else {
-						addBookmark.execute({ title, productId });
+						setLastAction("add");
+						void addController.execute({ id: productId, title });
 					}
 				}}
 				variant="solid"

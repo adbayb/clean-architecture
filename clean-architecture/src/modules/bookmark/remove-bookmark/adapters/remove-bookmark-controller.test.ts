@@ -1,20 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
-import { createRemoveBookmarkInteractor } from "../use-cases/remove-bookmark";
 import { createRemoveBookmarkController } from "./remove-bookmark-controller";
-import { createRemoveBookmarkPresenter } from "./remove-bookmark-presenter";
 
 describe(createRemoveBookmarkController, () => {
-	test("should remove a bookmark and present confirmation", () => {
-		const gateway = { remove: vi.fn() };
-		const onViewModelChange = vi.fn<(message: string) => void>();
-		const presenter = createRemoveBookmarkPresenter(onViewModelChange);
+	test("should forward its input to the use case", async () => {
+		const useCase = { execute: vi.fn().mockResolvedValue(undefined) };
 
-		const controller = createRemoveBookmarkController(
-			createRemoveBookmarkInteractor(gateway, presenter),
-		);
-
-		controller.execute("1");
-		expect(gateway.remove).toHaveBeenCalledExactlyOnceWith("1");
-		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith("Bookmark removed.");
+		await createRemoveBookmarkController(useCase).execute({ id: "1" });
+		expect(useCase.execute).toHaveBeenCalledExactlyOnceWith({ id: "1" });
 	});
 });

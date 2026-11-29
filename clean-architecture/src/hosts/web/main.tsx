@@ -1,16 +1,20 @@
-import { BookmarkButton, BookmarkProvider, BookmarksView } from "../../modules/bookmark";
+import {
+	BookmarkButton,
+	BookmarkEntityGatewayProvider,
+	BookmarksView,
+} from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
 import { ChakraProvider, chakraDefaultSystem } from "../../shared/design-system";
 
 export const Main = () => {
 	return (
 		<ChakraProvider value={chakraDefaultSystem}>
-			<BookmarkProvider>
+			<BookmarkEntityGatewayProvider>
 				<ProductEntityGatewayProvider>
 					<GetProductsView actionSlot={renderBookmarkAction} />
 				</ProductEntityGatewayProvider>
 				<BookmarksView />
-			</BookmarkProvider>
+			</BookmarkEntityGatewayProvider>
 		</ChakraProvider>
 	);
 };

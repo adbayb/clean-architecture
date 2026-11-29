@@ -1,45 +1,36 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createInMemoryBookmarkDataSource } from "./in-memory-bookmark-data-source";
 
+const once = 1;
+
 describe(createInMemoryBookmarkDataSource, () => {
-	test("should add and remove bookmarks without duplicates or mutating previous snapshots", () => {
+	test("should create, read and delete records and notify subscribers of changes only", async () => {
 		const dataSource = createInMemoryBookmarkDataSource();
-		const initial = dataSource.readMany();
-		const coffee = { title: "Coffee", productId: "1" };
-		const tea = { title: "Tea", productId: "2" };
+		const listener = vi.fn<() => void>();
+		const unsubscribe = dataSource.subscribe(listener);
 
-		dataSource.create(coffee);
+		await dataSource.create({ id: "1", title: "Coffee" });
+		await dataSource.create({ id: "1", title: "Coffee" });
+		expect(listener).toHaveBeenCalledTimes(once);
 
-		const first = dataSource.readMany();
+		await expect(dataSource.readMany()).resolves.toMatchObject({
+			payload: [{ id: "1", title: "Coffee" }],
+			type: "success",
+		});
 
-		dataSource.create(coffee);
-		expect(dataSource.readMany()).toBe(first);
-		dataSource.create(tea);
-		dataSource.remove("1");
-		expect(initial).toStrictEqual([]);
-		expect(first).toStrictEqual([coffee]);
-		expect(dataSource.readMany()).toStrictEqual([tea]);
+		await expect(dataSource.delete("missing")).resolves.toMatchObject({ payload: false });
+		expect(listener).toHaveBeenCalledTimes(once);
+		await expect(dataSource.delete("1")).resolves.toMatchObject({ payload: true });
+		expect(listener).toHaveBeenCalledTimes(2);
+		unsubscribe();
+		await dataSource.create({ id: "2", title: "Tea" });
+		expect(listener).toHaveBeenCalledTimes(2);
 	});
 
-	test("should notify subscribers only when bookmarks change and stop after unsubscribe", () => {
+	test("should fail to create an incomplete record or read a missing one", async () => {
 		const dataSource = createInMemoryBookmarkDataSource();
-		let notifications = 0;
 
-		const listener = () => {
-			notifications += 1;
-		};
-
-		const unsubscribe = dataSource.subscribe(listener);
-		const bookmark = { title: "Coffee", productId: "1" };
-
-		dataSource.create(bookmark);
-		dataSource.create(bookmark);
-		dataSource.remove("missing");
-		expect(notifications).toBe(1);
-		dataSource.remove("1");
-		expect(notifications).toBe(2);
-		unsubscribe();
-		dataSource.create(bookmark);
-		expect(notifications).toBe(2);
+		await expect(dataSource.create({ id: "1" })).resolves.toMatchObject({ type: "failure" });
+		await expect(dataSource.read("1")).resolves.toMatchObject({ type: "failure" });
 	});
 });

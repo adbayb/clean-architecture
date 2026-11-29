@@ -1,22 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
-import { createAddBookmarkInteractor } from "../use-cases/add-bookmark";
 import { createAddBookmarkController } from "./add-bookmark-controller";
-import { createAddBookmarkPresenter } from "./add-bookmark-presenter";
 
 describe(createAddBookmarkController, () => {
-	test("should add a bookmark and present confirmation", () => {
-		const gateway = { create: vi.fn() };
-		const onViewModelChange = vi.fn<(message: string) => void>();
-		const presenter = createAddBookmarkPresenter(onViewModelChange);
+	test("should forward its input to the use case", async () => {
+		const useCase = { execute: vi.fn().mockResolvedValue(undefined) };
 
-		const controller = createAddBookmarkController(
-			createAddBookmarkInteractor(gateway, presenter),
-		);
-
-		const bookmark = { title: "Coffee", productId: "1" };
-
-		controller.execute(bookmark);
-		expect(gateway.create).toHaveBeenCalledExactlyOnceWith(bookmark);
-		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith("Bookmarked Coffee.");
+		await createAddBookmarkController(useCase).execute({ id: "1", title: "Coffee" });
+		expect(useCase.execute).toHaveBeenCalledExactlyOnceWith({ id: "1", title: "Coffee" });
 	});
 });

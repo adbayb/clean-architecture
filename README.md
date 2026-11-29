@@ -88,7 +88,7 @@ clean-architecture/src/
         index.ts                   # Product unit API
     bookmark/
       index.ts                     # Module API
-      bookmark/                    # Bookmark model, gateway and data source
+      bookmark/                    # Bookmark entity, gateway and in-memory data source
       add-bookmark/                # Add or toggle a bookmark
       remove-bookmark/             # Remove a bookmark
       view-bookmarks/              # Display bookmarked products

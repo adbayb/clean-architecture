@@ -1,1 +1,2 @@
-export type { Bookmark, BookmarkEntityGatewayBoundary } from "./bookmark";
+export { createBookmarkEntity } from "./bookmark-entity";
+export type { BookmarkEntity, BookmarkEntityGatewayBoundary } from "./bookmark-entity";

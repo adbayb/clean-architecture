@@ -1,0 +1,47 @@
+import { createContext, use, useMemo } from "react";
+import type { PropsWithChildren } from "react";
+import { createDependencyInjection } from "../../../../shared";
+import { createBookmarkEntityGateway } from "../adapters/bookmark-entity-gateway";
+import type { BookmarkEntityGatewayBoundary } from "../entities/bookmark-entity";
+import { createInMemoryBookmarkDataSource } from "./in-memory-bookmark-data-source";
+
+type BookmarkEntityGatewayProviderProps = PropsWithChildren;
+
+type Subscribe = (listener: () => void) => () => void;
+
+const { DependencyInjection, useDependencyInjection } =
+	createDependencyInjection<BookmarkEntityGatewayBoundary>();
+
+/**
+ * Bookmarks are held in memory, so views need to be told when they change. The subscription is a
+ * framework concern and is not part of the inner-owned gateway contract.
+ */
+const BookmarkChangeContext = createContext<Subscribe | undefined>(undefined);
+
+export const BookmarkEntityGatewayProvider = ({ children }: BookmarkEntityGatewayProviderProps) => {
+	const dataSource = useMemo(() => {
+		return createInMemoryBookmarkDataSource();
+	}, []);
+
+	const entityGateway = useMemo(() => {
+		return createBookmarkEntityGateway(dataSource);
+	}, [dataSource]);
+
+	return (
+		<DependencyInjection entityGateway={entityGateway}>
+			<BookmarkChangeContext value={dataSource.subscribe}>{children}</BookmarkChangeContext>
+		</DependencyInjection>
+	);
+};
+
+export const useBookmarkEntityGateway = useDependencyInjection;
+
+export const useBookmarkChangeSubscription = () => {
+	const subscribe = use(BookmarkChangeContext);
+
+	if (!subscribe) {
+		throw new Error("Bookmarks must be used within a BookmarkEntityGatewayProvider.");
+	}
+
+	return subscribe;
+};

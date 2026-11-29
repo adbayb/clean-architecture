@@ -1,10 +1,13 @@
 import type { PropsWithChildren } from "react";
-import { DependencyInjection, useDependencyInjection } from "../../../../shared";
+import { createDependencyInjection } from "../../../../shared";
 import { createProductEntityGateway } from "../adapters/product-entity-gateway";
 import type { ProductEntityGatewayBoundary } from "../entities/product-entity";
 import { createProductsDummyJsonDataSource } from "./dummy-json-data-source";
 
 type ProductEntityGatewayProviderProps = PropsWithChildren;
+
+const { DependencyInjection, useDependencyInjection } =
+	createDependencyInjection<ProductEntityGatewayBoundary>();
 
 export const ProductEntityGatewayProvider = ({ children }: ProductEntityGatewayProviderProps) => {
 	return (
@@ -16,4 +19,4 @@ export const ProductEntityGatewayProvider = ({ children }: ProductEntityGatewayP
 	);
 };
 
-export const useProductEntityGateway = useDependencyInjection<ProductEntityGatewayBoundary>;
+export const useProductEntityGateway = useDependencyInjection;

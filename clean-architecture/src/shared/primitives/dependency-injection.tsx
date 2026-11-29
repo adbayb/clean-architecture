@@ -1,5 +1,5 @@
 import { createContext, use, useMemo } from "react";
-import type { Context, PropsWithChildren } from "react";
+import type { PropsWithChildren } from "react";
 import type { EntityGatewayBoundary } from "./entity";
 import { Guard } from "./guard";
 
@@ -7,39 +7,45 @@ type DependencyInjectionContextValue<EntityGateway extends EntityGatewayBoundary
 	readonly entityGateway: EntityGateway;
 };
 
-const DependencyInjectionContext = createContext<
-	DependencyInjectionContextValue<EntityGatewayBoundary> | undefined
->(undefined);
-
 type DependencyInjectionProps<Gateway extends EntityGatewayBoundary> = PropsWithChildren<
 	DependencyInjectionContextValue<Gateway>
 >;
 
-export const DependencyInjection = <EntityGateway extends EntityGatewayBoundary>({
-	children,
-	entityGateway,
-}: DependencyInjectionProps<EntityGateway>) => {
-	const value = useMemo<DependencyInjectionContextValue<EntityGateway>>(() => {
-		return {
-			entityGateway,
-		};
-	}, [entityGateway]);
+/**
+ * Creates a dependency injection pair (provider component and consumer hook) bound to one entity
+ * gateway contract. Each call owns its own React context, so several modules can provide their
+ * gateway without shadowing each other.
+ *
+ * @returns The provider component and the consumer hook.
+ */
+export const createDependencyInjection = <EntityGateway extends EntityGatewayBoundary>() => {
+	const DependencyInjectionContext = createContext<
+		DependencyInjectionContextValue<EntityGateway> | undefined
+	>(undefined);
 
-	return <DependencyInjectionContext value={value}>{children}</DependencyInjectionContext>;
-};
+	const DependencyInjection = ({
+		children,
+		entityGateway,
+	}: DependencyInjectionProps<EntityGateway>) => {
+		const value = useMemo<DependencyInjectionContextValue<EntityGateway>>(() => {
+			return {
+				entityGateway,
+			};
+		}, [entityGateway]);
 
-export const useDependencyInjection = <EntityGateway extends EntityGatewayBoundary>() => {
-	const contextValue = use(
-		DependencyInjectionContext as Context<
-			DependencyInjectionContextValue<EntityGateway> | undefined
-		>,
-	);
+		return <DependencyInjectionContext value={value}>{children}</DependencyInjectionContext>;
+	};
 
-	const guardOutput = Guard.mustBeDefinedAndNonNull(contextValue);
+	const useDependencyInjection = () => {
+		const contextValue = use(DependencyInjectionContext);
+		const guardOutput = Guard.mustBeDefinedAndNonNull(contextValue);
 
-	if (guardOutput.type === "failure") {
-		throw guardOutput.payload;
-	}
+		if (guardOutput.type === "failure") {
+			throw guardOutput.payload;
+		}
 
-	return guardOutput.payload;
+		return guardOutput.payload;
+	};
+
+	return { DependencyInjection, useDependencyInjection };
 };
