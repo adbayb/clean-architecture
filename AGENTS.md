@@ -16,6 +16,9 @@ is the product: a new module must look like the existing ones, not like a simpli
 
 ## Non-negotiable conventions
 
+- Slice names: a feature slice is a verb phrase (`<verb>-<noun>`: `get-products`,
+  `toggle-bookmark`), an entity unit is a singular noun (`product`, `bookmark`). Files are named
+  after their slice.
 - Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
   `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
   (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
@@ -36,8 +39,8 @@ is the product: a new module must look like the existing ones, not like a simpli
   exposed by the entity unit to refresh on changes).
 - Feature slices never import each other (checked by `conventions.test.ts`). Share data and state
   through the entity unit (contract and provider), compose UI through host slots, or merge the
-  slices if they are one capability. See the README section "Dependency rules and slice
-  interactions".
+  slices if they are one capability. See the README section "Modules, slices, and
+  layers".
 - Modules never import each other; the host composes them (slots, providers). The design system
   is imported from `shared/design-system` by frameworks and hosts only.
 - `frameworks/` only contains `react/` (anything importing React: views, hooks, providers) and

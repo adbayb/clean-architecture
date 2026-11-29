@@ -22,6 +22,8 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
 `modules/catalog` as the template and keep the same conventions (they are checked by
 `src/conventions.test.ts` and `src/architecture.test.ts`).
 
+Name feature slices with a verb phrase (`<verb>-<noun>`) and entity units with a singular noun.
+
 1. **Entity unit** `<unit>/` (for example `product`, `bookmark`):
     - `entities/<unit>-entity.ts`: entity type built with `Entity`, factory with
       `createEntityFactory` (guards and value objects from `shared`), and the
@@ -43,7 +45,7 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
       The hook only wires; the view triggers `controller.execute`.
     - `index.ts`: public API of the slice.
     - A feature slice must not import another feature slice: use the entity unit, a host slot, or
-      merge the slices (see the README section "Dependency rules and slice interactions").
+      merge the slices (see the README section "Modules, slices, and layers").
 3. Expose the module API in `<module>/index.ts` and compose it in `hosts/web` (modules never import
    each other; use slots or providers).
 4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and
