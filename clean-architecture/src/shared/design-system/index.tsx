@@ -8,6 +8,8 @@ export {
 	ChakraProvider,
 	Heading,
 	Image,
+	Input,
+	NativeSelect,
 	Text,
 } from "@chakra-ui/react";
 

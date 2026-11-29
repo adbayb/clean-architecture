@@ -5,7 +5,7 @@ type ProductDummyJsonDataSourceDto = {
 	id: number;
 	title: string;
 	description: string;
-	brand: string;
+	brand?: string;
 	category: string;
 	images: string[];
 	meta: {

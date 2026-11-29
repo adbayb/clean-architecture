@@ -1,24 +1,25 @@
+import { BookmarkButton, BookmarkProvider, BookmarksView } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
-import { Button, ChakraProvider, chakraDefaultSystem } from "../../shared";
+import { ChakraProvider, chakraDefaultSystem } from "../../shared";
 
 export const Main = () => {
 	return (
 		<ChakraProvider value={chakraDefaultSystem}>
-			<ProductEntityGatewayProvider>
-				<GetProductsView
-					// TODO: expose the action slot component via the bookmark module
-					actionSlot={
-						<Button
-							onClick={() => {
-								console.log("Bookmark");
-							}}
-							variant="solid"
-						>
-							Bookmark
-						</Button>
-					}
-				/>
-			</ProductEntityGatewayProvider>
+			<BookmarkProvider>
+				<ProductEntityGatewayProvider>
+					<GetProductsView actionSlot={renderBookmarkAction} />
+				</ProductEntityGatewayProvider>
+				<BookmarksView />
+			</BookmarkProvider>
 		</ChakraProvider>
+	);
+};
+
+const renderBookmarkAction = ({ id, title }: { id: string; title: string }) => {
+	return (
+		<BookmarkButton
+			title={title}
+			productId={id}
+		/>
 	);
 };

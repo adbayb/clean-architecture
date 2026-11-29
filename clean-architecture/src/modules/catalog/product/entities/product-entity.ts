@@ -18,7 +18,7 @@ import type {
 export type ProductEntity = Entity<{
 	id: IdValueObject;
 	title: string;
-	brand: string;
+	brand: string | undefined;
 	category: string;
 	createdAt: CreatedAtValueObject;
 	price: PriceValueObject;
@@ -28,7 +28,7 @@ export type ProductEntity = Entity<{
 export type ProductEntityFactoryInput = {
 	id: string;
 	title: string;
-	brand: string;
+	brand: string | undefined;
 	category: string;
 	createdAt: string;
 	price: number;

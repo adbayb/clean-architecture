@@ -30,18 +30,18 @@ export const createGetProductsPresenter: PresenterFactory<
 type GetProductOutputData = GetProductsOutputData[number];
 
 const formatProduct = ({
+	id,
 	title,
 	brand,
 	price,
 	thumbnail,
 }: Extract<GetProductOutputData, { type: "success" }>["payload"]) => {
 	return {
-		title: title.toLocaleUpperCase(),
-		brand,
-		price: new Intl.NumberFormat("en-EN", {
+		formattedPrice: new Intl.NumberFormat("en-EN", {
 			currency: "USD",
 			style: "currency",
 		}).format(price),
-		thumbnail,
+		formattedTitle: title.toLocaleUpperCase(),
+		product: { id, title, brand, price, thumbnail },
 	};
 };
