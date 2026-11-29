@@ -157,15 +157,25 @@ The rules are independent and do not substitute for each other: a slice importin
 #### Synergies
 
 ```text
-                  toggle-bookmark   view-bookmarks   bookmark (entity slice)
-                 ┌─────────────────┬────────────────┬────────────────────────┐   ▲
-  frameworks     │        ■        │       ■        │           ■            │   │
-  adapters       │        ■        │       ■        │           ■            │   │ layers: source
-  use-cases      │        ■        │       ■        │                        │   │ dependencies point
-  entities       │                 │                │           ■            │   │ inward, per slice
-                 └─────────────────┴────────────────┴────────────────────────┘   │
-                  ◄──── slices: independent capabilities (module `bookmark`) ──────►
+                                      host: composes the modules through their public APIs
+                                                                ▼
+              ┌───────────────────────────────────────┐ ┌─────────────────────────────────────────────────────────┐
+              │ module: catalog                       │ │ module: bookmark                                        │
+              │ ┌─────────────────┬─────────────────┐ │ │ ┌─────────────────┬─────────────────┬─────────────────┐ │
+              │ │  get-products   │     product     │ │ │ │ toggle-bookmark │ view-bookmarks  │    bookmark     │ │
+              │ ├─────────────────┼─────────────────┤ │ │ ├─────────────────┼─────────────────┼─────────────────┤ │
+frameworks    │ │        ■        │        ■        │ │ │ │        ■        │        ■        │        ■        │ │   ▲
+adapters      │ │        ■        │        ■        │ │ │ │        ■        │        ■        │        ■        │ │   │ layers: source
+use-cases     │ │        ■        │                 │ │ │ │        ■        │        ■        │                 │ │   │ dependencies point
+entities      │ │                 │        ■        │ │ │ │                 │                 │        ■        │ │   │ inward, per slice
+              │ └─────────────────┴─────────────────┘ │ │ └─────────────────┴─────────────────┴─────────────────┘ │
+              └───────────────────────────────────────┘ └─────────────────────────────────────────────────────────┘
+                                                                ▲
+                                   shared kernel (primitives, value objects) and design system
 ```
+
+Read it from the outside in: the host composes **modules** (outer boxes), each module contains independent **slices** (columns, `■` marks the layers a slice has), and each slice is built from **layers** (rows) whose source dependencies point inward.
+An entity slice such as `bookmark` has no use cases, and a feature slice has no entities of its own.
 
 - Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
 - Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module)).
