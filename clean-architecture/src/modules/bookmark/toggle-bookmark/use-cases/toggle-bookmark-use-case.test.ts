@@ -120,4 +120,27 @@ describe(createToggleBookmarkInteractor, () => {
 			type: "failure",
 		});
 	});
+
+	test.each(["check", "toggle"] as const)(
+		"should present an unreadable bookmark list as a failure on %s",
+		async (intent) => {
+			const error = new Error("Unavailable");
+
+			const gateway = {
+				...createGateway(),
+				getMany: vi.fn().mockResolvedValue([failure(error)]),
+			} as unknown as BookmarkEntityGatewayBoundary;
+
+			const presenter = { display: vi.fn() };
+
+			await createToggleBookmarkInteractor(gateway, presenter).execute({ ...input, intent });
+			expect(gateway.create).not.toHaveBeenCalled();
+			expect(gateway.remove).not.toHaveBeenCalled();
+
+			expect(presenter.display).toHaveBeenCalledExactlyOnceWith({
+				payload: error,
+				type: "failure",
+			});
+		},
+	);
 });

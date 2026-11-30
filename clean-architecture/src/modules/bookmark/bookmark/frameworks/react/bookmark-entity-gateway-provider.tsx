@@ -1,5 +1,6 @@
 import { createContext, use, useEffect, useEffectEvent, useMemo } from "react";
 import type { PropsWithChildren } from "react";
+import { Guard } from "../../../../../shared/entities";
 import { createDependencyInjection } from "../../../../../shared/frameworks/react";
 import { createBookmarkEntityGateway } from "../../adapters/bookmark-entity-gateway";
 import type { BookmarkEntityGatewayBoundary } from "../../entities/bookmark-entity";
@@ -43,12 +44,13 @@ export const useBookmarkEntityGateway = useDependencyInjection;
  * @param load - The function (typically a controller call) refreshing the view.
  */
 export const useBookmarkChanges = (load: () => void) => {
-	const subscribe = use(BookmarkChangeContext);
+	const guardOutput = Guard.mustBeDefinedAndNonNull(use(BookmarkChangeContext));
 
-	if (!subscribe) {
-		throw new Error("Bookmarks must be used within a BookmarkEntityGatewayProvider.");
+	if (guardOutput.type === "failure") {
+		throw guardOutput.payload;
 	}
 
+	const subscribe = guardOutput.payload;
 	const onChange = useEffectEvent(load);
 
 	useEffect(() => {
