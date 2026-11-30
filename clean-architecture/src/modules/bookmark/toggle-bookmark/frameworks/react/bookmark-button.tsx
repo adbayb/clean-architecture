@@ -26,7 +26,7 @@ export const BookmarkButton = ({ id, title }: BookmarkButtonProps) => {
 				}}
 				variant="primary"
 			>
-				{isBookmarked ? "Remove bookmark" : "Bookmark"}
+				{isBookmarked ? "Remove" : "Bookmark"}
 			</Button>
 			<VisuallyHidden>
 				<output>{message}</output>

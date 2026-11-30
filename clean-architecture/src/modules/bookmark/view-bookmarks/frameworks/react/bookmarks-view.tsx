@@ -50,6 +50,7 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 								gap={4}
 								justifyContent="space-between"
 								orientation="horizontal"
+								paddingVertical={3}
 							>
 								<Typography variant="body">{title}</Typography>
 								{actionSlot({ id, title })}
