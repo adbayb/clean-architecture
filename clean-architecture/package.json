@@ -10,7 +10,7 @@
 		"watch": "vite"
 	},
 	"dependencies": {
-		"@adbayb/design-system": "0.1.0",
+		"@adbayb/design-system": "^0.1.0",
 		"@open-vanilla/result": "^3.0.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
