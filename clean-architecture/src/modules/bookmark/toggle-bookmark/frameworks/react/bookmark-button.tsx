@@ -1,4 +1,4 @@
-import { Box, Button } from "../../../../../shared/frameworks/design-system";
+import { Button, VisuallyHidden } from "../../../../../shared/frameworks/design-system";
 import { useBookmarkChanges } from "../../../bookmark";
 import { useToggleBookmark } from "./use-toggle-bookmark";
 
@@ -21,20 +21,16 @@ export const BookmarkButton = ({ id, title }: BookmarkButtonProps) => {
 	return (
 		<>
 			<Button
-				aria-pressed={isBookmarked}
-				onClick={() => {
+				onPress={() => {
 					void controller.execute({ id, title, intent: "toggle" });
 				}}
-				variant="solid"
+				variant="primary"
 			>
-				{isBookmarked ? "Remove bookmark" : "Bookmark"}
+				{isBookmarked ? "Remove" : "Bookmark"}
 			</Button>
-			<Box
-				as="output"
-				srOnly
-			>
-				{message}
-			</Box>
+			<VisuallyHidden>
+				<output>{message}</output>
+			</VisuallyHidden>
 		</>
 	);
 };

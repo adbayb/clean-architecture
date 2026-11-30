@@ -1,5 +1,11 @@
 import type { ReactElement } from "react";
-import { Box, Heading, Text } from "../../../../../shared/frameworks/design-system";
+import {
+	Box,
+	List,
+	Stack,
+	Typography,
+	VisuallyHidden,
+} from "../../../../../shared/frameworks/design-system";
 import { useBookmarkChanges } from "../../../bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
@@ -23,31 +29,50 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	});
 
 	return (
-		<Box
-			paddingBottom="12"
-			paddingInline="24"
+		<Stack
+			alignItems="stretch"
+			gap={16}
+			paddingVertical={12}
 		>
-			<Heading size="xl">Bookmarks</Heading>
-			<Box
-				as="output"
-				srOnly
-			>
-				{bookmarks.length} bookmarks.
-			</Box>
-			{errors.length > 0 && <Text>{errors.join("; ")}</Text>}
+			<Typography variant="title">Bookmarks</Typography>
+			<VisuallyHidden>
+				<output>{bookmarks.length} bookmarks.</output>
+			</VisuallyHidden>
+			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
 			{bookmarks.length === 0 ? (
-				<Text>No bookmarks yet.</Text>
+				<Typography variant="body">No bookmarks yet.</Typography>
 			) : (
-				<ul>
-					{bookmarks.map(({ id, title }) => {
+				<List
+					items={bookmarks}
+					renderItem={({ id, title }) => {
 						return (
-							<li key={id}>
-								<Text as="span">{title}</Text> {actionSlot({ id, title })}
-							</li>
+							<Stack
+								alignItems="center"
+								gap={4}
+								justifyContent="space-between"
+								orientation="horizontal"
+								paddingVertical={3}
+							>
+								<Box minWidth={0}>
+									<Typography variant="body">
+										<Box
+											as="span"
+											display="block"
+											overflow="hidden"
+											unsafe_style={{ textOverflow: "ellipsis" }}
+											whiteSpace="nowrap"
+										>
+											{title}
+										</Box>
+									</Typography>
+								</Box>
+								<Box flexShrink={0}>{actionSlot({ id, title })}</Box>
+							</Stack>
 						);
-					})}
-				</ul>
+					}}
+					withSeparator
+				/>
 			)}
-		</Box>
+		</Stack>
 	);
 };

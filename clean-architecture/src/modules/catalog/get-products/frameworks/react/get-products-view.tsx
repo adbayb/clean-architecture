@@ -1,12 +1,14 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import {
 	Box,
 	Card,
-	Heading,
-	Input,
-	NativeSelect,
-	Text,
+	Field,
+	Grid,
+	Select,
+	Stack,
+	TextInput,
+	Typography,
 } from "../../../../../shared/frameworks/design-system";
 import { searchProducts } from "../../adapters/search-products";
 import { sortProductsByPrice } from "../../adapters/sort-products";
@@ -20,8 +22,6 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 	const { controller, viewModel } = useGetProducts();
 	const [query, setQuery] = useState("");
 	const [sort, setSort] = useState<"ascending" | "default" | "descending">("default");
-	const searchId = useId();
-	const sortId = useId();
 
 	const products = viewModel.flatMap(({ payload, type }) => {
 		return type === "success" ? [payload] : [];
@@ -39,76 +39,66 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 	}, [controller]);
 
 	return (
-		<Box
-			alignItems="center"
-			display="flex"
-			flexDirection="column"
-			gap="16"
-			justifyContent="center"
-			paddingBlock="12"
-			paddingInline="24"
+		<Stack
+			gap={16}
+			paddingHorizontal={{ base: 4, medium: 12 }}
+			paddingVertical={12}
 		>
-			<Heading size="5xl">Catalog</Heading>
-			<Box
-				display="flex"
-				gap="4"
+			<Typography variant="title">Catalog</Typography>
+			<Grid
+				gap={4}
+				minColumnWidth="200px"
 			>
-				<label htmlFor={searchId}>
-					Search products
-					<Input
-						id={searchId}
-						onChange={(event) => {
-							setQuery(event.target.value);
-						}}
+				<Field label="Search products">
+					<TextInput
+						onChange={setQuery}
+						type="search"
 						value={query}
 					/>
-				</label>
-				<label htmlFor={sortId}>
-					Sort by price
-					<NativeSelect.Root>
-						<NativeSelect.Field
-							id={sortId}
-							onChange={(event) => {
-								const { value } = event.target;
-
-								if (value === "ascending" || value === "descending") {
-									setSort(value);
-								} else {
-									setSort("default");
-								}
-							}}
-							value={sort}
-						>
-							<option value="default">Default</option>
-							<option value="ascending">Low to high</option>
-							<option value="descending">High to low</option>
-						</NativeSelect.Field>
-						<NativeSelect.Indicator />
-					</NativeSelect.Root>
-				</label>
-			</Box>
-			{errors.length > 0 && <Text>{errors.join("; ")}</Text>}
-			<Box
-				alignItems="center"
-				display="flex"
-				flexWrap="wrap"
-				gap="4"
-				justifyContent="center"
+				</Field>
+				<Field label="Sort by price">
+					<Select
+						onChange={(value) => {
+							if (value === "ascending" || value === "descending") {
+								setSort(value);
+							} else {
+								setSort("default");
+							}
+						}}
+						options={[
+							{ label: "Default", value: "default" },
+							{ label: "Low to high", value: "ascending" },
+							{ label: "High to low", value: "descending" },
+						]}
+						value={sort}
+					/>
+				</Field>
+			</Grid>
+			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
+			<Grid
+				alignItems="stretch"
+				gap={4}
+				minColumnWidth="272px"
 			>
 				{visibleProducts.map(({ id, title, formattedPrice, formattedTitle, thumbnail }) => {
 					return (
 						<Card
 							key={id}
-							actionSlot={actionSlot({ id, title })}
-							header={{ title: formattedTitle, description: formattedPrice }}
-							image={{
-								accessibilityLabel: formattedTitle,
-								source: thumbnail,
-							}}
-						/>
+							title={formattedTitle}
+							contentAlignment="bottom"
+						>
+							<Typography variant="caption">{formattedPrice}</Typography>
+							<Box
+								as="img"
+								alt={formattedTitle}
+								src={thumbnail}
+								width="100%"
+							/>
+							{actionSlot({ id, title })}
+						</Card>
 					);
 				})}
-			</Box>
-		</Box>
+			</Grid>
+		</Stack>
 	);
 };
