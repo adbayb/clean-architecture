@@ -1,5 +1,5 @@
-import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared/adapters";
-import { createBookmarkEntity } from "../entities/bookmark-entity";
+import type { DataSourceBoundary } from "../../../../shared/adapters";
+import { BookmarkEntity } from "../entities/bookmark-entity";
 import type {
 	BookmarkEntityFactoryInput,
 	BookmarkEntityGatewayBoundary,
@@ -8,39 +8,43 @@ import type {
 export type BookmarkDataSourceBoundary = DataSourceBoundary<BookmarkDataSourceBoundaryDto>;
 export type BookmarkDataSourceBoundaryDto = BookmarkEntityFactoryInput;
 
-export const createBookmarkEntityGateway: EntityGatewayFactory<
-	BookmarkEntityGatewayBoundary,
-	BookmarkDataSourceBoundary
-> = (dataSource) => {
-	return {
-		async create(entity) {
-			const dataSourceOutput = await dataSource.create({
-				id: entity.id.value,
-				title: entity.title,
-			});
+export class BookmarkEntityGateway implements BookmarkEntityGatewayBoundary {
+	private readonly dataSource: BookmarkDataSourceBoundary;
 
-			if (dataSourceOutput.type === "failure") {
-				return dataSourceOutput;
-			}
+	public constructor(dataSource: BookmarkDataSourceBoundary) {
+		this.dataSource = dataSource;
+	}
 
-			return this.toEntity(dataSourceOutput.payload);
-		},
-		async getMany() {
-			const dataSourceOutput = await dataSource.readMany();
+	public async create(entity: BookmarkEntity) {
+		const dataSourceOutput = await this.dataSource.create({
+			id: entity.id.value,
+			title: entity.title,
+		});
 
-			if (dataSourceOutput.type === "failure") {
-				return [dataSourceOutput];
-			}
+		if (dataSourceOutput.type === "failure") {
+			return dataSourceOutput;
+		}
 
-			return dataSourceOutput.payload.map((item) => {
-				return this.toEntity(item);
-			});
-		},
-		async remove(id) {
-			return dataSource.delete(id);
-		},
-		toEntity(input) {
-			return createBookmarkEntity(input);
-		},
-	};
-};
+		return this.toEntity(dataSourceOutput.payload);
+	}
+
+	public async getMany() {
+		const dataSourceOutput = await this.dataSource.readMany();
+
+		if (dataSourceOutput.type === "failure") {
+			return [dataSourceOutput];
+		}
+
+		return dataSourceOutput.payload.map((item) => {
+			return this.toEntity(item);
+		});
+	}
+
+	public async remove(id: string) {
+		return this.dataSource.delete(id);
+	}
+
+	public toEntity(input: BookmarkEntityFactoryInput) {
+		return BookmarkEntity.create(input);
+	}
+}

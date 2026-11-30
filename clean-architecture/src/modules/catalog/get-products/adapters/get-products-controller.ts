@@ -1,15 +1,15 @@
-import type { Controller, ControllerFactory } from "../../../../shared/adapters";
+import type { Controller } from "../../../../shared/adapters";
+import type { UseCaseInputBoundary } from "../../../../shared/use-cases";
 import type { GetProductsInputData } from "../use-cases/get-products-use-case";
 
-export type GetProductsController = Controller;
+export class GetProductsController implements Controller {
+	private readonly useCase: UseCaseInputBoundary<GetProductsInputData>;
 
-export const createGetProductsController: ControllerFactory<
-	GetProductsController,
-	GetProductsInputData
-> = (useCase) => {
-	return {
-		async execute() {
-			await useCase.execute({});
-		},
-	};
-};
+	public constructor(useCase: UseCaseInputBoundary<GetProductsInputData>) {
+		this.useCase = useCase;
+	}
+
+	public async execute() {
+		await this.useCase.execute({});
+	}
+}

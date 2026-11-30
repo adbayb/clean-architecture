@@ -1,15 +1,15 @@
-import type { Controller, ControllerFactory } from "../../../../shared/adapters";
+import type { Controller } from "../../../../shared/adapters";
+import type { UseCaseInputBoundary } from "../../../../shared/use-cases";
 import type { ToggleBookmarkInputData } from "../use-cases/toggle-bookmark-use-case";
 
-export type ToggleBookmarkController = Controller<ToggleBookmarkInputData>;
+export class ToggleBookmarkController implements Controller<ToggleBookmarkInputData> {
+	private readonly useCase: UseCaseInputBoundary<ToggleBookmarkInputData>;
 
-export const createToggleBookmarkController: ControllerFactory<
-	ToggleBookmarkController,
-	ToggleBookmarkInputData
-> = (useCase) => {
-	return {
-		async execute(input) {
-			await useCase.execute(input);
-		},
-	};
-};
+	public constructor(useCase: UseCaseInputBoundary<ToggleBookmarkInputData>) {
+		this.useCase = useCase;
+	}
+
+	public async execute(input: ToggleBookmarkInputData) {
+		await this.useCase.execute(input);
+	}
+}

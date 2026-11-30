@@ -27,20 +27,20 @@ A module is a bounded context under `clean-architecture/src/modules/<module>/`. 
 Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with a singular noun.
 
 1. **Entity slice** `<entity>/` (for example `product`, `bookmark`):
-    - `entities/<entity>-entity.ts`: entity type built with `Entity`, factory with
-      `createEntityFactory` (guards and value objects from `shared/entities`), and the
+    - `entities/<entity>-entity.ts`: entity class extending `Entity` (private constructor and
+      static `create` returning a `Result`, guards and value objects from `shared/entities`), and the
       `<Entity>EntityGatewayBoundary` contract (`EntityGatewayBoundary`, with `toEntity`).
-    - `entities/index.ts`: inner-facing API (types, plus the factory only if inner layers need it).
-    - `adapters/<entity>-entity-gateway.ts`: `EntityGatewayFactory` over a `DataSourceBoundary` DTO
-      contract; maps DTOs to entities.
-    - `frameworks/data-sources/`: data source implementation.
+    - `entities/index.ts`: inner-facing API (types, plus the entity class if inner layers need it).
+    - `adapters/<entity>-entity-gateway.ts`: gateway class implementing the entity gateway contract over a
+      `DataSourceBoundary` DTO contract; maps DTOs to entities.
+    - `frameworks/data-sources/`: data source class (extending `NetworkDataSource` for network APIs).
     - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module).
-    - `index.ts`: outer API (gateway factory, provider, hook).
+    - `index.ts`: outer API (provider, hook).
 2. **Feature slice** `<feature>/` (for example `get-products`, `toggle-bookmark`):
     - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
-      `<Feature>Interactor` and `create<Feature>Interactor` typed with `UseCaseInteractorFactory`.
-    - `adapters/<feature>-controller.ts` (`ControllerFactory`),
-      `adapters/<feature>-presenter.ts` (`PresenterFactory`) and
+      and the `<Feature>Interactor` class implementing `UseCaseInteractor`.
+    - `adapters/<feature>-controller.ts` (class implementing `Controller`),
+      `adapters/<feature>-presenter.ts` (class implementing `Presenter`) and
       `adapters/<feature>-view-model.ts` (`ViewModel`).
     - `frameworks/react/`: a `use<Feature>` hook typed with `Hook` that wires gateway,
       interactor, presenter and controller, and the React view.

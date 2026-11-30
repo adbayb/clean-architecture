@@ -12,21 +12,22 @@ is the product: a new module must look like the existing ones, not like a simpli
 2. Follow the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module). Copy the shape of
    the reference files; do not invent inline types where a shared primitive exists.
 3. Reuse a shared primitive before writing a local type. Local `{ execute }` or `{ display }`
-   structural types, hand-written controllers or presenters, and bare `type` entities are
-   violations.
+   structural types, object-literal controllers or presenters, and bare `type` entities are
+   violations: building blocks are classes implementing the shared contracts.
 
 ## Non-negotiable conventions
 
 - Slice names: a feature slice is a verb phrase (`<verb>-<noun>`: `get-products`,
   `toggle-bookmark`), an entity slice is a singular noun (`product`, `bookmark`). Files are named
   after their slice.
-- Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
-  `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
-  (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
+- Feature slice `<name>` has `use-cases/<name>-use-case.ts` (a class `implements UseCaseInteractor`),
+  `adapters/<name>-controller.ts` (`implements Controller`), `adapters/<name>-presenter.ts`
+  (`implements Presenter`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
   `frameworks/react/` typed with `Hook`.
-- Entity slice `<entity>` has `entities/<entity>-entity.ts` (`createEntityFactory`, guards, value
-  objects, `EntityGatewayBoundary`), `adapters/<entity>-entity-gateway.ts` (`EntityGatewayFactory`
-  over a `DataSourceBoundary`, mapping DTOs to entities), a data source in
+- Entity slice `<entity>` has `entities/<entity>-entity.ts` (a class `extends Entity` with a private
+  constructor and a static `create`, guards, value objects, `EntityGatewayBoundary`),
+  `adapters/<entity>-entity-gateway.ts` (a class `implements` the gateway boundary over a
+  `DataSourceBoundary`, mapping DTOs to entities), a data source in
   `frameworks/data-sources/`, and a provider in `frameworks/react/` built with
   `createDependencyInjection`.
 - Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never

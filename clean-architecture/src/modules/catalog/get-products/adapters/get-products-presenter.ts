@@ -1,33 +1,31 @@
-import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
+import type { Presenter } from "../../../../shared/adapters";
 import type { GetProductsOutputData } from "../use-cases/get-products-use-case";
 import type { GetProductsViewModel } from "./get-products-view-model";
 
-export type GetProductsPresenter = Presenter<GetProductsOutputData>;
-
-export const createGetProductsPresenter: PresenterFactory<
-	GetProductsPresenter,
-	GetProductsOutputData,
-	GetProductsViewModel
-> = (onViewModelChange) => {
-	return {
-		display(input) {
-			const viewModel: GetProductsViewModel = input.map(({ payload, type }) => {
-				if (type === "failure") {
-					return {
-						payload: String(payload),
-						type: "failure",
-					};
-				}
-
-				return { payload: formatProduct(payload), type: "success" };
-			});
-
-			onViewModelChange(viewModel);
-		},
-	};
-};
-
 type GetProductOutputData = GetProductsOutputData[number];
+
+export class GetProductsPresenter implements Presenter<GetProductsOutputData> {
+	private readonly onViewModelChange: (input: GetProductsViewModel) => void;
+
+	public constructor(onViewModelChange: (input: GetProductsViewModel) => void) {
+		this.onViewModelChange = onViewModelChange;
+	}
+
+	public display(input: GetProductsOutputData) {
+		const viewModel: GetProductsViewModel = input.map(({ payload, type }) => {
+			if (type === "failure") {
+				return {
+					payload: String(payload),
+					type: "failure",
+				};
+			}
+
+			return { payload: formatProduct(payload), type: "success" };
+		});
+
+		this.onViewModelChange(viewModel);
+	}
+}
 
 const formatProduct = ({
 	id,

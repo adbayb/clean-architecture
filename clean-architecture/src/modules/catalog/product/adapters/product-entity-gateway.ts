@@ -1,5 +1,5 @@
-import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared/adapters";
-import { createProductEntity } from "../entities/product-entity";
+import type { DataSourceBoundary } from "../../../../shared/adapters";
+import { ProductEntity } from "../entities/product-entity";
 import type {
 	ProductEntityFactoryInput,
 	ProductEntityGatewayBoundary,
@@ -8,33 +8,36 @@ import type {
 export type ProductDataSourceBoundary = DataSourceBoundary<ProductDataSourceBoundaryDto>;
 export type ProductDataSourceBoundaryDto = ProductEntityFactoryInput;
 
-export const createProductEntityGateway: EntityGatewayFactory<
-	ProductEntityGatewayBoundary,
-	ProductDataSourceBoundary
-> = (dataSource) => {
-	return {
-		async getMany() {
-			const dataSourceOutput = await dataSource.readMany();
+export class ProductEntityGateway implements ProductEntityGatewayBoundary {
+	private readonly dataSource: ProductDataSourceBoundary;
 
-			if (dataSourceOutput.type === "failure") {
-				return [dataSourceOutput];
-			}
+	public constructor(dataSource: ProductDataSourceBoundary) {
+		this.dataSource = dataSource;
+	}
 
-			return dataSourceOutput.payload.map((item) => {
-				return this.toEntity(item);
-			});
-		},
-		async getOne(id) {
-			const dataSourceOutput = await dataSource.read(id);
+	public async getMany() {
+		const dataSourceOutput = await this.dataSource.readMany();
 
-			if (dataSourceOutput.type === "failure") {
-				return dataSourceOutput;
-			}
+		if (dataSourceOutput.type === "failure") {
+			return [dataSourceOutput];
+		}
 
-			return this.toEntity(dataSourceOutput.payload);
-		},
-		toEntity(input) {
-			return createProductEntity(input);
-		},
-	};
-};
+		return dataSourceOutput.payload.map((item) => {
+			return this.toEntity(item);
+		});
+	}
+
+	public async getOne(id: string) {
+		const dataSourceOutput = await this.dataSource.read(id);
+
+		if (dataSourceOutput.type === "failure") {
+			return dataSourceOutput;
+		}
+
+		return this.toEntity(dataSourceOutput.payload);
+	}
+
+	public toEntity(input: ProductEntityFactoryInput) {
+		return ProductEntity.create(input);
+	}
+}

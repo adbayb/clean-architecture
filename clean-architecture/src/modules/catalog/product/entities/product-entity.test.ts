@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { unwrap } from "../../../../shared/entities";
-import { createProductEntity } from "./product-entity";
+import { ProductEntity } from "./product-entity";
 
 const input = {
 	id: "1",
@@ -12,9 +12,9 @@ const input = {
 	thumbnail: "image",
 };
 
-describe(createProductEntity, () => {
+describe(ProductEntity, () => {
 	test("should create an entity from valid data and keep the creation date", () => {
-		const entity = unwrap(createProductEntity(input));
+		const entity = unwrap(ProductEntity.create(input));
 
 		expect(entity.id.value).toBe("1");
 		expect(entity.price.value).toBe(12.5);
@@ -25,12 +25,12 @@ describe(createProductEntity, () => {
 		["price", { ...input, price: -1 }],
 		["title", { ...input, title: "a".repeat(280) }],
 	])("should reject an invalid %s", (_name, invalidInput) => {
-		expect(createProductEntity(invalidInput).type).toBe("failure");
+		expect(ProductEntity.create(invalidInput).type).toBe("failure");
 	});
 
 	test("should compare entities by identity", () => {
-		const first = unwrap(createProductEntity(input));
-		const second = unwrap(createProductEntity({ ...input, title: "Other" }));
+		const first = unwrap(ProductEntity.create(input));
+		const second = unwrap(ProductEntity.create({ ...input, title: "Other" }));
 
 		expect(first.isEqualTo(second)).toBe(true);
 	});

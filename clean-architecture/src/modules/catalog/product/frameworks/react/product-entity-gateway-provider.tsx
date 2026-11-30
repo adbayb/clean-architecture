@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import type { PropsWithChildren } from "react";
 import { createDependencyInjection } from "../../../../../shared/frameworks/react";
-import { createProductEntityGateway } from "../../adapters/product-entity-gateway";
+import { ProductEntityGateway } from "../../adapters/product-entity-gateway";
 import type { ProductEntityGatewayBoundary } from "../../entities/product-entity";
-import { createProductsDummyJsonDataSource } from "../data-sources/dummy-json-data-source";
+import { ProductsDummyJsonDataSource } from "../data-sources/dummy-json-data-source";
 
 type ProductEntityGatewayProviderProps = PropsWithChildren;
 
@@ -12,7 +12,7 @@ const { DependencyInjection, useDependencyInjection } =
 
 export const ProductEntityGatewayProvider = ({ children }: ProductEntityGatewayProviderProps) => {
 	const entityGateway = useMemo(() => {
-		return createProductEntityGateway(createProductsDummyJsonDataSource());
+		return new ProductEntityGateway(new ProductsDummyJsonDataSource());
 	}, []);
 
 	return <DependencyInjection entityGateway={entityGateway}>{children}</DependencyInjection>;

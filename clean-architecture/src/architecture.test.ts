@@ -455,9 +455,9 @@ const modulesRoot = resolve(sourcePath, "modules");
  */
 const featureConventions = (name: string) => {
 	return [
-		[`use-cases/${name}-use-case.ts`, "UseCaseInteractorFactory"],
-		[`adapters/${name}-controller.ts`, "ControllerFactory"],
-		[`adapters/${name}-presenter.ts`, "PresenterFactory"],
+		[`use-cases/${name}-use-case.ts`, "implements UseCaseInteractor"],
+		[`adapters/${name}-controller.ts`, "implements Controller"],
+		[`adapters/${name}-presenter.ts`, "implements Presenter"],
 		[`adapters/${name}-view-model.ts`, "ViewModel"],
 		[`frameworks/react/use-${name}.ts`, "Hook"],
 	] as const;
@@ -465,9 +465,9 @@ const featureConventions = (name: string) => {
 
 const entityConventions = (name: string) => {
 	return [
-		[`entities/${name}-entity.ts`, "createEntityFactory"],
+		[`entities/${name}-entity.ts`, "extends Entity"],
 		[`entities/${name}-entity.ts`, "EntityGatewayBoundary"],
-		[`adapters/${name}-entity-gateway.ts`, "EntityGatewayFactory"],
+		[`adapters/${name}-entity-gateway.ts`, "implements"],
 		[`adapters/${name}-entity-gateway.ts`, "DataSourceBoundary"],
 		["entities/index.ts", "export"],
 	] as const;

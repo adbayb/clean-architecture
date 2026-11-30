@@ -2,9 +2,9 @@ import { createContext, use, useEffect, useEffectEvent, useMemo } from "react";
 import type { PropsWithChildren } from "react";
 import { Guard } from "../../../../../shared/entities";
 import { createDependencyInjection } from "../../../../../shared/frameworks/react";
-import { createBookmarkEntityGateway } from "../../adapters/bookmark-entity-gateway";
+import { BookmarkEntityGateway } from "../../adapters/bookmark-entity-gateway";
 import type { BookmarkEntityGatewayBoundary } from "../../entities/bookmark-entity";
-import { createInMemoryBookmarkDataSource } from "../data-sources/in-memory-bookmark-data-source";
+import { InMemoryBookmarkDataSource } from "../data-sources/in-memory-bookmark-data-source";
 
 type BookmarkEntityGatewayProviderProps = PropsWithChildren;
 
@@ -21,11 +21,11 @@ const BookmarkChangeContext = createContext<Subscribe | undefined>(undefined);
 
 export const BookmarkEntityGatewayProvider = ({ children }: BookmarkEntityGatewayProviderProps) => {
 	const dataSource = useMemo(() => {
-		return createInMemoryBookmarkDataSource();
+		return new InMemoryBookmarkDataSource();
 	}, []);
 
 	const entityGateway = useMemo(() => {
-		return createBookmarkEntityGateway(dataSource);
+		return new BookmarkEntityGateway(dataSource);
 	}, [dataSource]);
 
 	return (

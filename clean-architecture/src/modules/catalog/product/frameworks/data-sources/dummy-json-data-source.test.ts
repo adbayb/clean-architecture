@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createProductsDummyJsonDataSource } from "./dummy-json-data-source";
+import { ProductsDummyJsonDataSource } from "./dummy-json-data-source";
 
 const product = {
 	id: 1,
@@ -14,7 +14,7 @@ const product = {
 	thumbnail: "image",
 };
 
-describe(createProductsDummyJsonDataSource, () => {
+describe(ProductsDummyJsonDataSource, () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
@@ -27,7 +27,7 @@ describe(createProductsDummyJsonDataSource, () => {
 
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await createProductsDummyJsonDataSource().readMany();
+		const result = await new ProductsDummyJsonDataSource().readMany();
 
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
 			"https://dummyjson.com/products/",
@@ -56,7 +56,7 @@ describe(createProductsDummyJsonDataSource, () => {
 			vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: "Server Error" }),
 		);
 
-		const result = await createProductsDummyJsonDataSource().readMany();
+		const result = await new ProductsDummyJsonDataSource().readMany();
 
 		expect(result.type).toBe("failure");
 	});

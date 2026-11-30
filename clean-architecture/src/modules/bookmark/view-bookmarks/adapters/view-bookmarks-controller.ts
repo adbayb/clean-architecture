@@ -1,15 +1,15 @@
-import type { Controller, ControllerFactory } from "../../../../shared/adapters";
+import type { Controller } from "../../../../shared/adapters";
+import type { UseCaseInputBoundary } from "../../../../shared/use-cases";
 import type { ViewBookmarksInputData } from "../use-cases/view-bookmarks-use-case";
 
-export type ViewBookmarksController = Controller;
+export class ViewBookmarksController implements Controller {
+	private readonly useCase: UseCaseInputBoundary<ViewBookmarksInputData>;
 
-export const createViewBookmarksController: ControllerFactory<
-	ViewBookmarksController,
-	ViewBookmarksInputData
-> = (useCase) => {
-	return {
-		async execute() {
-			await useCase.execute({});
-		},
-	};
-};
+	public constructor(useCase: UseCaseInputBoundary<ViewBookmarksInputData>) {
+		this.useCase = useCase;
+	}
+
+	public async execute() {
+		await this.useCase.execute({});
+	}
+}

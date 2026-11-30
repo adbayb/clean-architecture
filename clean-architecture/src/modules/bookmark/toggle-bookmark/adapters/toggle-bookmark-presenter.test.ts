@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
-import { createToggleBookmarkPresenter } from "./toggle-bookmark-presenter";
+import { ToggleBookmarkPresenter } from "./toggle-bookmark-presenter";
 
 const base = { id: "1", title: "Coffee" };
 
-describe(createToggleBookmarkPresenter, () => {
+describe(ToggleBookmarkPresenter, () => {
 	test.each([
 		["added", { ...base, hasChanged: true, isBookmarked: true }, "Bookmarked Coffee."],
 		["removed", { ...base, hasChanged: true, isBookmarked: false }, "Bookmark removed."],
@@ -11,7 +11,7 @@ describe(createToggleBookmarkPresenter, () => {
 	])("should present a %s bookmark", (_name, payload, message) => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
 
-		createToggleBookmarkPresenter(onViewModelChange).display({ payload, type: "success" });
+		new ToggleBookmarkPresenter(onViewModelChange).display({ payload, type: "success" });
 
 		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith({
 			payload: { isBookmarked: payload.isBookmarked, message },
@@ -22,7 +22,7 @@ describe(createToggleBookmarkPresenter, () => {
 	test("should present a failure message", () => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
 
-		createToggleBookmarkPresenter(onViewModelChange).display({
+		new ToggleBookmarkPresenter(onViewModelChange).display({
 			payload: new Error("Unavailable"),
 			type: "failure",
 		});
