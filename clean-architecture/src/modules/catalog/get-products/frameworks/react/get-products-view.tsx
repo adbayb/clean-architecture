@@ -76,7 +76,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 			</Stack>
 			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
 			<Grid
-				alignItems="flex-start"
+				alignItems="stretch"
 				gap={4}
 				minColumnWidth="272px"
 			>
@@ -85,6 +85,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 						<Card
 							key={id}
 							title={formattedTitle}
+							contentAlignment="bottom"
 						>
 							<Typography variant="caption">{formattedPrice}</Typography>
 							<Box

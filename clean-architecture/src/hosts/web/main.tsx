@@ -4,17 +4,33 @@ import {
 	BookmarksView,
 } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
-import { resetStyles } from "../../shared/frameworks/design-system";
+import { Box, Stack, resetStyles } from "../../shared/frameworks/design-system";
 
 resetStyles();
 
 export const Main = () => {
 	return (
 		<BookmarkEntityGatewayProvider>
-			<ProductEntityGatewayProvider>
-				<GetProductsView actionSlot={renderBookmarkAction} />
-			</ProductEntityGatewayProvider>
-			<BookmarksView actionSlot={renderBookmarkAction} />
+			<Stack
+				alignItems="flex-start"
+				gap={8}
+				orientation="horizontal"
+			>
+				<Box
+					flexGrow={1}
+					minWidth={0}
+				>
+					<ProductEntityGatewayProvider>
+						<GetProductsView actionSlot={renderBookmarkAction} />
+					</ProductEntityGatewayProvider>
+				</Box>
+				<Box
+					flexShrink={0}
+					width="320px"
+				>
+					<BookmarksView actionSlot={renderBookmarkAction} />
+				</Box>
+			</Stack>
 		</BookmarkEntityGatewayProvider>
 	);
 };

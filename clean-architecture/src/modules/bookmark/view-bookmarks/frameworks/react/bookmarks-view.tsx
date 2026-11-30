@@ -26,7 +26,7 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 		<Stack
 			gap={4}
 			paddingBottom={12}
-			paddingHorizontal={24}
+			paddingHorizontal={8}
 		>
 			<Typography variant="title">Bookmarks</Typography>
 			<VisuallyHidden>
