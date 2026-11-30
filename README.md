@@ -117,7 +117,7 @@ clean-architecture/src/
     use-cases/                     # Use case input, output, and interactor contracts
     adapters/                      # Controller, presenter, view model, gateway contracts
     frameworks/                    # Technology helpers, one entry point each
-      design-system/               # UI components
+      design-system/               # Entry point to @adbayb/design-system
       data-sources/                # Network data source factory
       react/                       # Dependency injection and hook contract
 ```
@@ -133,7 +133,7 @@ The [shared directory](./clean-architecture/src/shared/) is organized by the sam
 - `shared/entities`: the entity and value object factories, guards, the `Result` type, and the id, price, and creation date value objects.
 - `shared/use-cases`: the use case input, output, interactor, and boundary contracts.
 - `shared/adapters`: the controller, presenter, view model, entity gateway factory, and data source contracts.
-- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source factory).
+- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for the `@adbayb/design-system` UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source factory).
 
 There is no root `shared/index.ts`: each layer is imported through its own entry point, and a layer only imports the same or an inner kernel layer (an entity cannot import the `Presenter` contract, a use case cannot import the controller contract).
 Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.

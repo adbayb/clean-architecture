@@ -4,17 +4,18 @@ import {
 	BookmarksView,
 } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
-import { Box, Stack, resetStyles } from "../../shared/frameworks/design-system";
+import { Box, resetStyles } from "../../shared/frameworks/design-system";
 
 resetStyles();
 
 export const Main = () => {
 	return (
 		<BookmarkEntityGatewayProvider>
-			<Stack
-				alignItems="flex-start"
-				gap={2}
-				orientation="horizontal"
+			<Box
+				alignItems={{ base: "stretch", large: "flex-start" }}
+				display="flex"
+				flexDirection={{ base: "column", large: "row" }}
+				gap={{ base: 4, large: 2 }}
 			>
 				<Box
 					flexGrow={1}
@@ -26,13 +27,13 @@ export const Main = () => {
 				</Box>
 				<Box
 					flexShrink={0}
-					width="400px"
+					width={{ base: "100%", large: "400px" }}
 				>
 					<Box paddingHorizontal={4}>
 						<BookmarksView actionSlot={renderBookmarkAction} />
 					</Box>
 				</Box>
-			</Stack>
+			</Box>
 		</BookmarkEntityGatewayProvider>
 	);
 };

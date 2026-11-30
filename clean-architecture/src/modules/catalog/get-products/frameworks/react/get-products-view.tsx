@@ -41,13 +41,13 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 	return (
 		<Stack
 			gap={16}
-			paddingHorizontal={12}
+			paddingHorizontal={{ base: 4, medium: 12 }}
 			paddingVertical={12}
 		>
 			<Typography variant="title">Catalog</Typography>
-			<Stack
+			<Grid
 				gap={4}
-				orientation="horizontal"
+				minColumnWidth="200px"
 			>
 				<Field label="Search products">
 					<TextInput
@@ -73,7 +73,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 						value={sort}
 					/>
 				</Field>
-			</Stack>
+			</Grid>
 			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
 			<Grid
 				alignItems="stretch"

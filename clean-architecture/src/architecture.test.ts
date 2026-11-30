@@ -99,7 +99,6 @@ describe("architecture boundaries", () => {
 			`${sourceRoot}/shared/use-cases/index.ts`,
 			`${sourceRoot}/shared/adapters/index.ts`,
 			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
-			`${sourceRoot}/shared/frameworks/design-system/private.ts`,
 			`${sourceRoot}/shared/frameworks/data-sources/index.ts`,
 			`${sourceRoot}/shared/frameworks/react/index.tsx`,
 			`${sourceRoot}/hosts/web/main.ts`,
@@ -313,13 +312,6 @@ describe("architecture boundaries", () => {
 			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
 			"value",
 			false,
-		],
-		[
-			"design system internals",
-			`${product}/frameworks/probe.ts`,
-			`${sourceRoot}/shared/frameworks/design-system/private.ts`,
-			"value",
-			true,
 		],
 		[
 			"shared data sources entry from use case",
