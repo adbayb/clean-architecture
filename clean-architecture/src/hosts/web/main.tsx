@@ -28,7 +28,9 @@ export const Main = () => {
 					flexShrink={0}
 					width="320px"
 				>
-					<BookmarksView actionSlot={renderBookmarkAction} />
+					<Box paddingHorizontal={8}>
+						<BookmarksView actionSlot={renderBookmarkAction} />
+					</Box>
 				</Box>
 			</Stack>
 		</BookmarkEntityGatewayProvider>

@@ -30,8 +30,8 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 
 	return (
 		<Stack
+			alignItems="stretch"
 			gap={16}
-			paddingHorizontal={8}
 			paddingVertical={12}
 		>
 			<Typography variant="title">Bookmarks</Typography>
