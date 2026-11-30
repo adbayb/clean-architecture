@@ -1,5 +1,10 @@
 import type { ReactElement } from "react";
-import { Stack, Typography, VisuallyHidden } from "../../../../../shared/frameworks/design-system";
+import {
+	List,
+	Stack,
+	Typography,
+	VisuallyHidden,
+} from "../../../../../shared/frameworks/design-system";
 import { useBookmarkChanges } from "../../../bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
@@ -24,9 +29,9 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 
 	return (
 		<Stack
-			gap={4}
-			paddingBottom={12}
+			gap={16}
 			paddingHorizontal={8}
+			paddingVertical={12}
 		>
 			<Typography variant="title">Bookmarks</Typography>
 			<VisuallyHidden>
@@ -36,16 +41,23 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 			{bookmarks.length === 0 ? (
 				<Typography variant="body">No bookmarks yet.</Typography>
 			) : (
-				<ul>
-					{bookmarks.map(({ id, title }) => {
+				<List
+					items={bookmarks}
+					renderItem={({ id, title }) => {
 						return (
-							<li key={id}>
-								<Typography variant="body">{title}</Typography>{" "}
+							<Stack
+								alignItems="center"
+								gap={4}
+								justifyContent="space-between"
+								orientation="horizontal"
+							>
+								<Typography variant="body">{title}</Typography>
 								{actionSlot({ id, title })}
-							</li>
+							</Stack>
 						);
-					})}
-				</ul>
+					}}
+					withSeparator
+				/>
 			)}
 		</Stack>
 	);

@@ -4,6 +4,7 @@ export {
 	Card,
 	Field,
 	Grid,
+	List,
 	resetStyles,
 	Select,
 	Stack,
