@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Box, Heading, Text } from "../../../../../shared/frameworks/design-system";
+import { Stack, Typography, VisuallyHidden } from "../../../../../shared/frameworks/design-system";
 import { useBookmarkChanges } from "../../../bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
@@ -23,31 +23,30 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	});
 
 	return (
-		<Box
-			paddingBottom="12"
-			paddingInline="24"
+		<Stack
+			gap={4}
+			paddingBottom={12}
+			paddingHorizontal={24}
 		>
-			<Heading size="xl">Bookmarks</Heading>
-			<Box
-				as="output"
-				srOnly
-			>
-				{bookmarks.length} bookmarks.
-			</Box>
-			{errors.length > 0 && <Text>{errors.join("; ")}</Text>}
+			<Typography variant="title">Bookmarks</Typography>
+			<VisuallyHidden>
+				<output>{bookmarks.length} bookmarks.</output>
+			</VisuallyHidden>
+			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
 			{bookmarks.length === 0 ? (
-				<Text>No bookmarks yet.</Text>
+				<Typography variant="body">No bookmarks yet.</Typography>
 			) : (
 				<ul>
 					{bookmarks.map(({ id, title }) => {
 						return (
 							<li key={id}>
-								<Text as="span">{title}</Text> {actionSlot({ id, title })}
+								<Typography variant="body">{title}</Typography>{" "}
+								{actionSlot({ id, title })}
 							</li>
 						);
 					})}
 				</ul>
 			)}
-		</Box>
+		</Stack>
 	);
 };

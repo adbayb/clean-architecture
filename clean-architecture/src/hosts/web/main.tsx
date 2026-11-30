@@ -4,18 +4,18 @@ import {
 	BookmarksView,
 } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
-import { ChakraProvider, chakraDefaultSystem } from "../../shared/frameworks/design-system";
+import { resetStyles } from "../../shared/frameworks/design-system";
+
+resetStyles();
 
 export const Main = () => {
 	return (
-		<ChakraProvider value={chakraDefaultSystem}>
-			<BookmarkEntityGatewayProvider>
-				<ProductEntityGatewayProvider>
-					<GetProductsView actionSlot={renderBookmarkAction} />
-				</ProductEntityGatewayProvider>
-				<BookmarksView actionSlot={renderBookmarkAction} />
-			</BookmarkEntityGatewayProvider>
-		</ChakraProvider>
+		<BookmarkEntityGatewayProvider>
+			<ProductEntityGatewayProvider>
+				<GetProductsView actionSlot={renderBookmarkAction} />
+			</ProductEntityGatewayProvider>
+			<BookmarksView actionSlot={renderBookmarkAction} />
+		</BookmarkEntityGatewayProvider>
 	);
 };
 
