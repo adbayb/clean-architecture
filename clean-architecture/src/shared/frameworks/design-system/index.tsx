@@ -3,6 +3,7 @@ export {
 	Button,
 	Card,
 	Field,
+	Grid,
 	resetStyles,
 	Select,
 	Stack,

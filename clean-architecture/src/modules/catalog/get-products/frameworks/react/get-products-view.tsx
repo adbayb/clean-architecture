@@ -4,6 +4,7 @@ import {
 	Box,
 	Card,
 	Field,
+	Grid,
 	Select,
 	Stack,
 	TextInput,
@@ -39,9 +40,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 
 	return (
 		<Stack
-			alignItems="center"
 			gap={16}
-			justifyContent="center"
 			paddingHorizontal={24}
 			paddingVertical={12}
 		>
@@ -76,12 +75,10 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 				</Field>
 			</Stack>
 			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
-			<Stack
-				alignItems="center"
-				flexWrap="wrap"
+			<Grid
+				alignItems="flex-start"
 				gap={4}
-				justifyContent="center"
-				orientation="horizontal"
+				minColumnWidth="272px"
 			>
 				{visibleProducts.map(({ id, title, formattedPrice, formattedTitle, thumbnail }) => {
 					return (
@@ -100,7 +97,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 						</Card>
 					);
 				})}
-			</Stack>
+			</Grid>
 		</Stack>
 	);
 };
