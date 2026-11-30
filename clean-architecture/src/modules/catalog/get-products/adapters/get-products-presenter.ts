@@ -1,4 +1,4 @@
-import type { Presenter, PresenterFactory } from "../../../../shared";
+import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
 import type { GetProductsOutputData } from "../use-cases/get-products-use-case";
 import type { GetProductsViewModel } from "./get-products-view-model";
 
@@ -30,18 +30,22 @@ export const createGetProductsPresenter: PresenterFactory<
 type GetProductOutputData = GetProductsOutputData[number];
 
 const formatProduct = ({
+	id,
 	title,
 	brand,
 	price,
 	thumbnail,
 }: Extract<GetProductOutputData, { type: "success" }>["payload"]) => {
 	return {
-		title: title.toLocaleUpperCase(),
+		id,
+		title,
 		brand,
-		price: new Intl.NumberFormat("en-EN", {
+		formattedPrice: new Intl.NumberFormat("en-US", {
 			currency: "USD",
 			style: "currency",
 		}).format(price),
+		formattedTitle: title.toLocaleUpperCase(),
+		price,
 		thumbnail,
 	};
 };

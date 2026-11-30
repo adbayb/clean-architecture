@@ -1,0 +1,67 @@
+# Agent instructions
+
+This repository is a reference implementation of Clean Architecture. Consistency between modules
+is the product: a new module must look like the existing ones, not like a simplified variant.
+
+## Before adding or changing a module
+
+1. Read the reference module end to end: `clean-architecture/src/modules/catalog/` (feature slice
+   `get-products`, entity slice `product`) and the shared primitives in
+   `clean-architecture/src/shared/` (organized by layer: `entities`, `use-cases`, `adapters`,
+   `frameworks`).
+2. Follow the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module). Copy the shape of
+   the reference files; do not invent inline types where a shared primitive exists.
+3. Reuse a shared primitive before writing a local type. Local `{ execute }` or `{ display }`
+   structural types, hand-written controllers or presenters, and bare `type` entities are
+   violations.
+
+## Non-negotiable conventions
+
+- Slice names: a feature slice is a verb phrase (`<verb>-<noun>`: `get-products`,
+  `toggle-bookmark`), an entity slice is a singular noun (`product`, `bookmark`). Files are named
+  after their slice.
+- Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
+  `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
+  (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
+  `frameworks/react/` typed with `Hook`.
+- Entity slice `<entity>` has `entities/<entity>-entity.ts` (`createEntityFactory`, guards, value
+  objects, `EntityGatewayBoundary`), `adapters/<entity>-entity-gateway.ts` (`EntityGatewayFactory`
+  over a `DataSourceBoundary`, mapping DTOs to entities), a data source in
+  `frameworks/data-sources/`, and a provider in `frameworks/react/` built with
+  `createDependencyInjection`.
+- Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never
+  entities. Presenters turn output data into view models. Failures travel as `Result` / `failure`
+  data, not thrown errors.
+- Controllers and use cases are async. A controller `await`s the use case and returns nothing (its
+  contract is `Promise<void>`), and the same applies to any `void` contract that delegates to async
+  work. Views call hooks, not use cases: a hook
+  only wires gateway, interactor, presenter and controller and returns `{ controller, viewModel }`,
+  and the view triggers `controller.execute` (in an effect, or `useBookmarkChanges`-style helpers
+  exposed by the entity slice to refresh on changes).
+- Feature slices never import each other (checked by `architecture.test.ts`). Share data and state
+  through the entity slice (contract and provider), compose UI through host slots, or merge the
+  slices if they are one capability. See the README section "Modules, slices, and
+  layers".
+- Modules never import each other; the host composes them (slots, providers). The design system
+  and the other framework helpers live in `shared/frameworks/{design-system,react,data-sources}`;
+  each is imported through its own entry point by frameworks and hosts only, and the kernel layers
+  (`shared/entities`, `shared/use-cases`, `shared/adapters`) stay free of them. Import each kernel
+  layer through its own entry point and respect the layer direction (a use case cannot import
+  `shared/adapters`); there is no root `shared` entry point.
+- `frameworks/` only contains `react/` (anything importing React: views, hooks, providers) and
+  `data-sources/` (I/O implementations). Nothing else may import React.
+- Import slices only through their `index.ts`.
+
+## Checks
+
+Run before finishing, all must pass:
+
+```bash
+pnpm exec oxlint -c oxlint.config.ts clean-architecture/src
+pnpm exec oxfmt --check clean-architecture/src
+cd clean-architecture && pnpm exec tsc --noEmit && pnpm exec vitest run
+```
+
+`src/architecture.test.ts` guards the dependency boundaries (lint fixtures), the file and
+primitive conventions above, and the module and slice interaction rules on the real import graph.
+If a convention must change, change the recipe, the test and this file together.

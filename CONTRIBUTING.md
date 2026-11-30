@@ -8,14 +8,48 @@ It can be about reporting an issue, proposing a bug fix, adding some features, a
 
 ## 🥇 Your first contribution
 
-TODO
+1. Read the [Architecture section of the README](./README.md#️-architecture), in particular [Modules, slices, and layers](./README.md#modules-slices-and-layers).
+2. Install the dependencies with `pnpm install`, then run `pnpm check` and `pnpm test` to get a green baseline.
+3. Follow the recipe below, and run the checks listed in [AGENTS.md](./AGENTS.md) before opening a pull request.
 
 ## 🗂️ Conventions
 
-TODO
+The conventions (slice naming, file recipe, dependency rules, interaction patterns) are documented in the [README](./README.md#modules-slices-and-layers) and enforced by `clean-architecture/src/architecture.test.ts` and the [Oxlint configuration](./oxlint.config.ts). Commits follow the [Conventional Commits](https://www.conventionalcommits.org/) specification.
 
 ## 👨‍🍳 Recipes
 
-### How to XXX?
+### How to add a module?
 
-TODO
+A module is a bounded context under `clean-architecture/src/modules/<module>/`. Use
+`modules/catalog` as the template and keep the same conventions (they are checked by
+`src/architecture.test.ts`).
+
+Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with a singular noun.
+
+1. **Entity slice** `<entity>/` (for example `product`, `bookmark`):
+    - `entities/<entity>-entity.ts`: entity type built with `Entity`, factory with
+      `createEntityFactory` (guards and value objects from `shared/entities`), and the
+      `<Entity>EntityGatewayBoundary` contract (`EntityGatewayBoundary`, with `toEntity`).
+    - `entities/index.ts`: inner-facing API (types, plus the factory only if inner layers need it).
+    - `adapters/<entity>-entity-gateway.ts`: `EntityGatewayFactory` over a `DataSourceBoundary` DTO
+      contract; maps DTOs to entities.
+    - `frameworks/data-sources/`: data source implementation.
+    - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module).
+    - `index.ts`: outer API (gateway factory, provider, hook).
+2. **Feature slice** `<feature>/` (for example `get-products`, `toggle-bookmark`):
+    - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
+      `<Feature>Interactor` and `create<Feature>Interactor` typed with `UseCaseInteractorFactory`.
+    - `adapters/<feature>-controller.ts` (`ControllerFactory`),
+      `adapters/<feature>-presenter.ts` (`PresenterFactory`) and
+      `adapters/<feature>-view-model.ts` (`ViewModel`).
+    - `frameworks/react/`: a `use<Feature>` hook typed with `Hook` that wires gateway,
+      interactor, presenter and controller, and the React view.
+      The hook only wires; the view triggers `controller.execute`.
+    - `index.ts`: public API of the slice.
+    - A feature slice must not import another feature slice: use the entity slice, a host slot, or
+      merge the slices (see the README section "Modules, slices, and layers").
+3. Expose the module API in `<module>/index.ts` and compose it in `hosts/web` (modules never import
+   each other; use slots or providers).
+4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and
+   controller.
+5. Run the checks listed in [AGENTS.md](./AGENTS.md).

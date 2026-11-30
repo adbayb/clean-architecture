@@ -3,15 +3,16 @@ import type {
 	UseCaseInteractor,
 	UseCaseInteractorFactory,
 	UseCaseOutputData,
-} from "../../../../shared";
+} from "../../../../shared/use-cases";
 import type { ProductEntityGatewayBoundary } from "../../product/entities";
 
 export type GetProductsInputData = UseCaseInputData;
 export type GetProductsInteractor = UseCaseInteractor<GetProductsInputData>;
 
 export type GetProductsOutputData = UseCaseOutputData<{
+	id: string;
 	title: string;
-	brand: string;
+	brand: string | undefined;
 	price: number;
 	thumbnail: string;
 }>[];
@@ -33,6 +34,7 @@ export const createGetProductsInteractor: UseCaseInteractorFactory<
 				} else {
 					presenterInput.push({
 						payload: {
+							id: payload.id.value,
 							title: payload.title,
 							brand: payload.brand,
 							price: payload.price.value,

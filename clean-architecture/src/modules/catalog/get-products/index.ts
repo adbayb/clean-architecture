@@ -1,1 +1,1 @@
-export { GetProductsView } from "./frameworks/get-products-view";
+export { GetProductsView } from "./frameworks/react/get-products-view";

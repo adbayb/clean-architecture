@@ -5,7 +5,7 @@ import {
 	createIdValueObject,
 	createPriceValueObject,
 	success,
-} from "../../../../shared";
+} from "../../../../shared/entities";
 import type {
 	CreatedAtValueObject,
 	Entity,
@@ -13,12 +13,12 @@ import type {
 	IdValueObject,
 	PriceValueObject,
 	Result,
-} from "../../../../shared";
+} from "../../../../shared/entities";
 
 export type ProductEntity = Entity<{
 	id: IdValueObject;
 	title: string;
-	brand: string;
+	brand: string | undefined;
 	category: string;
 	createdAt: CreatedAtValueObject;
 	price: PriceValueObject;
@@ -28,7 +28,7 @@ export type ProductEntity = Entity<{
 export type ProductEntityFactoryInput = {
 	id: string;
 	title: string;
-	brand: string;
+	brand: string | undefined;
 	category: string;
 	createdAt: string;
 	price: number;

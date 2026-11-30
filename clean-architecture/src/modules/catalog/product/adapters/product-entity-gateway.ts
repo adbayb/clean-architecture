@@ -1,4 +1,4 @@
-import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared";
+import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared/adapters";
 import { createProductEntity } from "../entities/product-entity";
 import type {
 	ProductEntityFactoryInput,

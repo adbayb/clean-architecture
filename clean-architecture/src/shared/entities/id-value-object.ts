@@ -1,5 +1,5 @@
-import { createValueObjectFactory } from "../primitives";
-import type { ValueObject } from "../primitives";
+import type { ValueObject } from "./value-object";
+import { createValueObjectFactory } from "./value-object";
 
 /**
  * IdValueObject is a [value object](https://softwareengineering.stackexchange.com/a/372781) to
