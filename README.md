@@ -183,7 +183,7 @@ Importing a file of the same layer, such as one framework file importing another
 | `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                          | React, design system                                  |
 | `frameworks/react`        | Every inner layer of the slice, every shared kernel layer, `shared/frameworks` | Nothing: it is the outermost layer                    |
 
-Contracts are owned by the inner layer: the use case defines the gateway and presenter interfaces, and the outer layers implement them.
+Contracts are owned by the inner layer: the entity slice defines the gateway contract, the use case boundaries define the presenter contract, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
 
 ### Modules, slices, and layers
@@ -491,7 +491,7 @@ export const createProductEntityGateway: EntityGatewayFactory<
 A class extending the shared `NetworkDataSource` base class (it owns the HTTP client), implementing the data source contract. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
 
 ```ts
-export class ProductsDummyJsonDataSource
+export class ProductDummyJsonDataSource
 	extends NetworkDataSource<ProductDummyJsonDataSourceDto>
 	implements ProductDataSourceBoundary
 {
@@ -510,17 +510,14 @@ export class ProductsDummyJsonDataSource
 }
 
 // Wiring: instances created once per hook or provider.
-const entityGateway = useMemo(
-	() => new ProductEntityGateway(new ProductsDummyJsonDataSource()),
-	[],
-);
+const entityGateway = useMemo(() => new ProductEntityGateway(new ProductDummyJsonDataSource()), []);
 const presenter = useMemo(() => new GetProductsPresenter(setViewModel), []);
 ```
 
 Functional alternative: a data source factory built with `createNetworkDataSourceFactory`, which receives the HTTP client:
 
 ```ts
-export const createProductsDummyJsonDataSource = createNetworkDataSourceFactory<
+export const createProductDummyJsonDataSource = createNetworkDataSourceFactory<
 	ProductDataSourceBoundary,
 	ProductDummyJsonDataSourceDto
 >("https://dummyjson.com/products/", (client) => {
@@ -538,7 +535,7 @@ export const createProductsDummyJsonDataSource = createNetworkDataSourceFactory<
 
 // Wiring: factories called once per hook or provider.
 const entityGateway = useMemo(
-	() => createProductEntityGateway(createProductsDummyJsonDataSource()),
+	() => createProductEntityGateway(createProductDummyJsonDataSource()),
 	[],
 );
 const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);

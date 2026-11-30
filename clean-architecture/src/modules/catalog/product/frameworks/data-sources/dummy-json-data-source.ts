@@ -22,7 +22,7 @@ type ProductDummyJsonDataSourceDto = {
 	thumbnail: string;
 };
 
-export class ProductsDummyJsonDataSource
+export class ProductDummyJsonDataSource
 	extends NetworkDataSource<ProductDummyJsonDataSourceDto>
 	implements ProductDataSourceBoundary
 {

@@ -67,10 +67,10 @@ export class ProductEntity extends Entity {
 		price,
 		thumbnail,
 	}: ProductEntityFactoryInput): Result<ProductEntity> {
-		const guardTitleResult = Guard.mustBeLessThanCharacters(title, 280);
+		const failedGuard = Guard.against(Guard.mustBeLessThanCharacters(title, 280));
 
-		if (guardTitleResult.type === "failure") {
-			return guardTitleResult;
+		if (failedGuard) {
+			return failedGuard;
 		}
 
 		const priceValueObject = PriceValueObject.create(price);
@@ -82,7 +82,7 @@ export class ProductEntity extends Entity {
 		return success(
 			new ProductEntity(
 				IdValueObject.create(id),
-				guardTitleResult.payload,
+				title,
 				brand,
 				category,
 				CreatedAtValueObject.create(createdAt),

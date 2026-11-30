@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import type { Controller } from "../../../../../shared/adapters";
 import type { Hook } from "../../../../../shared/frameworks/react";
 import { useProductEntityGateway } from "../../../product";
 import { GetProductsController } from "../../adapters/get-products-controller";
@@ -7,7 +6,7 @@ import { GetProductsPresenter } from "../../adapters/get-products-presenter";
 import type { GetProductsViewModel } from "../../adapters/get-products-view-model";
 import { GetProductsInteractor } from "../../use-cases/get-products-use-case";
 
-export const useGetProducts: Hook<Controller, GetProductsViewModel> = () => {
+export const useGetProducts: Hook<GetProductsController, GetProductsViewModel> = () => {
 	const { entityGateway } = useProductEntityGateway();
 	const [viewModel, setViewModel] = useState<GetProductsViewModel>([]);
 
