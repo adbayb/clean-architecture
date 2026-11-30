@@ -13,7 +13,7 @@ export const Main = () => {
 		<BookmarkEntityGatewayProvider>
 			<Stack
 				alignItems="flex-start"
-				gap={8}
+				gap={2}
 				orientation="horizontal"
 			>
 				<Box
@@ -26,9 +26,9 @@ export const Main = () => {
 				</Box>
 				<Box
 					flexShrink={0}
-					width="320px"
+					width="400px"
 				>
-					<Box paddingHorizontal={8}>
+					<Box paddingHorizontal={4}>
 						<BookmarksView actionSlot={renderBookmarkAction} />
 					</Box>
 				</Box>

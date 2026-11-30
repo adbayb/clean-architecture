@@ -41,7 +41,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 	return (
 		<Stack
 			gap={16}
-			paddingHorizontal={24}
+			paddingHorizontal={12}
 			paddingVertical={12}
 		>
 			<Typography variant="title">Catalog</Typography>

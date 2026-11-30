@@ -53,13 +53,18 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 								orientation="horizontal"
 								paddingVertical={3}
 							>
-								<Box
-									minWidth={0}
-									overflow="hidden"
-									unsafe_style={{ textOverflow: "ellipsis" }}
-									whiteSpace="nowrap"
-								>
-									<Typography variant="body">{title}</Typography>
+								<Box minWidth={0}>
+									<Typography variant="body">
+										<Box
+											as="span"
+											display="block"
+											overflow="hidden"
+											unsafe_style={{ textOverflow: "ellipsis" }}
+											whiteSpace="nowrap"
+										>
+											{title}
+										</Box>
+									</Typography>
 								</Box>
 								<Box flexShrink={0}>{actionSlot({ id, title })}</Box>
 							</Stack>
