@@ -1,6 +1,6 @@
 import type { ViewModel } from "../../../../shared/adapters";
 
-/** The toggle state, and the announcement of this change (empty when nothing changed). */
+/** The toggle state, and the latest announcement (kept when a check changes nothing). */
 export type ToggleBookmarkViewModel = ViewModel<{
 	isBookmarked: boolean;
 	message: string;
