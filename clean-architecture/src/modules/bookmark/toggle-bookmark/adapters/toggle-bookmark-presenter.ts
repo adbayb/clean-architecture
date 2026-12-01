@@ -9,13 +9,17 @@ export const createToggleBookmarkPresenter: PresenterFactory<
 	ToggleBookmarkOutputData,
 	ToggleBookmarkViewModel
 > = (onViewModelChange) => {
-	// A synchronization (`check`) can land right after a change: it must not erase its announcement.
+	/*
+	 * The last announcement: a synchronization (`check`) landing right after a change or a failure
+	 * must not erase it.
+	 */
 	let message = "";
 
 	return {
 		display({ payload, type }) {
 			if (type === "failure") {
-				onViewModelChange({ payload: String(payload), type: "failure" });
+				message = String(payload);
+				onViewModelChange({ payload: message, type: "failure" });
 
 				return;
 			}

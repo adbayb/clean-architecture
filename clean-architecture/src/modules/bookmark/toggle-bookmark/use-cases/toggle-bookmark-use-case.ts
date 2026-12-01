@@ -35,6 +35,17 @@ export const createToggleBookmarkInteractor: UseCaseInteractorFactory<
 		async execute({ id, title, intent }) {
 			const results = await entityGateway.getMany();
 
+			const failed = results.find((result) => {
+				return result.type === "failure";
+			});
+
+			// An unreadable bookmark list must not be mistaken for "not bookmarked".
+			if (failed?.type === "failure") {
+				presenter.display({ payload: failed.payload, type: "failure" });
+
+				return;
+			}
+
 			const isBookmarked = results.some((result) => {
 				return result.type === "success" && result.payload.id.value === id;
 			});

@@ -19,21 +19,7 @@ describe(createToggleBookmarkPresenter, () => {
 		});
 	});
 
-	test("should present a failure message", () => {
-		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
-
-		createToggleBookmarkPresenter(onViewModelChange).display({
-			payload: new Error("Unavailable"),
-			type: "failure",
-		});
-
-		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith({
-			payload: "Error: Unavailable",
-			type: "failure",
-		});
-	});
-
-	test("should keep the last announcement when the state is only checked afterwards", () => {
+	test("should keep the last announcement when a check changes nothing", () => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
 		const presenter = createToggleBookmarkPresenter(onViewModelChange);
 
@@ -50,6 +36,20 @@ describe(createToggleBookmarkPresenter, () => {
 		expect(onViewModelChange).toHaveBeenLastCalledWith({
 			payload: { isBookmarked: true, message: "Bookmarked Coffee." },
 			type: "success",
+		});
+	});
+
+	test("should present a failure message", () => {
+		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
+
+		createToggleBookmarkPresenter(onViewModelChange).display({
+			payload: new Error("Unavailable"),
+			type: "failure",
+		});
+
+		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith({
+			payload: "Error: Unavailable",
+			type: "failure",
 		});
 	});
 });

@@ -2,6 +2,31 @@ import { describe, expect, test } from "vitest";
 import { createCreatedAtValueObject } from "./created-at-value-object";
 import { createIdValueObject } from "./id-value-object";
 import { createPriceValueObject } from "./price-value-object";
+import type { ValueObject } from "./value-object";
+import { createValueObjectFactory } from "./value-object";
+
+describe(createValueObjectFactory, () => {
+	const create = createValueObjectFactory<ValueObject<number>, number>((helpers, value) => {
+		const valueObject: ValueObject<number> = {
+			isEqualTo(input): input is ValueObject<number> {
+				return helpers.isEqualTo(valueObject, input);
+			},
+			value,
+		};
+
+		return valueObject;
+	});
+
+	test("should freeze the created value object", () => {
+		expect(Object.isFrozen(create(1))).toBe(true);
+	});
+
+	test("should compare structurally, and reject nullish values", () => {
+		expect(create(1).isEqualTo(create(1))).toBe(true);
+		expect(create(1).isEqualTo(create(2))).toBe(false);
+		expect(create(1).isEqualTo(undefined)).toBe(false);
+	});
+});
 
 describe(createIdValueObject, () => {
 	test("should keep a given identifier, generate one otherwise, and compare by value", () => {

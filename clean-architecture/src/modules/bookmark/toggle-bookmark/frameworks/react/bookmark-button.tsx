@@ -16,7 +16,9 @@ export const BookmarkButton = ({ id, title }: BookmarkButtonProps) => {
 	});
 
 	const isBookmarked = viewModel.type === "success" && viewModel.payload.isBookmarked;
-	const message = viewModel.type === "success" ? viewModel.payload.message : viewModel.payload;
+
+	const announcement =
+		viewModel.type === "success" ? viewModel.payload.message : viewModel.payload;
 
 	return (
 		<>
@@ -29,7 +31,7 @@ export const BookmarkButton = ({ id, title }: BookmarkButtonProps) => {
 				{isBookmarked ? "Remove" : "Bookmark"}
 			</Button>
 			<VisuallyHidden>
-				<output>{message}</output>
+				<output>{announcement}</output>
 			</VisuallyHidden>
 		</>
 	);
