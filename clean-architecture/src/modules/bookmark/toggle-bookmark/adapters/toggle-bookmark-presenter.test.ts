@@ -19,6 +19,26 @@ describe(ToggleBookmarkPresenter, () => {
 		});
 	});
 
+	test("should keep the last announcement when a check changes nothing", () => {
+		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
+		const presenter = new ToggleBookmarkPresenter(onViewModelChange);
+
+		presenter.display({
+			payload: { ...base, hasChanged: true, isBookmarked: true },
+			type: "success",
+		});
+
+		presenter.display({
+			payload: { ...base, hasChanged: false, isBookmarked: true },
+			type: "success",
+		});
+
+		expect(onViewModelChange).toHaveBeenLastCalledWith({
+			payload: { isBookmarked: true, message: "Bookmarked Coffee." },
+			type: "success",
+		});
+	});
+
 	test("should present a failure message", () => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
 
