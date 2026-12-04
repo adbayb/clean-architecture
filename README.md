@@ -294,12 +294,24 @@ Having all of your infrastructure code in a single source code tree means that i
 ### Why classes, and what would a functional implementation look like?
 
 This implementation is **class-based**: every building block is a class implementing an inner-owned contract (an interface-like `type` from the shared kernel), and its dependencies are injected through the constructor.
-It fits the clean architecture vocabulary well (an interactor _implements_ an input boundary, a presenter _implements_ an output boundary, a gateway _implements_ a contract) and the dependency inversion is explicit: `class GetProductsInteractor implements UseCaseInteractor`.
-Classes are only an implementation detail of the inner circles, though. Clean Architecture does not require a particular programming paradigm, and the layers and dependency rules do not change with it.
+Clean Architecture does not require a particular programming paradigm: the layers and dependency rules stay the same with either style.
+Classes have been favored because this repository is a reference implementation, and they make its rules more visible and harder to break:
 
-The git history before this change (for example commit `d38fe0e`) keeps the alternative: a **functional** implementation where every building block is a factory function (typed by a shared `*Factory` contract) returning an object, with dependencies passed as arguments and state held in closures.
-It matches common React and Vue patterns, and pure functions are easy to test.
-Here is how the same building blocks look in each layer (the `catalog` module is used as the example).
+- **The vocabulary maps one to one**: an interactor _implements_ an input boundary, a presenter _implements_ an output boundary, a gateway _implements_ a contract, and an entity _extends_ `Entity`. The declaration states the role (`class GetProductsInteractor implements UseCaseInteractor`), so the code reads like the diagrams and translates directly to and from the Java, C#, or Kotlin examples of the literature.
+- **Dependency inversion is declared, not inferred**: `implements` checks the contract where the class is written, and an error points at the class rather than at a distant call site.
+- **Invariants cannot be bypassed**: a private constructor makes the static `create` method, with its guards, the only way to build an entity or a value object. A structurally typed record can always be written by hand with the same shape and skip validation.
+- **Identity is nominal**: `instanceof` tells entities and value objects apart from look-alike objects, and a class with private members is not assignable from an object literal.
+- **State is explicit**: state kept across calls is a named `private` field (for example the last announcement of `ToggleBookmarkPresenter`) instead of a variable captured in a closure.
+- **Conventions are checkable**: `architecture.test.ts` verifies each file's role by its `implements` or `extends` clause, which is a stable textual signal.
+- **Shared behavior has one home**: base classes (`Entity`, `ValueObject`, `NetworkDataSource`) carry equality and the HTTP client, without a dedicated factory helper per kind of building block.
+- **Tooling support**: editors navigate from a contract to its implementations, and dependencies are listed in one place, the constructor.
+
+Classes stay an implementation detail of the inner layers and the data sources: React components, hooks, and providers remain functions and only instantiate the classes.
+
+The alternative is a **functional** implementation, where every building block is a factory function returning an object, with dependencies passed as arguments and state held in closures.
+It matches common React and Vue patterns and needs less ceremony.
+This repository used it before the class-based rewrite (for example commit `d38fe0e`), with shared `*Factory` types and `create*Factory` helpers that no longer exist in the shared kernel.
+Here is how the same building blocks look in each layer in both styles (the `catalog` module is used as the example).
 
 #### Entities and value objects
 
@@ -320,7 +332,7 @@ export class ProductEntity extends Entity {
 		// …
 	}
 
-	public static create(input: ProductEntityFactoryInput): Result<ProductEntity> {
+	public static create(input: ProductEntityInput): Result<ProductEntity> {
 		// Guards, value objects, then `success(new ProductEntity(...))`
 	}
 }
@@ -346,7 +358,7 @@ export const createPriceValueObject = createValueObjectFactory<Result<PriceValue
 	},
 );
 
-export const createProductEntity = createEntityFactory<ProductEntity, ProductEntityFactoryInput>(
+export const createProductEntity = createEntityFactory<ProductEntity, ProductEntityInput>(
 	(helpers, { id, title, price /* … */ }) => {
 		// Guards, value objects, then:
 		const entity: ProductEntity = {
@@ -435,7 +447,7 @@ export class ProductEntityGateway implements ProductEntityGatewayBoundary {
 			: output.payload.map((item) => this.toEntity(item));
 	}
 
-	public toEntity(input: ProductEntityFactoryInput) {
+	public toEntity(input: ProductEntityInput) {
 		return ProductEntity.create(input);
 	}
 }
@@ -543,16 +555,19 @@ const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
 
 #### Trade-offs
 
-| Concern                 | Class-based (this implementation)                                                              | Functional                                            |
-| ----------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Contracts               | `implements` makes the dependency inversion visible and checked at the class declaration       | Factory types (`*Factory`) check the returned object  |
-| Dependencies            | Constructor injection, kept in private fields                                                  | Function arguments, kept in closures                  |
-| State and encapsulation | `private` members and instances                                                                | Closures: nothing to forget to bind                   |
-| `this` binding          | Methods must not be detached from their instance (use an arrow property when handing one over) | No `this` (except `this.toEntity` in object literals) |
-| Entities and values     | `instanceof`-based identity, private constructors, static `create`                             | Duck-typed records built by shared factories          |
-| Boilerplate             | Explicit fields and constructors (the lint rules forbid parameter properties)                  | Less ceremony, closer to React and Vue code           |
+| Concern                 | Class-based (this implementation)                                                              | Functional                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Contracts               | `implements` makes the dependency inversion visible and checked at the class declaration       | Factory types (`*Factory`) check the returned object       |
+| Dependencies            | Constructor injection, listed in one place and kept in private fields                          | Function arguments, kept in closures                       |
+| State and encapsulation | Named `private` members on instances                                                           | Variables captured in closures                             |
+| Invariants              | Private constructor: static `create` is the only way in                                        | Any object literal of the same shape passes the type check |
+| Identity                | Nominal (`instanceof`, private members)                                                        | Structural (duck-typed records)                            |
+| Shared behavior         | Base classes (`Entity`, `ValueObject`, `NetworkDataSource`)                                    | Higher-order factory helpers                               |
+| `this` binding          | Methods must not be detached from their instance (use an arrow property when handing one over) | No `this` (except `this.toEntity` in object literals)      |
+| Boilerplate             | Explicit fields and constructors (the lint rules forbid parameter properties)                  | Less ceremony, closer to React and Vue code                |
 
-Both approaches keep the same slices, layers, and dependency rules, and the same `architecture.test.ts` checks them (only the convention of each file, `implements` or `Factory`, differs).
+Both approaches keep the same slices, layers, and dependency rules; only the per-file convention checked by `architecture.test.ts` would differ (`implements` or `extends` here, `*Factory` types in the functional style).
+A functional style fits better in a product codebase where most code is React, building blocks rarely hold state, and brevity matters more than mirroring the literature. Whichever is chosen, use one style per codebase and enforce it.
 Classes remain mandatory anyway when a library requires one, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
 
 ### Could the modular monolith use separate packages?

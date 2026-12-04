@@ -1,12 +1,9 @@
 import type { DataSourceBoundary } from "../../../../shared/adapters";
 import { ProductEntity } from "../entities/product-entity";
-import type {
-	ProductEntityFactoryInput,
-	ProductEntityGatewayBoundary,
-} from "../entities/product-entity";
+import type { ProductEntityInput, ProductEntityGatewayBoundary } from "../entities/product-entity";
 
 export type ProductDataSourceBoundary = DataSourceBoundary<ProductDataSourceBoundaryDto>;
-export type ProductDataSourceBoundaryDto = ProductEntityFactoryInput;
+export type ProductDataSourceBoundaryDto = ProductEntityInput;
 
 export class ProductEntityGateway implements ProductEntityGatewayBoundary {
 	private readonly dataSource: ProductDataSourceBoundary;
@@ -37,7 +34,7 @@ export class ProductEntityGateway implements ProductEntityGatewayBoundary {
 		return this.toEntity(dataSourceOutput.payload);
 	}
 
-	public toEntity(input: ProductEntityFactoryInput) {
+	public toEntity(input: ProductEntityInput) {
 		return ProductEntity.create(input);
 	}
 }

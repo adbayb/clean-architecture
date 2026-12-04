@@ -8,7 +8,13 @@ import {
 } from "../../../../shared/entities";
 import type { EntityGatewayBoundary, Result } from "../../../../shared/entities";
 
-export type ProductEntityFactoryInput = {
+export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
+	getMany: () => Promise<Result<ProductEntity>[]>;
+	getOne: (id: string) => Promise<Result<ProductEntity>>;
+	toEntity: (input: ProductEntityInput) => Result<ProductEntity>;
+}>;
+
+export type ProductEntityInput = {
 	id: string;
 	title: string;
 	brand: string | undefined;
@@ -17,12 +23,6 @@ export type ProductEntityFactoryInput = {
 	price: number;
 	thumbnail: string;
 };
-
-export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
-	getMany: () => Promise<Result<ProductEntity>[]>;
-	getOne: (id: string) => Promise<Result<ProductEntity>>;
-	toEntity: (input: ProductEntityFactoryInput) => Result<ProductEntity>;
-}>;
 
 export class ProductEntity extends Entity {
 	public readonly brand: string | undefined;
@@ -66,7 +66,7 @@ export class ProductEntity extends Entity {
 		createdAt,
 		price,
 		thumbnail,
-	}: ProductEntityFactoryInput): Result<ProductEntity> {
+	}: ProductEntityInput): Result<ProductEntity> {
 		const failedGuard = Guard.against(Guard.mustBeLessThanCharacters(title, 280));
 
 		if (failedGuard) {

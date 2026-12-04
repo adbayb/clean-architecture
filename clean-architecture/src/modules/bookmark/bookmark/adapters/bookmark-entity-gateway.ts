@@ -1,12 +1,12 @@
 import type { DataSourceBoundary } from "../../../../shared/adapters";
 import { BookmarkEntity } from "../entities/bookmark-entity";
 import type {
-	BookmarkEntityFactoryInput,
+	BookmarkEntityInput,
 	BookmarkEntityGatewayBoundary,
 } from "../entities/bookmark-entity";
 
 export type BookmarkDataSourceBoundary = DataSourceBoundary<BookmarkDataSourceBoundaryDto>;
-export type BookmarkDataSourceBoundaryDto = BookmarkEntityFactoryInput;
+export type BookmarkDataSourceBoundaryDto = BookmarkEntityInput;
 
 export class BookmarkEntityGateway implements BookmarkEntityGatewayBoundary {
 	private readonly dataSource: BookmarkDataSourceBoundary;
@@ -44,7 +44,7 @@ export class BookmarkEntityGateway implements BookmarkEntityGatewayBoundary {
 		return this.dataSource.delete(id);
 	}
 
-	public toEntity(input: BookmarkEntityFactoryInput) {
+	public toEntity(input: BookmarkEntityInput) {
 		return BookmarkEntity.create(input);
 	}
 }

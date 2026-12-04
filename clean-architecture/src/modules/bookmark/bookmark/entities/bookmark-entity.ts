@@ -1,17 +1,17 @@
 import { Entity, Guard, IdValueObject, success } from "../../../../shared/entities";
 import type { EntityGatewayBoundary, Result } from "../../../../shared/entities";
 
-export type BookmarkEntityFactoryInput = {
-	id: string;
-	title: string;
-};
-
 export type BookmarkEntityGatewayBoundary = EntityGatewayBoundary<{
 	create: (entity: BookmarkEntity) => Promise<Result<BookmarkEntity>>;
 	getMany: () => Promise<Result<BookmarkEntity>[]>;
 	remove: (id: string) => Promise<Result<boolean>>;
-	toEntity: (input: BookmarkEntityFactoryInput) => Result<BookmarkEntity>;
+	toEntity: (input: BookmarkEntityInput) => Result<BookmarkEntity>;
 }>;
+
+export type BookmarkEntityInput = {
+	id: string;
+	title: string;
+};
 
 /**
  * A bookmark is identified by the identifier of the bookmarked product: a product can be bookmarked
@@ -28,7 +28,7 @@ export class BookmarkEntity extends Entity {
 		this.title = title;
 	}
 
-	public static create({ id, title }: BookmarkEntityFactoryInput): Result<BookmarkEntity> {
+	public static create({ id, title }: BookmarkEntityInput): Result<BookmarkEntity> {
 		const failedGuard = Guard.against(
 			Guard.mustBeNonEmptyString(id),
 			Guard.mustBeNonEmptyString(title),
