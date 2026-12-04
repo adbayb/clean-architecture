@@ -255,9 +255,9 @@ All the rules above are checked by two tools:
 Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/ddd-part-2-tactical-domain-driven-design)):
 
 - Entities and Value Objects: classes extending `Entity` and `ValueObject`, created by a static `create` method validated by guards, and failing with a `Result` instead of throwing.
-- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters over a `DataSourceBoundary` that exchanges data transfer objects.
-- Use cases: interactors implementing `UseCaseInteractor`, with input and output data, and presenting through an output boundary.
-- Controllers, presenters, and view models: adapters implementing `Controller` and `Presenter`, and `ViewModel` types.
+- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters by classes extending `EntityGateway` (which fixes their constructor to a `DataSourceBoundary`) that exchanges data transfer objects.
+- Use cases: interactors extending the `UseCaseInteractor` base class (which fixes their constructor to the entity gateway and the output boundary), with input and output data, and presenting through an output boundary.
+- Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
 - Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
 <br>
@@ -293,18 +293,18 @@ Having all of your infrastructure code in a single source code tree means that i
 
 ### Why classes, and what would a functional implementation look like?
 
-This implementation is **class-based**: every building block is a class implementing an inner-owned contract (an interface-like `type` from the shared kernel), and its dependencies are injected through the constructor.
+This implementation is **class-based**: every building block is a class extending a shared base class or implementing an inner-owned contract, and its dependencies are injected through the constructor. The base classes (`UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`) own that constructor, so its signature is fixed by their type arguments exactly as the functional `*Factory` types fixed the factory arguments.
 Clean Architecture does not require a particular programming paradigm: the layers and dependency rules stay the same with either style.
 Classes have been favored because this repository is a reference implementation, and they make its rules more visible and harder to break:
 
-- **The vocabulary maps one to one**: an interactor _implements_ an input boundary, a presenter _implements_ an output boundary, a gateway _implements_ a contract, and an entity _extends_ `Entity`. The declaration states the role (`class GetProductsInteractor implements UseCaseInteractor`), so the code reads like the diagrams and translates directly to and from the Java, C#, or Kotlin examples of the literature.
-- **Dependency inversion is declared, not inferred**: `implements` checks the contract where the class is written, and an error points at the class rather than at a distant call site.
+- **The vocabulary maps one to one**: an interactor _implements_ an input boundary (through `UseCaseInteractor`), a presenter _implements_ an output boundary (through `Presenter`), a gateway _implements_ a contract, and an entity _extends_ `Entity`. The declaration states the role (`class GetProductsInteractor implements UseCaseInteractor`), so the code reads like the diagrams and translates directly to and from the Java, C#, or Kotlin examples of the literature.
+- **Dependency inversion is declared, not inferred**: `extends` and `implements` check the contract, including the injected dependencies, where the class is written, and an error points at the class rather than at a distant call site.
 - **Invariants cannot be bypassed**: a private constructor makes the static `create` method, with its guards, the only way to build an entity or a value object. A structurally typed record can always be written by hand with the same shape and skip validation.
 - **Identity is nominal**: `instanceof` tells entities and value objects apart from look-alike objects, and a class with private members is not assignable from an object literal.
 - **State is explicit**: state kept across calls is a named `private` field (for example the last announcement of `ToggleBookmarkPresenter`) instead of a variable captured in a closure.
-- **Conventions are checkable**: `architecture.test.ts` verifies each file's role by its `implements` or `extends` clause, which is a stable textual signal.
-- **Shared behavior has one home**: base classes (`Entity`, `ValueObject`, `NetworkDataSource`) carry equality and the HTTP client, without a dedicated factory helper per kind of building block.
-- **Tooling support**: editors navigate from a contract to its implementations, and dependencies are listed in one place, the constructor.
+- **Conventions are checkable**: `architecture.test.ts` verifies each file's role by its `extends` or `implements` clause, which is a stable textual signal, and rejects what would bypass the base classes (a constructor in an interactor, controller, presenter, or gateway; an entity without a private constructor and a static `create`).
+- **Shared behavior has one home**: base classes (`Entity`, `ValueObject`, `UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`, `NetworkDataSource`) carry equality, the injected dependencies, the required mappers, and the HTTP client, without a dedicated factory helper per kind of building block.
+- **Tooling support**: editors navigate from a contract to its implementations, and dependencies are listed in one place, the base class type arguments.
 
 Classes stay an implementation detail of the inner layers and the data sources: React components, hooks, and providers remain functions and only instantiate the classes.
 
@@ -312,6 +312,22 @@ The alternative is a **functional** implementation, where every building block i
 It matches common React and Vue patterns and needs less ceremony.
 This repository used it before the class-based rewrite (for example commit `d38fe0e`), with shared `*Factory` types and `create*Factory` helpers that no longer exist in the shared kernel.
 Here is how the same building blocks look in each layer in both styles (the `catalog` module is used as the example).
+
+#### Enforcement per layer
+
+Each functional `*Factory` type fixed the arguments of a factory and the shape of the object it returned. The class-based implementation keeps both guarantees, through the base class signatures and contracts, checked by TypeScript, and through `architecture.test.ts` where a type cannot express the rule:
+
+| Layer                      | Functional guarantee                                                                                                           | Class-based enforcement                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entities and value objects | `createEntityFactory` / `createValueObjectFactory`: the only way to build, returns a `Result`                                  | `extends Entity` / `ValueObject`; private constructor and static `create` (checked by `architecture.test.ts` for entities)                                 |
+| Use cases                  | `UseCaseInteractorFactory`: receives the entity gateway (`extends EntityGatewayBoundary`) and the presenter of the output data | `extends UseCaseInteractor<InputData, OutputData, EntityGateway extends EntityGatewayBoundary>`, which owns the constructor and an abstract `execute`      |
+| Controllers                | `ControllerFactory`: receives the input boundary of the use case                                                               | `extends Controller<InputData>`, which owns the constructor and an abstract `execute` returning `Promise<void>`                                            |
+| Presenters                 | `PresenterFactory`: receives the change handler of the view model                                                              | `extends Presenter<OutputData, ViewModel>`, which owns the constructor and an abstract `display`                                                           |
+| Entity gateways            | `EntityGatewayFactory`: receives the data source, returns the gateway boundary                                                 | `extends EntityGateway<DataSource>` (owns the constructor, requires `toEntity` from the data source DTO) and `implements <Entity>EntityGatewayBoundary`    |
+| Data sources               | `createNetworkDataSourceFactory`: receives the HTTP client, returns the data source boundary                                   | `extends NetworkDataSource<Dto, NetworkDto>`, which implements `DataSourceBoundary<Dto>` with abstract members, or `implements <Entity>DataSourceBoundary` |
+| Hooks                      | `Hook`                                                                                                                         | `Hook` (unchanged: React code stays functional)                                                                                                            |
+
+The subclasses of `UseCaseInteractor`, `Controller`, `Presenter`, and `EntityGateway` declare no constructor (checked by `architecture.test.ts`): a constructor would accept extra dependencies, which a factory type did not allow.
 
 #### Entities and value objects
 
@@ -375,22 +391,14 @@ export const createProductEntity = createEntityFactory<ProductEntity, ProductEnt
 
 #### Use cases
 
-Class implementing the input boundary, with the gateway and the output boundary injected:
+Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor can only receive that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written:
 
 ```ts
-export class GetProductsInteractor implements UseCaseInteractor<GetProductsInputData> {
-	private readonly entityGateway: ProductEntityGatewayBoundary;
-
-	private readonly presenter: UseCaseOutputBoundary<GetProductsOutputData>;
-
-	public constructor(
-		entityGateway: ProductEntityGatewayBoundary,
-		presenter: UseCaseOutputBoundary<GetProductsOutputData>,
-	) {
-		this.entityGateway = entityGateway;
-		this.presenter = presenter;
-	}
-
+export class GetProductsInteractor extends UseCaseInteractor<
+	GetProductsInputData,
+	GetProductsOutputData,
+	ProductEntityGatewayBoundary
+> {
 	public async execute() {
 		const results = await this.entityGateway.getMany();
 
@@ -420,25 +428,25 @@ export const createGetProductsInteractor: UseCaseInteractorFactory<
 
 #### Adapters (controllers, presenters, entity gateways)
 
-Classes implementing the shared `Controller` and `Presenter` contracts, or the entity gateway contract owned by the entity slice:
+Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base classes, which own the constructor (the injected use case, view model change handler, and data source are fixed by the type arguments); the entity gateway also implements the contract owned by the entity slice:
 
 ```ts
-export class GetProductsController implements Controller {
-	// `useCase` field and constructor
+export class GetProductsController extends Controller<GetProductsInputData> {
 	public async execute() {
 		await this.useCase.execute({});
 	}
 }
 
-export class GetProductsPresenter implements Presenter<GetProductsOutputData> {
-	// `onViewModelChange` field and constructor
+export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetProductsViewModel> {
 	public display(input: GetProductsOutputData) {
 		this.onViewModelChange(/* map output data to view model */);
 	}
 }
 
-export class ProductEntityGateway implements ProductEntityGatewayBoundary {
-	// `dataSource` field and constructor
+export class ProductEntityGateway
+	extends EntityGateway<ProductDataSourceBoundary>
+	implements ProductEntityGatewayBoundary
+{
 	public async getMany() {
 		const output = await this.dataSource.readMany();
 
@@ -500,11 +508,11 @@ export const createProductEntityGateway: EntityGatewayFactory<
 
 #### Frameworks (data sources, providers, hooks)
 
-A class extending the shared `NetworkDataSource` base class (it owns the HTTP client), implementing the data source contract. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
+A class extending the shared `NetworkDataSource` base class, which owns the HTTP client and implements the data source contract of its DTO with abstract members (`create`, `delete`, `read`, `readMany`, and `toDto` from the network DTO), as the functional factory typed its returned object. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
 
 ```ts
 export class ProductDummyJsonDataSource
-	extends NetworkDataSource<ProductDummyJsonDataSourceDto>
+	extends NetworkDataSource<ProductDataSourceBoundaryDto, ProductDummyJsonDataSourceDto>
 	implements ProductDataSourceBoundary
 {
 	public constructor() {
@@ -555,18 +563,18 @@ const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
 
 #### Trade-offs
 
-| Concern                 | Class-based (this implementation)                                                              | Functional                                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Contracts               | `implements` makes the dependency inversion visible and checked at the class declaration       | Factory types (`*Factory`) check the returned object       |
-| Dependencies            | Constructor injection, listed in one place and kept in private fields                          | Function arguments, kept in closures                       |
-| State and encapsulation | Named `private` members on instances                                                           | Variables captured in closures                             |
-| Invariants              | Private constructor: static `create` is the only way in                                        | Any object literal of the same shape passes the type check |
-| Identity                | Nominal (`instanceof`, private members)                                                        | Structural (duck-typed records)                            |
-| Shared behavior         | Base classes (`Entity`, `ValueObject`, `NetworkDataSource`)                                    | Higher-order factory helpers                               |
-| `this` binding          | Methods must not be detached from their instance (use an arrow property when handing one over) | No `this` (except `this.toEntity` in object literals)      |
-| Boilerplate             | Explicit fields and constructors (the lint rules forbid parameter properties)                  | Less ceremony, closer to React and Vue code                |
+| Concern                 | Class-based (this implementation)                                                                                            | Functional                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Contracts               | Base classes fix the injected dependencies; `implements` checks the contract at the declaration                              | Factory types (`*Factory`) check the returned object       |
+| Dependencies            | Constructor injection owned by the base class, kept in protected fields                                                      | Function arguments, kept in closures                       |
+| State and encapsulation | Named `private` members on instances                                                                                         | Variables captured in closures                             |
+| Invariants              | Private constructor: static `create` is the only way in                                                                      | Any object literal of the same shape passes the type check |
+| Identity                | Nominal (`instanceof`, private members)                                                                                      | Structural (duck-typed records)                            |
+| Shared behavior         | Base classes (`Entity`, `ValueObject`, `UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`, `NetworkDataSource`) | Higher-order factory helpers                               |
+| `this` binding          | Methods must not be detached from their instance (use an arrow property when handing one over)                               | No `this` (except `this.toEntity` in object literals)      |
+| Boilerplate             | Type arguments on `extends` (constructors live in the shared base classes)                                                   | Less ceremony, closer to React and Vue code                |
 
-Both approaches keep the same slices, layers, and dependency rules; only the per-file convention checked by `architecture.test.ts` would differ (`implements` or `extends` here, `*Factory` types in the functional style).
+Both approaches keep the same slices, layers, and dependency rules; only the per-file convention checked by `architecture.test.ts` would differ (`extends` here, `*Factory` types in the functional style).
 A functional style fits better in a product codebase where most code is React, building blocks rarely hold state, and brevity matters more than mirroring the literature. Whichever is chosen, use one style per codebase and enforce it.
 Classes remain mandatory anyway when a library requires one, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
 

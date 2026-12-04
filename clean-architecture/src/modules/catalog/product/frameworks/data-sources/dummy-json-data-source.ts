@@ -23,7 +23,7 @@ type ProductDummyJsonDataSourceDto = {
 };
 
 export class ProductDummyJsonDataSource
-	extends NetworkDataSource<ProductDummyJsonDataSourceDto>
+	extends NetworkDataSource<ProductDataSourceBoundaryDto, ProductDummyJsonDataSourceDto>
 	implements ProductDataSourceBoundary
 {
 	public constructor() {

@@ -1,3 +1,4 @@
+import { EntityGateway } from "../../../../shared/adapters";
 import type { DataSourceBoundary } from "../../../../shared/adapters";
 import { BookmarkEntity } from "../entities/bookmark-entity";
 import type {
@@ -8,13 +9,10 @@ import type {
 export type BookmarkDataSourceBoundary = DataSourceBoundary<BookmarkDataSourceBoundaryDto>;
 export type BookmarkDataSourceBoundaryDto = BookmarkEntityInput;
 
-export class BookmarkEntityGateway implements BookmarkEntityGatewayBoundary {
-	private readonly dataSource: BookmarkDataSourceBoundary;
-
-	public constructor(dataSource: BookmarkDataSourceBoundary) {
-		this.dataSource = dataSource;
-	}
-
+export class BookmarkEntityGateway
+	extends EntityGateway<BookmarkDataSourceBoundary>
+	implements BookmarkEntityGatewayBoundary
+{
 	public async create(entity: BookmarkEntity) {
 		const dataSourceOutput = await this.dataSource.create({
 			id: entity.id.value,

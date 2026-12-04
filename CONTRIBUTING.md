@@ -31,16 +31,17 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
       static `create` returning a `Result`, guards and value objects from `shared/entities`), and the
       `<Entity>EntityGatewayBoundary` contract (`EntityGatewayBoundary`, with `toEntity`).
     - `entities/index.ts`: inner-facing API (types, plus the entity class if inner layers need it).
-    - `adapters/<entity>-entity-gateway.ts`: gateway class implementing the entity gateway contract over a
-      `DataSourceBoundary` DTO contract; maps DTOs to entities.
-    - `frameworks/data-sources/`: data source class (extending `NetworkDataSource` for network APIs).
+    - `adapters/<entity>-entity-gateway.ts`: gateway class extending `EntityGateway<<Entity>DataSourceBoundary>` (no constructor) and
+      implementing the entity gateway contract; `toEntity` maps the data source DTOs to entities.
+    - `frameworks/data-sources/`: data source class implementing `<Entity>DataSourceBoundary` (or extending
+      `NetworkDataSource<<Entity>DataSourceBoundaryDto, NetworkDto>` for network APIs, which implements it).
     - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module).
     - `index.ts`: outer API (provider, hook).
 2. **Feature slice** `<feature>/` (for example `get-products`, `toggle-bookmark`):
     - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
-      and the `<Feature>Interactor` class implementing `UseCaseInteractor`.
-    - `adapters/<feature>-controller.ts` (class implementing `Controller`),
-      `adapters/<feature>-presenter.ts` (class implementing `Presenter`) and
+      and the `<Feature>Interactor` class extending `UseCaseInteractor` (no constructor: the base class owns it, only `execute` is written).
+    - `adapters/<feature>-controller.ts` (class extending `Controller`, no constructor),
+      `adapters/<feature>-presenter.ts` (class extending `Presenter`, no constructor) and
       `adapters/<feature>-view-model.ts` (`ViewModel`).
     - `frameworks/react/`: a `use<Feature>` hook typed with `Hook` that wires gateway,
       interactor, presenter and controller, and the React view.

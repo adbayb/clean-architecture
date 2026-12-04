@@ -450,33 +450,67 @@ const listImportEdges = () => {
 const modulesRoot = resolve(sourcePath, "modules");
 
 /*
- * Required file (relative to the slice) and the shared primitive it must be built with. The recipe
- * is documented in the CONTRIBUTING guide: keep both in sync.
+ * Required file (relative to the slice), the text it must contain (the shared primitive it is built
+ * with), and the text it must not contain. The building blocks extending a shared base class declare
+ * no constructor: the base class owns it, so the injected dependencies are the ones its type
+ * arguments fix. The recipe is documented in the CONTRIBUTING guide: keep both in sync.
  */
-const featureConventions = (name: string) => {
+type Convention = readonly [file: string, required: string, forbidden?: string];
+
+const featureConventions = (name: string): readonly Convention[] => {
 	return [
-		[`use-cases/${name}-use-case.ts`, "implements UseCaseInteractor"],
-		[`adapters/${name}-controller.ts`, "implements Controller"],
-		[`adapters/${name}-presenter.ts`, "implements Presenter"],
+		[`use-cases/${name}-use-case.ts`, "extends UseCaseInteractor<", "constructor("],
+		[`adapters/${name}-controller.ts`, "extends Controller<", "constructor("],
+		[`adapters/${name}-presenter.ts`, "extends Presenter<", "constructor("],
 		[`adapters/${name}-view-model.ts`, "ViewModel"],
 		[`frameworks/react/use-${name}.ts`, "Hook"],
-	] as const;
+	];
 };
 
-const entityConventions = (name: string) => {
+const entityConventions = (name: string): readonly Convention[] => {
 	return [
 		[`entities/${name}-entity.ts`, "extends Entity"],
+		[`entities/${name}-entity.ts`, "private constructor("],
+		[`entities/${name}-entity.ts`, "public static create("],
 		[`entities/${name}-entity.ts`, "EntityGatewayBoundary"],
+		[`adapters/${name}-entity-gateway.ts`, "extends EntityGateway<", "constructor("],
 		[`adapters/${name}-entity-gateway.ts`, "implements"],
 		[`adapters/${name}-entity-gateway.ts`, "DataSourceBoundary"],
 		["entities/index.ts", "export"],
-	] as const;
+	];
 };
 
-const isViolated = (slicePath: string, [file, primitive]: readonly [string, string]) => {
+const isViolated = (slicePath: string, [file, required, forbidden]: Convention) => {
 	const path = join(slicePath, file);
 
-	return !existsSync(path) || !readFileSync(path, "utf8").includes(primitive);
+	if (!existsSync(path)) {
+		return true;
+	}
+
+	const content = readFileSync(path, "utf8");
+
+	return !content.includes(required) || (forbidden !== undefined && content.includes(forbidden));
+};
+
+// Data sources implement the data source contract of their entity slice, directly or through a base class.
+const dataSourcePattern = /(?:implements \w*DataSourceBoundary|extends NetworkDataSource<)/u;
+
+const findInvalidDataSources = (slicePath: string) => {
+	const path = join(slicePath, "frameworks", "data-sources");
+
+	if (!existsSync(path)) {
+		return ["frameworks/data-sources"];
+	}
+
+	return listSourceFiles(path)
+		.filter((file) => {
+			return (
+				!file.endsWith(".test.ts") && !dataSourcePattern.test(readFileSync(file, "utf8"))
+			);
+		})
+		.map((file) => {
+			return relative(slicePath, file);
+		});
 };
 
 const slices = listDirectories(modulesRoot).flatMap((moduleName) => {
@@ -541,6 +575,18 @@ describe("module conventions", () => {
 		});
 
 		expect(violations).toStrictEqual([]);
+	});
+
+	test.each(
+		slices
+			.filter((slice) => {
+				return !slice.isFeature;
+			})
+			.map((slice) => {
+				return [slice.label, slice] as const;
+			}),
+	)("should implement the data source contract in %s", (_label, slice) => {
+		expect(findInvalidDataSources(slice.path)).toStrictEqual([]);
 	});
 
 	test.each(

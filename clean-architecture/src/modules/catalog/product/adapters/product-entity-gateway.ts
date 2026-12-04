@@ -1,3 +1,4 @@
+import { EntityGateway } from "../../../../shared/adapters";
 import type { DataSourceBoundary } from "../../../../shared/adapters";
 import { ProductEntity } from "../entities/product-entity";
 import type { ProductEntityInput, ProductEntityGatewayBoundary } from "../entities/product-entity";
@@ -5,13 +6,10 @@ import type { ProductEntityInput, ProductEntityGatewayBoundary } from "../entiti
 export type ProductDataSourceBoundary = DataSourceBoundary<ProductDataSourceBoundaryDto>;
 export type ProductDataSourceBoundaryDto = ProductEntityInput;
 
-export class ProductEntityGateway implements ProductEntityGatewayBoundary {
-	private readonly dataSource: ProductDataSourceBoundary;
-
-	public constructor(dataSource: ProductDataSourceBoundary) {
-		this.dataSource = dataSource;
-	}
-
+export class ProductEntityGateway
+	extends EntityGateway<ProductDataSourceBoundary>
+	implements ProductEntityGatewayBoundary
+{
 	public async getMany() {
 		const dataSourceOutput = await this.dataSource.readMany();
 

@@ -1,3 +1,4 @@
+import type { DataSourceBoundary } from "../../adapters";
 import type { Result } from "../../entities";
 import { failure, success } from "../../entities";
 
@@ -19,9 +20,13 @@ type NetworkClient<NetworkDto> = {
 
 /**
  * Base class of the data sources reaching a network API: subclasses call `super` with the base URL
- * and implement a `DataSourceBoundary` through the protected `client`.
+ * and implement the `DataSourceBoundary` of their DTO through the protected `client`, mapping the
+ * network DTO with `toDto`.
  */
-export abstract class NetworkDataSource<NetworkDto> {
+export abstract class NetworkDataSource<
+	DataSourceDto,
+	NetworkDto,
+> implements DataSourceBoundary<DataSourceDto> {
 	protected readonly client: NetworkClient<NetworkDto>;
 
 	public constructor(baseUrl: `https://${string}/`) {
@@ -44,6 +49,16 @@ export abstract class NetworkDataSource<NetworkDto> {
 			},
 		};
 	}
+
+	public abstract create(payload: Partial<DataSourceDto>): Promise<Result<DataSourceDto>>;
+
+	public abstract delete(id: number | string): Promise<Result<boolean>>;
+
+	public abstract read(id: number | string): Promise<Result<DataSourceDto>>;
+
+	public abstract readMany(): Promise<Result<DataSourceDto[]>>;
+
+	public abstract toDto(input: NetworkDto): DataSourceDto;
 }
 
 const request = async <Output>(

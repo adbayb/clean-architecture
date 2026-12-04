@@ -1,9 +1,5 @@
-import type {
-	UseCaseInputData,
-	UseCaseInteractor,
-	UseCaseOutputBoundary,
-	UseCaseOutputData,
-} from "../../../../shared/use-cases";
+import { UseCaseInteractor } from "../../../../shared/use-cases";
+import type { UseCaseInputData, UseCaseOutputData } from "../../../../shared/use-cases";
 import type { ProductEntityGatewayBoundary } from "../../product/entities";
 
 export type GetProductsInputData = UseCaseInputData;
@@ -16,19 +12,11 @@ export type GetProductsOutputData = UseCaseOutputData<{
 	thumbnail: string;
 }>[];
 
-export class GetProductsInteractor implements UseCaseInteractor<GetProductsInputData> {
-	private readonly entityGateway: ProductEntityGatewayBoundary;
-
-	private readonly presenter: UseCaseOutputBoundary<GetProductsOutputData>;
-
-	public constructor(
-		entityGateway: ProductEntityGatewayBoundary,
-		presenter: UseCaseOutputBoundary<GetProductsOutputData>,
-	) {
-		this.entityGateway = entityGateway;
-		this.presenter = presenter;
-	}
-
+export class GetProductsInteractor extends UseCaseInteractor<
+	GetProductsInputData,
+	GetProductsOutputData,
+	ProductEntityGatewayBoundary
+> {
 	public async execute() {
 		const results = await this.entityGateway.getMany();
 		const presenterInput: GetProductsOutputData = [];

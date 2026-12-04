@@ -1,14 +1,7 @@
-import type { Controller } from "../../../../shared/adapters";
-import type { UseCaseInputBoundary } from "../../../../shared/use-cases";
+import { Controller } from "../../../../shared/adapters";
 import type { GetProductsInputData } from "../use-cases/get-products-use-case";
 
-export class GetProductsController implements Controller {
-	private readonly useCase: UseCaseInputBoundary<GetProductsInputData>;
-
-	public constructor(useCase: UseCaseInputBoundary<GetProductsInputData>) {
-		this.useCase = useCase;
-	}
-
+export class GetProductsController extends Controller<GetProductsInputData> {
 	public async execute() {
 		await this.useCase.execute({});
 	}

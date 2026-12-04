@@ -1,8 +1,31 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { NetworkDataSource } from ".";
+import { success } from "../../entities";
 
-class TestDataSource extends NetworkDataSource<unknown> {
+class TestDataSource extends NetworkDataSource<unknown, unknown> {
 	public readonly api = this.client;
+
+	public async create(payload: Record<string, unknown>) {
+		return this.client.post("/", { body: payload });
+	}
+
+	public async delete(id: number | string) {
+		const result = await this.client.delete(`/${id}`);
+
+		return result.type === "failure" ? result : success(true);
+	}
+
+	public async read(id: number | string) {
+		return this.client.get(`/${id}`);
+	}
+
+	public async readMany() {
+		return this.client.get<unknown[]>("/");
+	}
+
+	public toDto(input: unknown) {
+		return input;
+	}
 }
 
 const create = (baseUrl: `https://${string}/` = "https://api.test/") => {

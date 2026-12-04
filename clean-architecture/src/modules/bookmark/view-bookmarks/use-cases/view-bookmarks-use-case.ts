@@ -1,9 +1,5 @@
-import type {
-	UseCaseInputData,
-	UseCaseInteractor,
-	UseCaseOutputBoundary,
-	UseCaseOutputData,
-} from "../../../../shared/use-cases";
+import { UseCaseInteractor } from "../../../../shared/use-cases";
+import type { UseCaseInputData, UseCaseOutputData } from "../../../../shared/use-cases";
 import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities";
 
 export type ViewBookmarksInputData = UseCaseInputData;
@@ -13,19 +9,11 @@ export type ViewBookmarksOutputData = UseCaseOutputData<{
 	title: string;
 }>[];
 
-export class ViewBookmarksInteractor implements UseCaseInteractor<ViewBookmarksInputData> {
-	private readonly entityGateway: BookmarkEntityGatewayBoundary;
-
-	private readonly presenter: UseCaseOutputBoundary<ViewBookmarksOutputData>;
-
-	public constructor(
-		entityGateway: BookmarkEntityGatewayBoundary,
-		presenter: UseCaseOutputBoundary<ViewBookmarksOutputData>,
-	) {
-		this.entityGateway = entityGateway;
-		this.presenter = presenter;
-	}
-
+export class ViewBookmarksInteractor extends UseCaseInteractor<
+	ViewBookmarksInputData,
+	ViewBookmarksOutputData,
+	BookmarkEntityGatewayBoundary
+> {
 	public async execute() {
 		const results = await this.entityGateway.getMany();
 		const presenterInput: ViewBookmarksOutputData = [];

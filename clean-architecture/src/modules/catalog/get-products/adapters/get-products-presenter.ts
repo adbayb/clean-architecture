@@ -1,16 +1,10 @@
-import type { Presenter } from "../../../../shared/adapters";
+import { Presenter } from "../../../../shared/adapters";
 import type { GetProductsOutputData } from "../use-cases/get-products-use-case";
 import type { GetProductsViewModel } from "./get-products-view-model";
 
 type GetProductOutputData = GetProductsOutputData[number];
 
-export class GetProductsPresenter implements Presenter<GetProductsOutputData> {
-	private readonly onViewModelChange: (input: GetProductsViewModel) => void;
-
-	public constructor(onViewModelChange: (input: GetProductsViewModel) => void) {
-		this.onViewModelChange = onViewModelChange;
-	}
-
+export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetProductsViewModel> {
 	public display(input: GetProductsOutputData) {
 		const viewModel: GetProductsViewModel = input.map(({ payload, type }) => {
 			if (type === "failure") {

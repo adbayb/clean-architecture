@@ -1,9 +1,5 @@
-import type {
-	UseCaseInputData,
-	UseCaseInteractor,
-	UseCaseOutputBoundary,
-	UseCaseOutputData,
-} from "../../../../shared/use-cases";
+import { UseCaseInteractor } from "../../../../shared/use-cases";
+import type { UseCaseInputData, UseCaseOutputData } from "../../../../shared/use-cases";
 import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities";
 
 /**
@@ -23,19 +19,11 @@ export type ToggleBookmarkOutputData = UseCaseOutputData<{
 	isBookmarked: boolean;
 }>;
 
-export class ToggleBookmarkInteractor implements UseCaseInteractor<ToggleBookmarkInputData> {
-	private readonly entityGateway: BookmarkEntityGatewayBoundary;
-
-	private readonly presenter: UseCaseOutputBoundary<ToggleBookmarkOutputData>;
-
-	public constructor(
-		entityGateway: BookmarkEntityGatewayBoundary,
-		presenter: UseCaseOutputBoundary<ToggleBookmarkOutputData>,
-	) {
-		this.entityGateway = entityGateway;
-		this.presenter = presenter;
-	}
-
+export class ToggleBookmarkInteractor extends UseCaseInteractor<
+	ToggleBookmarkInputData,
+	ToggleBookmarkOutputData,
+	BookmarkEntityGatewayBoundary
+> {
 	public async execute({ id, title, intent }: ToggleBookmarkInputData) {
 		const results = await this.entityGateway.getMany();
 
