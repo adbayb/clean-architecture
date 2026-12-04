@@ -1,7 +1,12 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import { Entity } from "./entity";
 import { IdValueObject } from "./id-value-object";
 import { failure, success, unwrap } from "./result";
+
+// An entity declaring no constructor inherits the protected one of `Entity`.
+class NoConstructorEntity extends Entity {
+	public readonly id = IdValueObject.create();
+}
 
 class TestEntity extends Entity {
 	public readonly id: IdValueObject;
@@ -42,4 +47,11 @@ describe(Entity, () => {
 			expect(unwrap(TestEntity.create("1")).isEqualTo(value)).toBe(false);
 		},
 	);
+
+	test("should not be constructible from outside the class", () => {
+		type PublicConstructor = new (...input: never[]) => unknown;
+
+		expectTypeOf<typeof TestEntity>().not.toExtend<PublicConstructor>();
+		expectTypeOf<typeof NoConstructorEntity>().not.toExtend<PublicConstructor>();
+	});
 });

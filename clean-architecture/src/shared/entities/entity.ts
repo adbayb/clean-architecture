@@ -12,12 +12,20 @@ export type EntityGatewayBoundary<
 > = Input;
 
 /**
- * An entity is defined by its identity rather than by its attributes. Subclasses expose a private
- * constructor and a static `create` method returning a `Result`: construction is the only place
- * where invariants are checked.
+ * An entity is defined by its identity rather than by its attributes. Its constructor is protected,
+ * and subclasses declare a private one with a static `create` method returning a `Result`:
+ * construction is the only place where invariants are checked.
  */
 export abstract class Entity {
 	public abstract readonly id: IdValueObject;
+
+	/*
+	 * Protected: an entity cannot be instantiated from outside its class, so its static `create`
+	 * method (and the guards it runs) is the only way to build one.
+	 */
+	protected constructor() {
+		// Nothing to initialize: subclasses own their state.
+	}
 
 	public isEqualTo(input: unknown): input is this {
 		if (this === input) {

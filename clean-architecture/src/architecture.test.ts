@@ -470,7 +470,7 @@ const featureConventions = (name: string): readonly Convention[] => {
 const entityConventions = (name: string): readonly Convention[] => {
 	return [
 		[`entities/${name}-entity.ts`, "extends Entity"],
-		[`entities/${name}-entity.ts`, "private constructor("],
+		[`entities/${name}-entity.ts`, "private constructor(", "public constructor("],
 		[`entities/${name}-entity.ts`, "public static create("],
 		[`entities/${name}-entity.ts`, "EntityGatewayBoundary"],
 		[`adapters/${name}-entity-gateway.ts`, "extends EntityGateway<", "constructor("],
