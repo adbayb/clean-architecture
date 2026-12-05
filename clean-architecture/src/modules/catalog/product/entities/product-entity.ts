@@ -1,31 +1,20 @@
 import {
-	Guard,
-	createCreatedAtValueObject,
-	createEntityFactory,
-	createIdValueObject,
-	createPriceValueObject,
-	success,
-} from "../../../../shared/entities";
-import type {
 	CreatedAtValueObject,
 	Entity,
-	EntityGatewayBoundary,
+	Guard,
 	IdValueObject,
 	PriceValueObject,
-	Result,
+	success,
 } from "../../../../shared/entities";
+import type { EntityGatewayBoundary, Result } from "../../../../shared/entities";
 
-export type ProductEntity = Entity<{
-	id: IdValueObject;
-	title: string;
-	brand: string | undefined;
-	category: string;
-	createdAt: CreatedAtValueObject;
-	price: PriceValueObject;
-	thumbnail: string;
+export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
+	getMany: () => Promise<Result<ProductEntity>[]>;
+	getOne: (id: string) => Promise<Result<ProductEntity>>;
+	toEntity: (input: ProductEntityInput) => Result<ProductEntity>;
 }>;
 
-export type ProductEntityFactoryInput = {
+export type ProductEntityInput = {
 	id: string;
 	title: string;
 	brand: string | undefined;
@@ -35,39 +24,71 @@ export type ProductEntityFactoryInput = {
 	thumbnail: string;
 };
 
-export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
-	getMany: () => Promise<Result<ProductEntity>[]>;
-	getOne: (id: string) => Promise<Result<ProductEntity>>;
-	toEntity: (input: ProductEntityFactoryInput) => Result<ProductEntity>;
-}>;
+export class ProductEntity extends Entity {
+	public readonly brand: string | undefined;
 
-export const createProductEntity = createEntityFactory<ProductEntity, ProductEntityFactoryInput>(
-	(helpers, { id, title, brand, category, createdAt, price, thumbnail }) => {
-		const guardTitleResult = Guard.mustBeLessThanCharacters(title, 280);
+	public readonly category: string;
 
-		if (guardTitleResult.type === "failure") {
-			return guardTitleResult;
+	public readonly createdAt: CreatedAtValueObject;
+
+	public readonly id: IdValueObject;
+
+	public readonly price: PriceValueObject;
+
+	public readonly thumbnail: string;
+
+	public readonly title: string;
+
+	private constructor(
+		id: IdValueObject,
+		title: string,
+		brand: string | undefined,
+		category: string,
+		createdAt: CreatedAtValueObject,
+		price: PriceValueObject,
+		thumbnail: string,
+	) {
+		super();
+		this.id = id;
+		this.title = title;
+		this.brand = brand;
+		this.category = category;
+		this.createdAt = createdAt;
+		this.price = price;
+		this.thumbnail = thumbnail;
+	}
+
+	public static create({
+		id,
+		title,
+		brand,
+		category,
+		createdAt,
+		price,
+		thumbnail,
+	}: ProductEntityInput): Result<ProductEntity> {
+		const failedGuard = Guard.against(Guard.mustBeLessThanCharacters(title, 280));
+
+		if (failedGuard) {
+			return failedGuard;
 		}
 
-		const priceValueObject = createPriceValueObject(price);
+		const priceValueObject = PriceValueObject.create(price);
 
 		if (priceValueObject.type === "failure") {
 			return priceValueObject;
 		}
 
-		const entity: ProductEntity = {
-			id: createIdValueObject(id),
-			title: guardTitleResult.payload,
-			brand,
-			category,
-			createdAt: createCreatedAtValueObject(createdAt),
-			isEqualTo(input) {
-				return helpers.isEqualTo(entity, input);
-			},
-			price: priceValueObject.payload,
-			thumbnail,
-		};
-
-		return success(entity);
-	},
-);
+		return success(
+			new ProductEntity(
+				IdValueObject.create(id),
+				title,
+				brand,
+				category,
+				CreatedAtValueObject.create(createdAt),
+				priceValueObject.payload,
+				thumbnail,
+			),
+		);
+	}
+}

@@ -1,15 +1,8 @@
-import type { Controller, ControllerFactory } from "../../../../shared/adapters";
+import { Controller } from "../../../../shared/adapters";
 import type { ViewBookmarksInputData } from "../use-cases/view-bookmarks-use-case";
 
-export type ViewBookmarksController = Controller;
-
-export const createViewBookmarksController: ControllerFactory<
-	ViewBookmarksController,
-	ViewBookmarksInputData
-> = (useCase) => {
-	return {
-		async execute() {
-			await useCase.execute({});
-		},
-	};
-};
+export class ViewBookmarksController extends Controller<ViewBookmarksInputData> {
+	public async execute() {
+		await this.useCase.execute({});
+	}
+}

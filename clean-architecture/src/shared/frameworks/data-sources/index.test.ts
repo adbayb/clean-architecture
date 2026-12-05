@@ -1,22 +1,40 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createNetworkDataSourceFactory } from ".";
-import type { DataSourceBoundary } from "../../adapters";
+import { NetworkDataSource } from ".";
+import { success } from "../../entities";
 
-const boundary = {} as DataSourceBoundary;
+class TestDataSource extends NetworkDataSource<unknown, unknown> {
+	public readonly api = this.client;
+
+	public async create(payload: Record<string, unknown>) {
+		return this.client.post("/", { body: payload });
+	}
+
+	public async delete(id: number | string) {
+		const result = await this.client.delete(`/${id}`);
+
+		return result.type === "failure" ? result : success(true);
+	}
+
+	public async read(id: number | string) {
+		return this.client.get(`/${id}`);
+	}
+
+	public async readMany() {
+		return this.client.get<unknown[]>("/");
+	}
+
+	public toDto(input: unknown) {
+		return input;
+	}
+}
 
 const create = (baseUrl: `https://${string}/` = "https://api.test/") => {
-	return createNetworkDataSourceFactory<DataSourceBoundary, unknown>(baseUrl, () => {
-		return boundary;
-	})();
+	return new TestDataSource(baseUrl).api;
 };
 
-describe(createNetworkDataSourceFactory, () => {
+describe(NetworkDataSource, () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
-	});
-
-	test("should expose the boundary and the client", () => {
-		expect("client" in create()).toBe(true);
 	});
 
 	test.each([
@@ -32,7 +50,7 @@ describe(createNetworkDataSourceFactory, () => {
 
 			vi.stubGlobal("fetch", fetchMock);
 
-			const result = await create().client[name]("/items", { token: "secret" });
+			const result = await create()[name]("/items", { token: "secret" });
 
 			expect(result).toStrictEqual({ payload: { a: 1 }, type: "success" });
 
@@ -53,7 +71,7 @@ describe(createNetworkDataSourceFactory, () => {
 		});
 
 		vi.stubGlobal("fetch", fetchMock);
-		await create().client[name]("/items", { body: { a: 1 } });
+		await create()[name]("/items", { body: { a: 1 } });
 
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith("https://api.test/items", {
 			body: '{"a":1}',
@@ -68,7 +86,7 @@ describe(createNetworkDataSourceFactory, () => {
 			vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
 		);
 
-		const result = await create().client.get("/items");
+		const result = await create().get("/items");
 
 		expect(result.type).toBe("failure");
 		expect((result as { payload: Error }).payload.message).toContain("`404`");
@@ -77,7 +95,7 @@ describe(createNetworkDataSourceFactory, () => {
 	test("should fail on a rejected request", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
 
-		const result = await create().client.get("/items");
+		const result = await create().get("/items");
 
 		expect(result.type).toBe("failure");
 		expect((result as { payload: Error }).payload.message).toContain("offline");

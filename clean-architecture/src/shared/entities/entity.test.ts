@@ -1,46 +1,57 @@
-import { describe, expect, test } from "vitest";
-import { createEntityFactory } from "./entity";
-import { createIdValueObject } from "./id-value-object";
+import { describe, expect, expectTypeOf, test } from "vitest";
+import { Entity } from "./entity";
+import { IdValueObject } from "./id-value-object";
 import { failure, success, unwrap } from "./result";
 
-const createEntity = createEntityFactory<
-	{ id: ReturnType<typeof createIdValueObject>; isEqualTo: (input: unknown) => input is never },
-	{ id: string }
->((helpers, { id }) => {
-	if (id === "") {
-		return failure(new TypeError("empty"));
+// An entity declaring no constructor inherits the protected one of `Entity`.
+class NoConstructorEntity extends Entity {
+	public readonly id = IdValueObject.create();
+}
+
+class TestEntity extends Entity {
+	public readonly id: IdValueObject;
+
+	private constructor(id: IdValueObject) {
+		super();
+		this.id = id;
 	}
 
-	const entity = {
-		id: createIdValueObject(id),
-		isEqualTo(input: unknown): input is never {
-			return helpers.isEqualTo(entity as never, input);
-		},
-	};
+	public static create(id: string) {
+		if (id === "") {
+			return failure(new TypeError("empty"));
+		}
 
-	return success(entity);
-});
+		return success(new TestEntity(IdValueObject.create(id)));
+	}
+}
 
-describe(createEntityFactory, () => {
+describe(Entity, () => {
 	test("should forward the factory result, failures included", () => {
-		expect(unwrap(createEntity({ id: "1" })).id.value).toBe("1");
-		expect(createEntity({ id: "" }).type).toBe("failure");
+		expect(unwrap(TestEntity.create("1")).id.value).toBe("1");
+		expect(TestEntity.create("").type).toBe("failure");
 	});
 
 	test("should compare entities by identity, not by reference", () => {
-		const entity = unwrap(createEntity({ id: "1" }));
-		const same = unwrap(createEntity({ id: "1" }));
-		const other = unwrap(createEntity({ id: "2" }));
+		const entity = unwrap(TestEntity.create("1"));
+		const same = unwrap(TestEntity.create("1"));
+		const other = unwrap(TestEntity.create("2"));
 
 		expect(entity.isEqualTo(entity)).toBe(true);
 		expect(entity.isEqualTo(same)).toBe(true);
 		expect(entity.isEqualTo(other)).toBe(false);
 	});
 
-	test.each([undefined, "1", 1, [], {}, { id: createIdValueObject("1") }])(
+	test.each([undefined, "1", 1, [], {}, { id: IdValueObject.create("1") }])(
 		"should not equal the non-entity %j",
 		(value) => {
-			expect(unwrap(createEntity({ id: "1" })).isEqualTo(value)).toBe(false);
+			expect(unwrap(TestEntity.create("1")).isEqualTo(value)).toBe(false);
 		},
 	);
+
+	test("should not be constructible from outside the class", () => {
+		type PublicConstructor = new (...input: never[]) => unknown;
+
+		expectTypeOf<typeof TestEntity>().not.toExtend<PublicConstructor>();
+		expectTypeOf<typeof NoConstructorEntity>().not.toExtend<PublicConstructor>();
+	});
 });

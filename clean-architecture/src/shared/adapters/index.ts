@@ -1,4 +1,5 @@
-export type { Controller, ControllerFactory } from "./controller";
-export type { DataSourceBoundary, EntityGatewayFactory } from "./entity-gateway";
-export type { Presenter, PresenterFactory } from "./presenter";
+export { Controller } from "./controller";
+export { EntityGateway } from "./entity-gateway";
+export type { DataSourceBoundary } from "./entity-gateway";
+export { Presenter } from "./presenter";
 export type { ViewModel } from "./view-model";

@@ -1,40 +1,38 @@
-import type { DataSourceBoundary, EntityGatewayFactory } from "../../../../shared/adapters";
-import { createProductEntity } from "../entities/product-entity";
-import type {
-	ProductEntityFactoryInput,
-	ProductEntityGatewayBoundary,
-} from "../entities/product-entity";
+import { EntityGateway } from "../../../../shared/adapters";
+import type { DataSourceBoundary } from "../../../../shared/adapters";
+import { ProductEntity } from "../entities/product-entity";
+import type { ProductEntityInput, ProductEntityGatewayBoundary } from "../entities/product-entity";
 
 export type ProductDataSourceBoundary = DataSourceBoundary<ProductDataSourceBoundaryDto>;
-export type ProductDataSourceBoundaryDto = ProductEntityFactoryInput;
+export type ProductDataSourceBoundaryDto = ProductEntityInput;
 
-export const createProductEntityGateway: EntityGatewayFactory<
-	ProductEntityGatewayBoundary,
-	ProductDataSourceBoundary
-> = (dataSource) => {
-	return {
-		async getMany() {
-			const dataSourceOutput = await dataSource.readMany();
+export class ProductEntityGateway
+	extends EntityGateway<ProductDataSourceBoundary>
+	implements ProductEntityGatewayBoundary
+{
+	public async getMany() {
+		const dataSourceOutput = await this.dataSource.readMany();
 
-			if (dataSourceOutput.type === "failure") {
-				return [dataSourceOutput];
-			}
+		if (dataSourceOutput.type === "failure") {
+			return [dataSourceOutput];
+		}
 
-			return dataSourceOutput.payload.map((item) => {
-				return this.toEntity(item);
-			});
-		},
-		async getOne(id) {
-			const dataSourceOutput = await dataSource.read(id);
+		return dataSourceOutput.payload.map((item) => {
+			return this.toEntity(item);
+		});
+	}
 
-			if (dataSourceOutput.type === "failure") {
-				return dataSourceOutput;
-			}
+	public async getOne(id: string) {
+		const dataSourceOutput = await this.dataSource.read(id);
 
-			return this.toEntity(dataSourceOutput.payload);
-		},
-		toEntity(input) {
-			return createProductEntity(input);
-		},
-	};
-};
+		if (dataSourceOutput.type === "failure") {
+			return dataSourceOutput;
+		}
+
+		return this.toEntity(dataSourceOutput.payload);
+	}
+
+	public toEntity(input: ProductEntityInput) {
+		return ProductEntity.create(input);
+	}
+}

@@ -1,14 +1,7 @@
 import type { AnyInput } from "./any-input";
-import type { AnyRecord } from "./any-record";
-import { Guard } from "./guard";
 import type { IdValueObject } from "./id-value-object";
 import type { Mapper } from "./mapper";
 import type { Result } from "./result";
-
-export type Entity<Input = AnyRecord> = Input & {
-	id: IdValueObject;
-	isEqualTo: (input: unknown) => input is Entity<Input>;
-};
 
 export type EntityGatewayBoundary<
 	Input extends {
@@ -18,38 +11,31 @@ export type EntityGatewayBoundary<
 	},
 > = Input;
 
-export const createEntityFactory = <Output extends Entity, Input = unknown>(
-	factory: (helpers: FactoryHelpers, input: Input) => Result<Output>,
-) => {
-	const helpers: FactoryHelpers = {
-		isEqualTo(entity, value): value is typeof entity {
-			if (entity === value) {
-				return true;
-			}
+/**
+ * An entity is defined by its identity rather than by its attributes. Its constructor is protected,
+ * and subclasses declare a private one with a static `create` method returning a `Result`:
+ * construction is the only place where invariants are checked.
+ */
+export abstract class Entity {
+	public abstract readonly id: IdValueObject;
 
-			if (!helpers.isInstanceOf(value)) {
-				return false;
-			}
+	/*
+	 * Protected: an entity cannot be instantiated from outside its class, so its static `create`
+	 * method (and the guards it runs) is the only way to build one.
+	 */
+	protected constructor() {
+		// Nothing to initialize: subclasses own their state.
+	}
 
-			return entity.id.isEqualTo(value.id);
-		},
-		isInstanceOf(input): input is Entity {
-			if (Guard.mustBeRecord(input).type === "failure") {
-				return false;
-			}
+	public isEqualTo(input: unknown): input is this {
+		if (this === input) {
+			return true;
+		}
 
-			const value = input as AnyRecord;
+		if (!(input instanceof Entity)) {
+			return false;
+		}
 
-			return "id" in value && "isEqualTo" in value; // Duck typing check
-		},
-	};
-
-	return (input: Input) => {
-		return factory(helpers, input);
-	};
-};
-
-type FactoryHelpers = {
-	isEqualTo: <Input>(entity: Entity<Input>, value: unknown) => value is typeof entity;
-	isInstanceOf: (input: unknown) => input is Entity;
-};
+		return this.id.isEqualTo(input.id);
+	}
+}

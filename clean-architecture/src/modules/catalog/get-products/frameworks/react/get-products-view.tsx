@@ -35,7 +35,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 	});
 
 	useEffect(() => {
-		void controller.execute({});
+		void controller.execute();
 	}, [controller]);
 
 	return (
