@@ -17,15 +17,9 @@ export type BookmarkEntityInput = {
  * A bookmark is identified by the identifier of the bookmarked product: a product can be bookmarked
  * at most once.
  */
-export class BookmarkEntity extends Entity {
-	public readonly id: IdValueObject;
-
-	public readonly title: string;
-
-	private constructor(id: IdValueObject, title: string) {
-		super();
-		this.id = id;
-		this.title = title;
+export class BookmarkEntity extends Entity<{ id: IdValueObject; title: string }> {
+	public get title() {
+		return this.attributes.title;
 	}
 
 	public static create({ id, title }: BookmarkEntityInput): Result<BookmarkEntity> {
@@ -39,6 +33,6 @@ export class BookmarkEntity extends Entity {
 			return failedGuard;
 		}
 
-		return success(new BookmarkEntity(IdValueObject.create(id), title));
+		return success(new BookmarkEntity({ id: IdValueObject.create(id), title }));
 	}
 }

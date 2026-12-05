@@ -4,16 +4,11 @@ import { IdValueObject } from "./id-value-object";
 import { failure, success, unwrap } from "./result";
 
 // An entity declaring no constructor inherits the protected one of `Entity`.
-class NoConstructorEntity extends Entity {
-	public readonly id = IdValueObject.create();
-}
+class NoConstructorEntity extends Entity {}
 
 class TestEntity extends Entity {
-	public readonly id: IdValueObject;
-
-	private constructor(id: IdValueObject) {
-		super();
-		this.id = id;
+	public get frozen() {
+		return Object.isFrozen(this.attributes);
 	}
 
 	public static create(id: string) {
@@ -21,7 +16,7 @@ class TestEntity extends Entity {
 			return failure(new TypeError("empty"));
 		}
 
-		return success(new TestEntity(IdValueObject.create(id)));
+		return success(new TestEntity({ id: IdValueObject.create(id) }));
 	}
 }
 
@@ -47,6 +42,13 @@ describe(Entity, () => {
 			expect(unwrap(TestEntity.create("1")).isEqualTo(value)).toBe(false);
 		},
 	);
+
+	test("should expose the identity and freeze the attributes", () => {
+		const entity = unwrap(TestEntity.create("1"));
+
+		expect(entity.id.value).toBe("1");
+		expect(entity.frozen).toBe(true);
+	});
 
 	test("should not be constructible from outside the class", () => {
 		type PublicConstructor = new (...input: never[]) => unknown;

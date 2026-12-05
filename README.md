@@ -299,10 +299,10 @@ Classes have been favored because this repository is a reference implementation,
 
 - **The vocabulary maps one to one**: an interactor _implements_ an input boundary (through `UseCaseInteractor`), a presenter _implements_ an output boundary (through `Presenter`), a gateway _implements_ a contract, and an entity _extends_ `Entity`. The declaration states the role (`class GetProductsInteractor implements UseCaseInteractor`), so the code reads like the diagrams and translates directly to and from the Java, C#, or Kotlin examples of the literature.
 - **Dependency inversion is declared, not inferred**: `extends` and `implements` check the contract, including the injected dependencies, where the class is written, and an error points at the class rather than at a distant call site.
-- **Invariants cannot be bypassed**: a private constructor makes the static `create` method, with its guards, the only way to build an entity or a value object. A structurally typed record can always be written by hand with the same shape and skip validation.
+- **Invariants cannot be bypassed**: a protected constructor (owned by `Entity` and `ValueObject`) makes the static `create` method, with its guards, the only way to build an entity or a value object. A structurally typed record can always be written by hand with the same shape and skip validation.
 - **Identity is nominal**: `instanceof` tells entities and value objects apart from look-alike objects, and a class with private members is not assignable from an object literal.
 - **State is explicit**: state kept across calls is a named `private` field (for example the last announcement of `ToggleBookmarkPresenter`) instead of a variable captured in a closure.
-- **Conventions are checkable**: `architecture.test.ts` verifies each file's role by its `extends` or `implements` clause, which is a stable textual signal, and rejects what would bypass the base classes (a constructor in an interactor, controller, presenter, or gateway; an entity without a private constructor and a static `create`).
+- **Conventions are checkable**: `architecture.test.ts` verifies each file's role by its `extends` or `implements` clause, which is a stable textual signal, and rejects what would bypass the base classes (a constructor in an entity, interactor, controller, presenter, or gateway; an entity without a static `create`).
 - **Shared behavior has one home**: base classes (`Entity`, `ValueObject`, `UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`, `NetworkDataSource`) carry equality, the injected dependencies, the required mappers, and the HTTP client, without a dedicated factory helper per kind of building block.
 - **Tooling support**: editors navigate from a contract to its implementations, and dependencies are listed in one place, the base class type arguments.
 
@@ -317,21 +317,21 @@ Here is how the same building blocks look in each layer in both styles (the `cat
 
 Each functional `*Factory` type fixed the arguments of a factory and the shape of the object it returned. The class-based implementation keeps both guarantees, through the base class signatures and contracts, checked by TypeScript, and through `architecture.test.ts` where a type cannot express the rule:
 
-| Layer                      | Functional guarantee                                                                                                           | Class-based enforcement                                                                                                                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entities and value objects | `createEntityFactory` / `createValueObjectFactory`: the only way to build, returns a `Result`                                  | `extends Entity` / `ValueObject`, whose constructor is protected (so `new` fails outside the class); private constructor and static `create`, no public constructor (checked by `architecture.test.ts` for entities) |
-| Use cases                  | `UseCaseInteractorFactory`: receives the entity gateway (`extends EntityGatewayBoundary`) and the presenter of the output data | `extends UseCaseInteractor<InputData, OutputData, EntityGateway extends EntityGatewayBoundary>`, which owns the constructor and an abstract `execute`                                                                |
-| Controllers                | `ControllerFactory`: receives the input boundary of the use case                                                               | `extends Controller<InputData>`, which owns the constructor and an abstract `execute` returning `Promise<void>`                                                                                                      |
-| Presenters                 | `PresenterFactory`: receives the change handler of the view model                                                              | `extends Presenter<OutputData, ViewModel>`, which owns the constructor and an abstract `display`                                                                                                                     |
-| Entity gateways            | `EntityGatewayFactory`: receives the data source, returns the gateway boundary                                                 | `extends EntityGateway<DataSource>` (owns the constructor, requires `toEntity` from the data source DTO) and `implements <Entity>EntityGatewayBoundary`                                                              |
-| Data sources               | `createNetworkDataSourceFactory`: receives the HTTP client, returns the data source boundary                                   | `extends NetworkDataSource<Dto, NetworkDto>`, which implements `DataSourceBoundary<Dto>` with abstract members, or `implements <Entity>DataSourceBoundary`                                                           |
-| Hooks                      | `Hook`                                                                                                                         | `Hook` (unchanged: React code stays functional)                                                                                                                                                                      |
+| Layer                      | Functional guarantee                                                                                                           | Class-based enforcement                                                                                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Entities and value objects | `createEntityFactory` / `createValueObjectFactory`: the only way to build, returns a `Result`                                  | `extends Entity<Attributes>` / `ValueObject<Value>`, which own the protected constructor (so `new` fails outside the class and the attributes are fixed by the type argument); static `create`, no subclass constructor (checked by `architecture.test.ts` for entities) |
+| Use cases                  | `UseCaseInteractorFactory`: receives the entity gateway (`extends EntityGatewayBoundary`) and the presenter of the output data | `extends UseCaseInteractor<InputData, OutputData, EntityGateway extends EntityGatewayBoundary>`, which owns the constructor and an abstract `execute`                                                                                                                    |
+| Controllers                | `ControllerFactory`: receives the input boundary of the use case                                                               | `extends Controller<InputData>`, which owns the constructor and an abstract `execute` returning `Promise<void>`                                                                                                                                                          |
+| Presenters                 | `PresenterFactory`: receives the change handler of the view model                                                              | `extends Presenter<OutputData, ViewModel>`, which owns the constructor and an abstract `display`                                                                                                                                                                         |
+| Entity gateways            | `EntityGatewayFactory`: receives the data source, returns the gateway boundary                                                 | `extends EntityGateway<DataSource>` (owns the constructor, requires `toEntity` from the data source DTO) and `implements <Entity>EntityGatewayBoundary`                                                                                                                  |
+| Data sources               | `createNetworkDataSourceFactory`: receives the HTTP client, returns the data source boundary                                   | `extends NetworkDataSource<Dto, NetworkDto>`, which implements `DataSourceBoundary<Dto>` with abstract members, or `implements <Entity>DataSourceBoundary`                                                                                                               |
+| Hooks                      | `Hook`                                                                                                                         | `Hook` (unchanged: React code stays functional)                                                                                                                                                                                                                          |
 
 The subclasses of `UseCaseInteractor`, `Controller`, `Presenter`, and `EntityGateway` declare no constructor (checked by `architecture.test.ts`): a constructor would accept extra dependencies, which a factory type did not allow.
 
 #### Entities and value objects
 
-Classes with a private constructor and a static `create` method returning a `Result` (construction is the only place where invariants are checked):
+Classes extending `ValueObject<Value>` or `Entity<Attributes>`, which own a protected constructor: the static `create` method returning a `Result` is the only way to build one (construction is the only place where invariants are checked). An entity keeps its attributes frozen in a protected `attributes` field and exposes them through getters (the name follows Evans' Domain-Driven Design and avoids React's `props`):
 
 ```ts
 export class PriceValueObject extends ValueObject<number> {
@@ -342,14 +342,14 @@ export class PriceValueObject extends ValueObject<number> {
 	}
 }
 
-export class ProductEntity extends Entity {
-	private constructor(/* id, title, price… */) {
-		super();
-		// …
+export class ProductEntity extends Entity<ProductEntityAttributes> {
+	public get title() {
+		return this.attributes.title;
 	}
+	// …
 
 	public static create(input: ProductEntityInput): Result<ProductEntity> {
-		// Guards, value objects, then `success(new ProductEntity(...))`
+		// Guards, value objects, then `success(new ProductEntity({ id, title, price /* … */ }))`
 	}
 }
 ```
@@ -568,7 +568,7 @@ const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
 | Contracts               | Base classes fix the injected dependencies; `implements` checks the contract at the declaration                              | Factory types (`*Factory`) check the returned object       |
 | Dependencies            | Constructor injection owned by the base class, kept in protected fields                                                      | Function arguments, kept in closures                       |
 | State and encapsulation | Named `private` members on instances                                                                                         | Variables captured in closures                             |
-| Invariants              | Private constructor: static `create` is the only way in                                                                      | Any object literal of the same shape passes the type check |
+| Invariants              | Protected base constructor: static `create` is the only way in                                                               | Any object literal of the same shape passes the type check |
 | Identity                | Nominal (`instanceof`, private members)                                                                                      | Structural (duck-typed records)                            |
 | Shared behavior         | Base classes (`Entity`, `ValueObject`, `UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`, `NetworkDataSource`) | Higher-order factory helpers                               |
 | `this` binding          | Methods must not be detached from their instance (use an arrow property when handing one over)                               | No `this` (except `this.toEntity` in object literals)      |

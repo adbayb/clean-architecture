@@ -2,6 +2,7 @@ export type { AnyInput } from "./any-input";
 export type { AnyRecord } from "./any-record";
 export { CreatedAtValueObject } from "./created-at-value-object";
 export { Entity } from "./entity";
+export type { EntityAttributes } from "./entity";
 export type { EntityGatewayBoundary } from "./entity";
 export { Guard } from "./guard";
 export { IdValueObject } from "./id-value-object";

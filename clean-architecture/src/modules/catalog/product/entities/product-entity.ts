@@ -24,38 +24,39 @@ export type ProductEntityInput = {
 	thumbnail: string;
 };
 
-export class ProductEntity extends Entity {
-	public readonly brand: string | undefined;
+type ProductEntityAttributes = {
+	id: IdValueObject;
+	title: string;
+	brand: string | undefined;
+	category: string;
+	createdAt: CreatedAtValueObject;
+	price: PriceValueObject;
+	thumbnail: string;
+};
 
-	public readonly category: string;
+export class ProductEntity extends Entity<ProductEntityAttributes> {
+	public get brand() {
+		return this.attributes.brand;
+	}
 
-	public readonly createdAt: CreatedAtValueObject;
+	public get category() {
+		return this.attributes.category;
+	}
 
-	public readonly id: IdValueObject;
+	public get createdAt() {
+		return this.attributes.createdAt;
+	}
 
-	public readonly price: PriceValueObject;
+	public get price() {
+		return this.attributes.price;
+	}
 
-	public readonly thumbnail: string;
+	public get thumbnail() {
+		return this.attributes.thumbnail;
+	}
 
-	public readonly title: string;
-
-	private constructor(
-		id: IdValueObject,
-		title: string,
-		brand: string | undefined,
-		category: string,
-		createdAt: CreatedAtValueObject,
-		price: PriceValueObject,
-		thumbnail: string,
-	) {
-		super();
-		this.id = id;
-		this.title = title;
-		this.brand = brand;
-		this.category = category;
-		this.createdAt = createdAt;
-		this.price = price;
-		this.thumbnail = thumbnail;
+	public get title() {
+		return this.attributes.title;
 	}
 
 	public static create({
@@ -80,15 +81,15 @@ export class ProductEntity extends Entity {
 		}
 
 		return success(
-			new ProductEntity(
-				IdValueObject.create(id),
+			new ProductEntity({
+				id: IdValueObject.create(id),
 				title,
 				brand,
 				category,
-				CreatedAtValueObject.create(createdAt),
-				priceValueObject.payload,
+				createdAt: CreatedAtValueObject.create(createdAt),
+				price: priceValueObject.payload,
 				thumbnail,
-			),
+			}),
 		);
 	}
 }

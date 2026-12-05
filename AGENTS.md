@@ -25,16 +25,16 @@ is the product: a new module must look like the existing ones, not like a simpli
   `adapters/<name>-controller.ts` (`extends Controller`), `adapters/<name>-presenter.ts`
   (`extends Presenter`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
   `frameworks/react/` typed with `Hook`.
-- Entity slice `<entity>` has `entities/<entity>-entity.ts` (a class `extends Entity` with a private
-  constructor and a static `create`, guards, value objects, `EntityGatewayBoundary`),
+- Entity slice `<entity>` has `entities/<entity>-entity.ts` (a class `extends Entity<Attributes>` with no
+  constructor, getters over the protected `attributes`, and a static `create`, guards, value objects, `EntityGatewayBoundary`),
   `adapters/<entity>-entity-gateway.ts` (a class `extends EntityGateway` and `implements` the gateway boundary over a
   `DataSourceBoundary`, mapping DTOs to entities with `toEntity`), a data source in
   `frameworks/data-sources/` (a class `implements <Entity>DataSourceBoundary` or
   `extends NetworkDataSource<Dto, NetworkDto>`), and a provider in `frameworks/react/` built with
   `createDependencyInjection`.
-- `UseCaseInteractor`, `Controller`, `Presenter` and `EntityGateway` own the constructor: subclasses
+- `Entity`, `UseCaseInteractor`, `Controller`, `Presenter` and `EntityGateway` own the constructor: subclasses
   declare no constructor and only implement their methods, so each block receives exactly the
-  dependencies its type arguments fix (gateway and presenter, use case, view model change handler,
+  dependencies its type arguments fix (entity attributes, gateway and presenter, use case, view model change handler,
   data source); `architecture.test.ts` rejects a `constructor(` in their files.
 - Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never
   entities. Presenters turn output data into view models. Failures travel as `Result` / `failure`

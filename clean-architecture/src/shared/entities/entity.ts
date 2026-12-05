@@ -3,6 +3,9 @@ import type { IdValueObject } from "./id-value-object";
 import type { Mapper } from "./mapper";
 import type { Result } from "./result";
 
+/** The attributes every entity carries: its identity. */
+export type EntityAttributes = { id: IdValueObject };
+
 export type EntityGatewayBoundary<
 	Input extends {
 		toEntity: Mapper<AnyInput, Result<Entity>>;
@@ -12,19 +15,23 @@ export type EntityGatewayBoundary<
 > = Input;
 
 /**
- * An entity is defined by its identity rather than by its attributes. Its constructor is protected,
- * and subclasses declare a private one with a static `create` method returning a `Result`:
- * construction is the only place where invariants are checked.
+ * An entity is defined by its identity rather than by its attributes: two entities with the same
+ * attributes but different identifiers are different, unlike value objects.
+ *
+ * It owns the constructor, which is protected: subclasses declare no constructor, and their static
+ * `create` method (and the guards it runs) is the only way to build one, passing exactly the
+ * attributes fixed by the type argument. Attributes are frozen and kept protected: subclasses
+ * expose what they need through getters.
  */
-export abstract class Entity {
-	public abstract readonly id: IdValueObject;
+export abstract class Entity<Attributes extends EntityAttributes = EntityAttributes> {
+	public get id() {
+		return this.attributes.id;
+	}
 
-	/*
-	 * Protected: an entity cannot be instantiated from outside its class, so its static `create`
-	 * method (and the guards it runs) is the only way to build one.
-	 */
-	protected constructor() {
-		// Nothing to initialize: subclasses own their state.
+	protected readonly attributes: Readonly<Attributes>;
+
+	protected constructor(attributes: Attributes) {
+		this.attributes = Object.freeze({ ...attributes });
 	}
 
 	public isEqualTo(input: unknown): input is this {
