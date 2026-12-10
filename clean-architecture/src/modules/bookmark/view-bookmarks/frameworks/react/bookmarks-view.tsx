@@ -17,7 +17,7 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	const { controller, viewModel } = useViewBookmarks();
 
 	useBookmarkChanges(() => {
-		void controller.execute({});
+		void controller.execute();
 	});
 
 	const bookmarks = viewModel.flatMap(({ payload, type }) => {

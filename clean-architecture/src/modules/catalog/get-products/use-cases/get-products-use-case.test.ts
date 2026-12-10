@@ -1,15 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
 import { failure, success, unwrap } from "../../../../shared/entities";
 import type { ProductEntityGatewayBoundary } from "../../product/entities";
-import { createProductEntity } from "../../product/entities";
-import { createGetProductsInteractor } from "./get-products-use-case";
+import { ProductEntity } from "../../product/entities";
+import { GetProductsInteractor } from "./get-products-use-case";
 
-describe(createGetProductsInteractor, () => {
+describe(GetProductsInteractor, () => {
 	test("should present products as output data and keep failures", async () => {
 		const error = new Error("Unavailable");
 
 		const entity = unwrap(
-			createProductEntity({
+			ProductEntity.create({
 				id: "1",
 				title: "Coffee",
 				brand: "Acme",
@@ -26,7 +26,7 @@ describe(createGetProductsInteractor, () => {
 
 		const presenter = { display: vi.fn() };
 
-		await createGetProductsInteractor(gateway, presenter).execute({});
+		await new GetProductsInteractor(gateway, presenter).execute();
 
 		expect(presenter.display).toHaveBeenCalledExactlyOnceWith([
 			{

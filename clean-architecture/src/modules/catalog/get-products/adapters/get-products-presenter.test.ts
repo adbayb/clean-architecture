@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { createGetProductsPresenter } from "./get-products-presenter";
+import { GetProductsPresenter } from "./get-products-presenter";
 import type { GetProductsViewModel } from "./get-products-view-model";
 
-describe(createGetProductsPresenter, () => {
+describe(GetProductsPresenter, () => {
 	test("should preserve identity and numeric price while formatting the view model", () => {
 		let viewModel: GetProductsViewModel = [];
 
-		const presenter = createGetProductsPresenter((output) => {
+		const presenter = new GetProductsPresenter((output) => {
 			viewModel = output;
 		});
 

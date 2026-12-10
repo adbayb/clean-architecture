@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { failure, success, unwrap } from "../../../../shared/entities";
-import { createProductEntityGateway } from "./product-entity-gateway";
+import { ProductEntityGateway } from "./product-entity-gateway";
 
 const dto = {
 	id: "1",
@@ -23,9 +23,9 @@ const createDataSource = (overrides = {}) => {
 	};
 };
 
-describe(createProductEntityGateway, () => {
+describe(ProductEntityGateway, () => {
 	test("should map data source records to entities and keep invalid ones as failures", async () => {
-		const gateway = createProductEntityGateway(createDataSource());
+		const gateway = new ProductEntityGateway(createDataSource());
 		const results = await gateway.getMany();
 
 		const types = results.map(({ type }) => {
@@ -37,7 +37,7 @@ describe(createProductEntityGateway, () => {
 	});
 
 	test("should read one entity", async () => {
-		const gateway = createProductEntityGateway(createDataSource());
+		const gateway = new ProductEntityGateway(createDataSource());
 		const result = await gateway.getOne("1");
 
 		expect(unwrap(result).title).toBe("Coffee");
@@ -50,7 +50,7 @@ describe(createProductEntityGateway, () => {
 			readMany: vi.fn().mockResolvedValue(failure(error)),
 		});
 
-		const gateway = createProductEntityGateway(dataSource);
+		const gateway = new ProductEntityGateway(dataSource);
 
 		await expect(gateway.getMany()).resolves.toStrictEqual([failure(error)]);
 	});

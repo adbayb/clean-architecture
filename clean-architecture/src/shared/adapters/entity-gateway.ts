@@ -1,5 +1,4 @@
-import type { Result } from "@open-vanilla/result";
-import type { AnyInput, EntityGatewayBoundary, Mapper } from "../entities";
+import type { AnyInput, Entity, Mapper, Result } from "../entities";
 
 export type DataSourceBoundary<DataSourceDto = unknown> = {
 	create: (payload: Partial<DataSourceDto>) => Promise<Result<DataSourceDto>>;
@@ -9,7 +8,20 @@ export type DataSourceBoundary<DataSourceDto = unknown> = {
 	toDto: Mapper<AnyInput, DataSourceDto>;
 };
 
-export type EntityGatewayFactory<
-	Output extends EntityGatewayBoundary,
-	Input extends DataSourceBoundary = DataSourceBoundary,
-> = (input: Input) => Output;
+type DataSourceDtoOf<DataSource> = DataSource extends DataSourceBoundary<infer Dto> ? Dto : never;
+
+/**
+ * An entity gateway implements the gateway boundary owned by an entity slice over a data source. It
+ * owns the constructor so that every gateway receives exactly its data source, and it requires
+ * `toEntity` to map the DTO of this data source: subclasses implement the boundary (`implements
+ * <Entity>EntityGatewayBoundary`) and declare no constructor.
+ */
+export abstract class EntityGateway<DataSource extends DataSourceBoundary> {
+	protected readonly dataSource: DataSource;
+
+	public constructor(dataSource: DataSource) {
+		this.dataSource = dataSource;
+	}
+
+	public abstract toEntity(input: DataSourceDtoOf<DataSource>): Result<Entity>;
+}

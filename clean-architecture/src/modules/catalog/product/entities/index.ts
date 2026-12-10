@@ -1,2 +1,2 @@
-export { createProductEntity } from "./product-entity";
-export type { ProductEntity, ProductEntityGatewayBoundary } from "./product-entity";
+export { ProductEntity } from "./product-entity";
+export type { ProductEntityGatewayBoundary } from "./product-entity";

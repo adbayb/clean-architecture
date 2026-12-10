@@ -1,6 +1,9 @@
 import { success } from "../../../../../shared/entities";
-import { createNetworkDataSourceFactory } from "../../../../../shared/frameworks/data-sources";
-import type { ProductDataSourceBoundary } from "../../adapters/product-entity-gateway";
+import { NetworkDataSource } from "../../../../../shared/frameworks/data-sources";
+import type {
+	ProductDataSourceBoundary,
+	ProductDataSourceBoundaryDto,
+} from "../../adapters/product-entity-gateway";
 
 type ProductDummyJsonDataSourceDto = {
 	id: number;
@@ -19,63 +22,69 @@ type ProductDummyJsonDataSourceDto = {
 	thumbnail: string;
 };
 
-export const createProductsDummyJsonDataSource = createNetworkDataSourceFactory<
-	ProductDataSourceBoundary,
-	ProductDummyJsonDataSourceDto
->("https://dummyjson.com/products/", (client) => {
-	return {
-		async create(payload) {
-			const result = await client.post("/add", { body: payload });
+export class ProductDummyJsonDataSource
+	extends NetworkDataSource<ProductDataSourceBoundaryDto, ProductDummyJsonDataSourceDto>
+	implements ProductDataSourceBoundary
+{
+	public constructor() {
+		super("https://dummyjson.com/products/");
+	}
 
-			if (result.type === "failure") {
-				return result;
-			}
+	public async create(payload: Partial<ProductDataSourceBoundaryDto>) {
+		const result = await this.client.post("/add", { body: payload });
 
-			return success(this.toDto(result.payload));
-		},
-		async delete(id) {
-			const result = await client.delete(`/${id}`);
+		if (result.type === "failure") {
+			return result;
+		}
 
-			if (result.type === "failure") {
-				return success(false);
-			}
+		return success(this.toDto(result.payload));
+	}
 
-			return success(true);
-		},
-		async read(id) {
-			const result = await client.get(`/${id}`);
+	public async delete(id: number | string) {
+		const result = await this.client.delete(`/${id}`);
 
-			if (result.type === "failure") {
-				return result;
-			}
+		if (result.type === "failure") {
+			return success(false);
+		}
 
-			return success(this.toDto(result.payload));
-		},
-		async readMany() {
-			const result = await client.get<{
-				products: ProductDummyJsonDataSourceDto[];
-			}>("/");
+		return success(true);
+	}
 
-			if (result.type === "failure") {
-				return result;
-			}
+	public async read(id: number | string) {
+		const result = await this.client.get(`/${id}`);
 
-			return success(
-				result.payload.products.map((item) => {
-					return this.toDto(item);
-				}),
-			);
-		},
-		toDto(input: ProductDummyJsonDataSourceDto) {
-			return {
-				id: String(input.id),
-				title: input.title,
-				brand: input.brand,
-				category: input.category,
-				createdAt: input.meta.createdAt,
-				price: input.price,
-				thumbnail: input.thumbnail,
-			};
-		},
-	};
-});
+		if (result.type === "failure") {
+			return result;
+		}
+
+		return success(this.toDto(result.payload));
+	}
+
+	public async readMany() {
+		const result = await this.client.get<{
+			products: ProductDummyJsonDataSourceDto[];
+		}>("/");
+
+		if (result.type === "failure") {
+			return result;
+		}
+
+		return success(
+			result.payload.products.map((item) => {
+				return this.toDto(item);
+			}),
+		);
+	}
+
+	public toDto(input: ProductDummyJsonDataSourceDto): ProductDataSourceBoundaryDto {
+		return {
+			id: String(input.id),
+			title: input.title,
+			brand: input.brand,
+			category: input.category,
+			createdAt: input.meta.createdAt,
+			price: input.price,
+			thumbnail: input.thumbnail,
+		};
+	}
+}

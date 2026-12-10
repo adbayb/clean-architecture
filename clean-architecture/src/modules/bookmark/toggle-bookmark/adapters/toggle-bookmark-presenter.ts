@@ -1,36 +1,34 @@
-import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
+import { Presenter } from "../../../../shared/adapters";
 import type { ToggleBookmarkOutputData } from "../use-cases/toggle-bookmark-use-case";
 import type { ToggleBookmarkViewModel } from "./toggle-bookmark-view-model";
 
-export type ToggleBookmarkPresenter = Presenter<ToggleBookmarkOutputData>;
-
-export const createToggleBookmarkPresenter: PresenterFactory<
-	ToggleBookmarkPresenter,
+export class ToggleBookmarkPresenter extends Presenter<
 	ToggleBookmarkOutputData,
 	ToggleBookmarkViewModel
-> = (onViewModelChange) => {
+> {
 	/*
 	 * The last announcement: a synchronization (`check`) landing right after a change or a failure
 	 * must not erase it.
 	 */
-	let message = "";
+	private message = "";
 
-	return {
-		display({ payload, type }) {
-			if (type === "failure") {
-				message = String(payload);
-				onViewModelChange({ payload: message, type: "failure" });
+	public display({ payload, type }: ToggleBookmarkOutputData) {
+		if (type === "failure") {
+			this.message = String(payload);
+			this.onViewModelChange({ payload: this.message, type: "failure" });
 
-				return;
-			}
+			return;
+		}
 
-			const { title, hasChanged, isBookmarked } = payload;
+		const { title, hasChanged, isBookmarked } = payload;
 
-			if (hasChanged) {
-				message = isBookmarked ? `Bookmarked ${title}.` : "Bookmark removed.";
-			}
+		if (hasChanged) {
+			this.message = isBookmarked ? `Bookmarked ${title}.` : "Bookmark removed.";
+		}
 
-			onViewModelChange({ payload: { isBookmarked, message }, type: "success" });
-		},
-	};
-};
+		this.onViewModelChange({
+			payload: { isBookmarked, message: this.message },
+			type: "success",
+		});
+	}
+}

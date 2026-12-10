@@ -1,5 +1,4 @@
-import type { ValueObject } from "./value-object";
-import { createValueObjectFactory } from "./value-object";
+import { ValueObject } from "./value-object";
 
 /**
  * IdValueObject is a [value object](https://softwareengineering.stackexchange.com/a/372781) to
@@ -10,19 +9,14 @@ import { createValueObjectFactory } from "./value-object";
  * wrong order if they are both strings but impossible if they are represented through a dedicated
  * type)).
  */
-export type IdValueObject = ValueObject<Value>;
-
-type Value = string;
-
-export const createIdValueObject = createValueObjectFactory<IdValueObject, undefined | Value>(
-	(helpers, input) => {
-		const valueObject: IdValueObject = {
-			isEqualTo(value) {
-				return helpers.isEqualTo(valueObject, value);
-			},
-			value: input ?? crypto.randomUUID(),
-		};
-
-		return valueObject;
-	},
-);
+export class IdValueObject extends ValueObject<string> {
+	/**
+	 * Creates an identifier from an existing value, or generates a new one when omitted.
+	 *
+	 * @param input - The existing identifier.
+	 * @returns The identifier value object.
+	 */
+	public static create(input?: string) {
+		return new IdValueObject(input ?? crypto.randomUUID());
+	}
+}

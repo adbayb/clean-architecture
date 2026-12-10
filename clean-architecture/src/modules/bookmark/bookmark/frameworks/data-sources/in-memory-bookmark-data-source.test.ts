@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
-import { createInMemoryBookmarkDataSource } from "./in-memory-bookmark-data-source";
+import { InMemoryBookmarkDataSource } from "./in-memory-bookmark-data-source";
 
 const once = 1;
 
-describe(createInMemoryBookmarkDataSource, () => {
+describe(InMemoryBookmarkDataSource, () => {
 	test("should create, read and delete records and notify subscribers of changes only", async () => {
-		const dataSource = createInMemoryBookmarkDataSource();
+		const dataSource = new InMemoryBookmarkDataSource();
 		const listener = vi.fn<() => void>();
 		const unsubscribe = dataSource.subscribe(listener);
 
@@ -28,7 +28,7 @@ describe(createInMemoryBookmarkDataSource, () => {
 	});
 
 	test("should fail to create an incomplete record or read a missing one", async () => {
-		const dataSource = createInMemoryBookmarkDataSource();
+		const dataSource = new InMemoryBookmarkDataSource();
 
 		await expect(dataSource.create({ id: "1" })).resolves.toMatchObject({ type: "failure" });
 		await expect(dataSource.read("1")).resolves.toMatchObject({ type: "failure" });

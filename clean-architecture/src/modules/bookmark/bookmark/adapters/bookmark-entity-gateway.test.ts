@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { failure, success, unwrap } from "../../../../shared/entities";
-import { createBookmarkEntity } from "../entities";
-import { createBookmarkEntityGateway } from "./bookmark-entity-gateway";
+import { BookmarkEntity } from "../entities";
+import { BookmarkEntityGateway } from "./bookmark-entity-gateway";
 
 const createDataSource = () => {
 	return {
@@ -13,9 +13,9 @@ const createDataSource = () => {
 	};
 };
 
-describe(createBookmarkEntityGateway, () => {
+describe(BookmarkEntityGateway, () => {
 	test("should map data source records to entities", async () => {
-		const gateway = createBookmarkEntityGateway(createDataSource());
+		const gateway = new BookmarkEntityGateway(createDataSource());
 		const results = await gateway.getMany();
 
 		const entities = results.map((result) => {
@@ -31,8 +31,8 @@ describe(createBookmarkEntityGateway, () => {
 
 	test("should create and remove through its data source", async () => {
 		const dataSource = createDataSource();
-		const gateway = createBookmarkEntityGateway(dataSource);
-		const entity = unwrap(createBookmarkEntity({ id: "2", title: "Tea" }));
+		const gateway = new BookmarkEntityGateway(dataSource);
+		const entity = unwrap(BookmarkEntity.create({ id: "2", title: "Tea" }));
 
 		await gateway.create(entity);
 		await expect(gateway.remove("2")).resolves.toStrictEqual(success(true));
@@ -43,7 +43,7 @@ describe(createBookmarkEntityGateway, () => {
 	test("should forward data source failures", async () => {
 		const error = new Error("Unavailable");
 
-		const gateway = createBookmarkEntityGateway({
+		const gateway = new BookmarkEntityGateway({
 			...createDataSource(),
 			readMany: vi.fn().mockResolvedValue(failure(error)),
 		});

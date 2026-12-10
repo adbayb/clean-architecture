@@ -1,6 +1,4 @@
-import type { AnyRecord } from "./any-record";
 import { Guard } from "./guard";
-import type { Result } from "./result";
 
 /**
  * [Value Objects](https://en.wikipedia.org/wiki/Value_object) are immutable entities whose value is
@@ -21,51 +19,28 @@ import type { Result } from "./result";
  *   contrary, entities are almost always mutable.
  * - Self validation: A Value Object must check for the consistency of its values. Every formal
  *   validations must happen at value object construction time.
+ *
+ * Subclasses expose a private constructor and a static `create` method: construction is the only
+ * place where validation happens, and it returns a `Result` when the input can be invalid.
  */
-export type ValueObject<Value = unknown> = {
-	isEqualTo: (input: unknown) => input is ValueObject<Value>;
-	value: Value;
-};
+export abstract class ValueObject<Value = unknown> {
+	public readonly value: Value;
 
-export const createValueObjectFactory = <
-	Output extends Result<ValueObject> | ValueObject,
-	Input = unknown,
->(
-	factory: (helpers: FactoryHelpers, input: Input) => Output,
-) => {
-	const helpers: FactoryHelpers = {
-		isEqualTo(valueObject, value): value is typeof valueObject {
-			if (valueObject === value) {
-				return true;
-			}
-
-			if (Guard.mustBeDefinedAndNonNull(value).type === "failure") {
-				return false;
-			}
-
-			return JSON.stringify(valueObject) === JSON.stringify(value);
-		},
-		isInstanceOf(value): value is ValueObject {
-			if (Guard.mustBeRecord(value).type === "failure") {
-				return false;
-			}
-
-			const castValue = value as AnyRecord;
-
-			return "value" in castValue && "isEqualTo" in castValue; // Duck typing check
-		},
-	};
-
-	return (input: Input) => {
+	protected constructor(value: Value) {
+		this.value = value;
 		// Immutability is enforced by design via read-only type and mutation lock (Object.freeze).
-		return Object.freeze(factory(helpers, input));
-	};
-};
+		Object.freeze(this);
+	}
 
-type FactoryHelpers = {
-	isEqualTo: <Value>(
-		valueObject: ValueObject<Value>,
-		value: unknown,
-	) => value is typeof valueObject;
-	isInstanceOf: (input: unknown) => input is ValueObject;
-};
+	public isEqualTo(input: unknown): input is this {
+		if (this === input) {
+			return true;
+		}
+
+		if (Guard.mustBeDefinedAndNonNull(input).type === "failure") {
+			return false;
+		}
+
+		return JSON.stringify(this) === JSON.stringify(input);
+	}
+}
