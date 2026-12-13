@@ -256,6 +256,22 @@ The building blocks follow the component diagram of the Clean Architecture book:
 
 ![Component diagram](https://github.com/user-attachments/assets/ab153b72-981b-428f-a2b2-fad515e3acf9)
 
+| Diagram box                 | This repository                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| View                        | React view in `frameworks/react`, which triggers the controller                                          |
+| Controller                  | Class extending `Controller` in `adapters`                                                               |
+| Input Data                  | `UseCaseInputData`                                                                                       |
+| Input Boundary `<I>`        | `UseCaseInputBoundary`, implemented by the use case                                                      |
+| Use Case Interactor         | Class extending `UseCaseInteractor` in `use-cases`                                                       |
+| Output Data                 | `UseCaseOutputData`                                                                                      |
+| Output Boundary `<I>`       | `UseCaseOutputBoundary`, implemented by the presenter                                                    |
+| Presenter                   | Class extending `Presenter` in `adapters`                                                                |
+| View Model                  | `ViewModel` in `adapters`                                                                                |
+| Entities                    | Classes extending `Entity` in the entity slice's `entities`                                              |
+| Data Access Interface `<I>` | `<Entity>EntityGatewayBoundary`, owned by the entity slice and implemented by the entity gateway         |
+| Data Access                 | Class extending `EntityGateway` in `adapters`, which maps data transfer objects to entities (`toEntity`) |
+| Database                    | Data source behind `DataSourceBoundary` in `frameworks/data-sources`                                     |
+
 Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/ddd-part-2-tactical-domain-driven-design)):
 
 - Entities and Value Objects: classes extending `Entity` and `ValueObject`, created by a static `create` method validated by guards, and failing with a `Result` instead of throwing.
