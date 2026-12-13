@@ -12,7 +12,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -85,7 +85,7 @@ describe("architecture boundaries", () => {
 
 		for (const target of [
 			`${product}/entities/entity.ts`,
-			`${product}/entities/index.ts`,
+			`${product}/entities/product-entity.ts`,
 			`${product}/adapters/gateway.ts`,
 			`${product}/frameworks/provider.ts`,
 			`${product}/index.ts`,
@@ -144,9 +144,9 @@ describe("architecture boundaries", () => {
 			false,
 		],
 		[
-			"slice entity API",
+			"slice entity file",
 			`${feature}/use-cases/probe.ts`,
-			`${product}/entities/index.ts`,
+			`${product}/entities/product-entity.ts`,
 			"type",
 			false,
 		],
@@ -467,15 +467,26 @@ const featureConventions = (name: string): readonly Convention[] => {
 	];
 };
 
+const toPascalCase = (name: string) => {
+	return name
+		.split("-")
+		.map((word) => {
+			return word.charAt(0).toUpperCase() + word.slice(1);
+		})
+		.join("");
+};
+
 const entityConventions = (name: string): readonly Convention[] => {
 	return [
 		[`entities/${name}-entity.ts`, "extends Entity<", "constructor("],
 		[`entities/${name}-entity.ts`, "public static create("],
 		[`entities/${name}-entity.ts`, "EntityGatewayBoundary"],
 		[`adapters/${name}-entity-gateway.ts`, "extends EntityGateway<", "constructor("],
-		[`adapters/${name}-entity-gateway.ts`, "implements"],
+		[
+			`adapters/${name}-entity-gateway.ts`,
+			`implements ${toPascalCase(name)}EntityGatewayBoundary`,
+		],
 		[`adapters/${name}-entity-gateway.ts`, "DataSourceBoundary"],
-		["entities/index.ts", "export"],
 	];
 };
 
@@ -491,8 +502,13 @@ const isViolated = (slicePath: string, [file, required, forbidden]: Convention) 
 	return !content.includes(required) || (forbidden !== undefined && content.includes(forbidden));
 };
 
-// Data sources implement the data source contract of their entity slice, directly or through a base class.
-const dataSourcePattern = /(?:implements \w*DataSourceBoundary|extends NetworkDataSource<)/u;
+// Data sources implement the data source contract of their own entity slice, or extend a shared base class.
+const createDataSourcePattern = (name: string) => {
+	return new RegExp(
+		`(?:implements ${toPascalCase(name)}DataSourceBoundary\\b|extends NetworkDataSource<)`,
+		"u",
+	);
+};
 
 const findInvalidDataSources = (slicePath: string) => {
 	const path = join(slicePath, "frameworks", "data-sources");
@@ -500,6 +516,8 @@ const findInvalidDataSources = (slicePath: string) => {
 	if (!existsSync(path)) {
 		return ["frameworks/data-sources"];
 	}
+
+	const dataSourcePattern = createDataSourcePattern(basename(slicePath));
 
 	return listSourceFiles(path)
 		.filter((file) => {
@@ -768,19 +786,23 @@ const rules: readonly Rule[] = [
 			},
 			valid: {
 				from: "modules/catalog/get-products/use-cases/a",
-				to: "modules/catalog/product/entities",
+				to: "modules/catalog/product/entities/product-entity",
 			},
 		},
 	},
 	{
-		name: "inner layers reach a sibling slice only through its entities entry point",
+		name: "inner layers reach a sibling slice only through its entity files",
 		isViolation({ from, to }) {
 			const source = parse(from);
 			const target = parse(to);
 			const isInnerLayer = ["adapters", "entities", "use-cases"].includes(source.layer);
 			const isSibling = target.slice !== "" && target.slice !== source.slice;
 
-			return isInnerLayer && isSibling && to !== `modules/${target.slice}/entities`;
+			return (
+				isInnerLayer &&
+				isSibling &&
+				!new RegExp(`^modules/${target.slice}/entities/[^/]+-entity$`, "u").test(to)
+			);
 		},
 		samples: {
 			invalid: {
@@ -789,7 +811,7 @@ const rules: readonly Rule[] = [
 			},
 			valid: {
 				from: "modules/catalog/get-products/use-cases/a",
-				to: "modules/catalog/product/entities",
+				to: "modules/catalog/product/entities/product-entity",
 			},
 		},
 	},

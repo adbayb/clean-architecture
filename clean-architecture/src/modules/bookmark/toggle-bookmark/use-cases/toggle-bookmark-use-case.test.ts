@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { failure, success, unwrap } from "../../../../shared/entities";
 import type { Result } from "../../../../shared/entities";
-import { BookmarkEntity } from "../../bookmark/entities";
-import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities";
+import { BookmarkEntity } from "../../bookmark/entities/bookmark-entity";
+import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities/bookmark-entity";
 import { ToggleBookmarkInteractor } from "./toggle-bookmark-use-case";
 
 const entity = unwrap(BookmarkEntity.create({ id: "1", title: "Tea" }));

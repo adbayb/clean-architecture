@@ -30,7 +30,7 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
     - `entities/<entity>-entity.ts`: entity class extending `Entity<Attributes>` (no constructor: the
       base class owns it and freezes the `attributes`; getters expose them; static `create` returning a `Result`, guards and value objects from `shared/entities`), and the
       `<Entity>EntityGatewayBoundary` contract (`EntityGatewayBoundary`, with `toEntity`).
-    - `entities/index.ts`: inner-facing API (types, plus the entity class if inner layers need it).
+    - Inner layers of sibling slices import this file directly: it is the inner-facing API (there is no `entities/index.ts`).
     - `adapters/<entity>-entity-gateway.ts`: gateway class extending `EntityGateway<<Entity>DataSourceBoundary>` (no constructor) and
       implementing the entity gateway contract; `toEntity` maps the data source DTOs to entities.
     - `frameworks/data-sources/`: data source class implementing `<Entity>DataSourceBoundary` (or extending

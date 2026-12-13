@@ -1,4 +1,4 @@
-export type { ProductEntity, ProductEntityGatewayBoundary } from "./entities";
+export type { ProductEntity, ProductEntityGatewayBoundary } from "./entities/product-entity";
 
 export {
 	ProductEntityGatewayProvider,

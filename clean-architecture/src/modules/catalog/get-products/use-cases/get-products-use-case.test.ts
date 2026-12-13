@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { failure, success, unwrap } from "../../../../shared/entities";
-import type { ProductEntityGatewayBoundary } from "../../product/entities";
-import { ProductEntity } from "../../product/entities";
+import type { ProductEntityGatewayBoundary } from "../../product/entities/product-entity";
+import { ProductEntity } from "../../product/entities/product-entity";
 import { GetProductsInteractor } from "./get-products-use-case";
 
 describe(GetProductsInteractor, () => {

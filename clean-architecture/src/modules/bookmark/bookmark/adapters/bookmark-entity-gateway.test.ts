@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { failure, success, unwrap } from "../../../../shared/entities";
-import { BookmarkEntity } from "../entities";
+import { BookmarkEntity } from "../entities/bookmark-entity";
 import { BookmarkEntityGateway } from "./bookmark-entity-gateway";
 
 const createDataSource = () => {

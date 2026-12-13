@@ -1,6 +1,6 @@
 import { UseCaseInteractor } from "../../../../shared/use-cases";
 import type { UseCaseInputData, UseCaseOutputData } from "../../../../shared/use-cases";
-import type { ProductEntityGatewayBoundary } from "../../product/entities";
+import type { ProductEntityGatewayBoundary } from "../../product/entities/product-entity";
 
 export type GetProductsInputData = UseCaseInputData;
 

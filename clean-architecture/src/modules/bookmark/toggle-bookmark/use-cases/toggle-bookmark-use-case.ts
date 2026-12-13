@@ -1,6 +1,6 @@
 import { UseCaseInteractor } from "../../../../shared/use-cases";
 import type { UseCaseInputData, UseCaseOutputData } from "../../../../shared/use-cases";
-import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities";
+import type { BookmarkEntityGatewayBoundary } from "../../bookmark/entities/bookmark-entity";
 
 /**
  * A bookmark toggle is one capability with two intents sharing the same lookup: `check` reports
