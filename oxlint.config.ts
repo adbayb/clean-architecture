@@ -142,7 +142,7 @@ export default {
 							to: {
 								element: {
 									captured: { module: "{{ from.element.captured.module }}" },
-									fileInternalPath: "entities/index.ts",
+									fileInternalPath: "entities/*-entity.ts",
 									type: "slice",
 								},
 							},

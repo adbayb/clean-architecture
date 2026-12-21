@@ -1,51 +1,46 @@
-import type { Presenter, PresenterFactory } from "../../../../shared/adapters";
+import { Presenter } from "../../../../shared/adapters";
 import type { GetProductsOutputData } from "../use-cases/get-products-use-case";
 import type { GetProductsViewModel } from "./get-products-view-model";
 
-export type GetProductsPresenter = Presenter<GetProductsOutputData>;
-
-export const createGetProductsPresenter: PresenterFactory<
-	GetProductsPresenter,
+type GetProductOutputData = Extract<
 	GetProductsOutputData,
-	GetProductsViewModel
-> = (onViewModelChange) => {
-	return {
-		display(input) {
-			const viewModel: GetProductsViewModel = input.map(({ payload, type }) => {
-				if (type === "failure") {
-					return {
-						payload: String(payload),
-						type: "failure",
-					};
-				}
+	{ type: "success" }
+>["payload"]["products"][number];
 
-				return { payload: formatProduct(payload), type: "success" };
-			});
+export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetProductsViewModel> {
+	public display(input: GetProductsOutputData) {
+		if (input.type === "failure") {
+			this.onViewModelChange({ payload: String(input.payload), type: "failure" });
 
-			onViewModelChange(viewModel);
-		},
-	};
-};
+			return;
+		}
 
-type GetProductOutputData = GetProductsOutputData[number];
+		const { failures, isLoading, products } = input.payload;
 
-const formatProduct = ({
-	id,
-	title,
-	brand,
-	price,
-	thumbnail,
-}: Extract<GetProductOutputData, { type: "success" }>["payload"]) => {
-	return {
-		id,
-		title,
-		brand,
-		formattedPrice: new Intl.NumberFormat("en-US", {
-			currency: "USD",
-			style: "currency",
-		}).format(price),
-		formattedTitle: title.toLocaleUpperCase(),
-		price,
-		thumbnail,
-	};
-};
+		this.onViewModelChange({
+			payload: {
+				errors: failures.map(String),
+				isLoading,
+				products: products.map((product) => {
+					return this.formatProduct(product);
+				}),
+			},
+			type: "success",
+		});
+	}
+
+	private formatProduct({ id, title, brand, price, thumbnail }: GetProductOutputData) {
+		return {
+			id,
+			title,
+			brand,
+			formattedPrice: new Intl.NumberFormat("en-US", {
+				currency: "USD",
+				style: "currency",
+			}).format(price),
+			formattedTitle: title.toLocaleUpperCase(),
+			price,
+			thumbnail,
+		};
+	}
+}

@@ -12,23 +12,30 @@ is the product: a new module must look like the existing ones, not like a simpli
 2. Follow the recipe in [CONTRIBUTING.md](./CONTRIBUTING.md#how-to-add-a-module). Copy the shape of
    the reference files; do not invent inline types where a shared primitive exists.
 3. Reuse a shared primitive before writing a local type. Local `{ execute }` or `{ display }`
-   structural types, hand-written controllers or presenters, and bare `type` entities are
-   violations.
+   structural types, object-literal controllers or presenters, and bare `type` entities are
+   violations: building blocks are classes extending the shared base classes, which own their
+   constructor (the dependencies each block receives), or implementing the shared contracts.
 
 ## Non-negotiable conventions
 
 - Slice names: a feature slice is a verb phrase (`<verb>-<noun>`: `get-products`,
   `toggle-bookmark`), an entity slice is a singular noun (`product`, `bookmark`). Files are named
   after their slice.
-- Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`UseCaseInteractorFactory`),
-  `adapters/<name>-controller.ts` (`ControllerFactory`), `adapters/<name>-presenter.ts`
-  (`PresenterFactory`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
+- Feature slice `<name>` has `use-cases/<name>-use-case.ts` (`extends UseCaseInteractor`),
+  `adapters/<name>-controller.ts` (`extends Controller`), `adapters/<name>-presenter.ts`
+  (`extends Presenter`), `adapters/<name>-view-model.ts` (`ViewModel`), and a `use<Name>` hook in
   `frameworks/react/` typed with `Hook`.
-- Entity slice `<entity>` has `entities/<entity>-entity.ts` (`createEntityFactory`, guards, value
-  objects, `EntityGatewayBoundary`), `adapters/<entity>-entity-gateway.ts` (`EntityGatewayFactory`
-  over a `DataSourceBoundary`, mapping DTOs to entities), a data source in
-  `frameworks/data-sources/`, and a provider in `frameworks/react/` built with
+- Entity slice `<entity>` has `entities/<entity>-entity.ts` (a class `extends Entity<Attributes>` with no
+  constructor, getters over the protected `attributes`, and a static `create`, guards, value objects, `EntityGatewayBoundary`),
+  `adapters/<entity>-entity-gateway.ts` (a class `extends EntityGateway` and `implements` the gateway boundary over a
+  `DataSourceBoundary`, mapping DTOs to entities with `toEntity`), a data source in
+  `frameworks/data-sources/` (a class `implements <Entity>DataSourceBoundary` or
+  `extends NetworkDataSource<Dto, NetworkDto>`), and a provider in `frameworks/react/` built with
   `createDependencyInjection`.
+- `Entity`, `UseCaseInteractor`, `Controller`, `Presenter` and `EntityGateway` own the constructor: subclasses
+  declare no constructor and only implement their methods, so each block receives exactly the
+  dependencies its type arguments fix (entity attributes, gateway and presenter, use case, view model change handler,
+  data source); `architecture.test.ts` rejects a `constructor(` in their files.
 - Use cases take input data and give output data (`UseCaseInputData`, `UseCaseOutputData`), never
   entities. Presenters turn output data into view models. Failures travel as `Result` / `failure`
   data, not thrown errors.
@@ -36,8 +43,9 @@ is the product: a new module must look like the existing ones, not like a simpli
   contract is `Promise<void>`), and the same applies to any `void` contract that delegates to async
   work. Views call hooks, not use cases: a hook
   only wires gateway, interactor, presenter and controller and returns `{ controller, viewModel }`,
-  and the view triggers `controller.execute` (in an effect, or `useBookmarkChanges`-style helpers
-  exposed by the entity slice to refresh on changes).
+  and the view triggers `controller.execute` in an effect and `controller.dispose` on its cleanup.
+  A use case keeping a view in sync with changes (a subscription through the entity gateway)
+  releases it in `dispose`: change notification is use case behavior, not a React helper.
 - Feature slices never import each other (checked by `architecture.test.ts`). Share data and state
   through the entity slice (contract and provider), compose UI through host slots, or merge the
   slices if they are one capability. See the README section "Modules, slices, and

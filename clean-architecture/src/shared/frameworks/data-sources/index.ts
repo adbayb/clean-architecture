@@ -18,40 +18,48 @@ type NetworkClient<NetworkDto> = {
 	) => Promise<Result<NetworkDto>>;
 };
 
-type NetworkDataSource<Boundary extends DataSourceBoundary, NetworkDto> = Boundary & {
-	client: NetworkClient<NetworkDto>;
-};
+/**
+ * Base class of the data sources reaching a network API: subclasses call `super` with the base URL
+ * and implement the `DataSourceBoundary` of their DTO through the protected `client`, mapping the
+ * network DTO with `toDto`.
+ */
+export abstract class NetworkDataSource<
+	DataSourceDto,
+	NetworkDto,
+> implements DataSourceBoundary<DataSourceDto> {
+	protected readonly client: NetworkClient<NetworkDto>;
 
-export const createNetworkDataSourceFactory = <Boundary extends DataSourceBoundary, NetworkDto>(
-	baseUrl: `https://${string}/`,
-	factory: (client: NetworkClient<NetworkDto>) => Boundary,
-) => {
-	const createEndpoint = (endpoint: `/${string}`) => {
-		return [baseUrl.replaceAll(/\/$/gu, ""), endpoint.replaceAll(/^\//gu, "")].join("/");
-	};
-
-	const client: NetworkClient<NetworkDto> = {
-		async delete(endpoint, payload) {
-			return request("DELETE", createEndpoint(endpoint), payload);
-		},
-		async get(endpoint, payload) {
-			return request("GET", createEndpoint(endpoint), payload);
-		},
-		async post(endpoint, payload) {
-			return request("POST", createEndpoint(endpoint), payload);
-		},
-		async put(endpoint, payload) {
-			return request("PUT", createEndpoint(endpoint), payload);
-		},
-	};
-
-	return (): NetworkDataSource<Boundary, NetworkDto> => {
-		return {
-			...factory(client),
-			client,
+	public constructor(baseUrl: `https://${string}/`) {
+		const createEndpoint = (endpoint: `/${string}`) => {
+			return [baseUrl.replaceAll(/\/$/gu, ""), endpoint.replaceAll(/^\//gu, "")].join("/");
 		};
-	};
-};
+
+		this.client = {
+			async delete(endpoint, payload) {
+				return request("DELETE", createEndpoint(endpoint), payload);
+			},
+			async get(endpoint, payload) {
+				return request("GET", createEndpoint(endpoint), payload);
+			},
+			async post(endpoint, payload) {
+				return request("POST", createEndpoint(endpoint), payload);
+			},
+			async put(endpoint, payload) {
+				return request("PUT", createEndpoint(endpoint), payload);
+			},
+		};
+	}
+
+	public abstract create(payload: Partial<DataSourceDto>): Promise<Result<DataSourceDto>>;
+
+	public abstract delete(id: number | string): Promise<Result<boolean>>;
+
+	public abstract read(id: number | string): Promise<Result<DataSourceDto>>;
+
+	public abstract readMany(): Promise<Result<DataSourceDto[]>>;
+
+	public abstract toDto(input: NetworkDto): DataSourceDto;
+}
 
 const request = async <Output>(
 	method: "DELETE" | "GET" | "POST" | "PUT",

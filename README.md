@@ -1,7 +1,7 @@
 <br>
 <div align="center">
     <h1>🏗️ Clean Architecture</h1>
-    <strong>A clean architecture example to implement testable and evolutive systems</strong>
+    <strong>A clean architecture example to implement testable and evolutive enterprise applications</strong>
 </div>
 <br>
 <br>
@@ -32,7 +32,7 @@ Second-level directories follow the Clean Architecture layers; lint rules check 
 
 The web host displays a catalog of products retrieved from [DummyJSON](https://dummyjson.com/).
 The catalog module loads products and lets users search by title or brand and sort by price.
-Search and sorting operate on the products already loaded, not the entire remote catalog.
+The get products use case receives the search query and the sort direction as input data, so each change runs it again: it reads the products through the entity gateway, filters and sorts them, and the presenter formats the result.
 The bookmark module lets users toggle a bookmark on a product and view the bookmark list, where each bookmark can be toggled off, through an entity gateway.
 The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
 
@@ -118,7 +118,7 @@ clean-architecture/src/
     adapters/                      # Controller, presenter, view model, gateway contracts
     frameworks/                    # Technology helpers, one entry point each
       design-system/               # Entry point to @adbayb/design-system
-      data-sources/                # Network data source factory
+      data-sources/                # Network data source base class
       react/                       # Dependency injection and hook contract
 ```
 
@@ -130,10 +130,10 @@ clean-architecture/src/
 
 The [shared directory](./clean-architecture/src/shared/) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
 
-- `shared/entities`: the entity and value object factories, guards, the `Result` type, and the id, price, and creation date value objects.
+- `shared/entities`: the `Entity` and `ValueObject` base classes, guards, the `Result` type, and the id, price, and creation date value objects.
 - `shared/use-cases`: the use case input, output, interactor, and boundary contracts.
-- `shared/adapters`: the controller, presenter, view model, entity gateway factory, and data source contracts.
-- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for the `@adbayb/design-system` UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source factory).
+- `shared/adapters`: the controller, presenter, view model, and data source contracts.
+- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for the `@adbayb/design-system` UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source base class).
 
 There is no root `shared/index.ts`: each layer is imported through its own entry point, and a layer only imports the same or an inner kernel layer (an entity cannot import the `Presenter` contract, a use case cannot import the controller contract).
 Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
@@ -158,8 +158,8 @@ Slices follow these rules:
 
 - A feature slice is independent: it never imports another feature slice.
 - An entity slice holds the stable contract other slices depend on: the entity, its gateway contract, and the provider that supplies the gateway.
-- Slices of a module are reached through two entry points: `entities/index.ts` for the inner-facing contract (types and entity factory), and the slice `index.ts` for the outer API (views, providers, hooks).
-- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/index.ts`; `frameworks/react` may also use a sibling **entity slice's** outer API (providers and hooks), never another feature slice's.
+- Slices of a module are reached through two entry points: the `entities/<entity>-entity.ts` file for the inner-facing contract (types and entity class), and the slice `index.ts` for the outer API (views, providers, hooks).
+- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/<entity>-entity.ts` file; `frameworks/react` may also use a sibling **entity slice's** outer API (providers and hooks), never another feature slice's.
 - A feature slice needs only the layers its capability requires (no entities of its own: it uses its entity slice's).
 
 ### Layers
@@ -183,7 +183,7 @@ Importing a file of the same layer, such as one framework file importing another
 | `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                          | React, design system                                  |
 | `frameworks/react`        | Every inner layer of the slice, every shared kernel layer, `shared/frameworks` | Nothing: it is the outermost layer                    |
 
-Contracts are owned by the inner layer: the use case defines the gateway and presenter interfaces, and the outer layers implement them.
+Contracts are owned by the inner layer: the entity slice defines the gateway contract, the use case boundaries define the presenter contract, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
 
 ### Modules, slices, and layers
@@ -192,11 +192,11 @@ Runtime calls cross outward through these interfaces while source dependencies p
 
 Modules, slices, and layers are three nested scopes, each with its own question and its own dependency rule:
 
-| Scope      | Groups                                               | Answers the question                  | Public entry point                                 | Dependency rule                                                                            | Example                                        |
-| ---------- | ---------------------------------------------------- | ------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| **Module** | Slices of one business capability area               | "Which part of the business is this?" | `modules/<module>/index.ts`                        | Modules never import each other; the host composes them                                    | `catalog`, `bookmark`                          |
-| **Slice**  | Everything needed by one capability or one entity    | "What does the application do?"       | `index.ts` (outer) and `entities/index.ts` (inner) | Feature slices never import each other; they share only through an entity slice's contract | `toggle-bookmark`, `get-products`, `product`   |
-| **Layer**  | Code with the same abstraction level, inside a slice | "How is this capability built?"       | Layer directories (no public entry point)          | The Clean Architecture dependency rule: source dependencies only point inward              | `use-cases/`, `adapters/`, `frameworks/react/` |
+| Scope      | Groups                                               | Answers the question                  | Public entry point                                           | Dependency rule                                                                            | Example                                        |
+| ---------- | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| **Module** | Slices of one business capability area               | "Which part of the business is this?" | `modules/<module>/index.ts`                                  | Modules never import each other; the host composes them                                    | `catalog`, `bookmark`                          |
+| **Slice**  | Everything needed by one capability or one entity    | "What does the application do?"       | `index.ts` (outer) and `entities/<entity>-entity.ts` (inner) | Feature slices never import each other; they share only through an entity slice's contract | `toggle-bookmark`, `get-products`, `product`   |
+| **Layer**  | Code with the same abstraction level, inside a slice | "How is this capability built?"       | Layer directories (no public entry point)                    | The Clean Architecture dependency rule: source dependencies only point inward              | `use-cases/`, `adapters/`, `frameworks/react/` |
 
 The rules are independent and do not substitute for each other: a slice importing another slice can still respect the layer direction, and a slice can be perfectly independent while breaking layer direction.
 
@@ -232,16 +232,16 @@ An entity slice such as `bookmark` has no use cases, and a feature slice has no 
 
 Each scope has only the patterns below; each keeps the scopes' members independent of one another.
 
-| Pattern (scope)                                                 | Use it for                           | Pros                                                         | Cons                                                                                                                   | Enforcement                                                                              |
-| --------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **Entity slice as the shared seam** (slice to slice)            | Shared data and state in a module    | Independent feature slices; one owner of the shared state    | A stable, costly-to-change dependency that must stay small; notifications are eventually consistent (ordering matters) | Lint and `architecture.test.ts`: only through `entities/index.ts` or its outer API       |
-| **Merge the slices** (slice to slice)                           | When no other pattern fits           | No cross-slice dependency; one place to change               | Wider use case input and loss of strict CQS (`toggle-bookmark` reads and changes state); slice grows                   | Not enforceable (design decision)                                                        |
-| **Host composition with a consumer-owned slot** (slice, module) | Placing one UI inside another        | Neither side knows the other; the consumer owns the contract | Wiring repeated per host and can drift; wrong wiring fails late                                                        | Lint and `architecture.test.ts` (no module or host imports); slot contract by convention |
-| **Mapping at the host** (module to module)                      | Data crossing a module boundary      | Modules keep their own language; a model change stays local  | The host knows a bit of both modules; business rules there would escape the modules                                    | `architecture.test.ts` (host imports public APIs only); trivial mapping by convention    |
-| **Shared kernel** (module to module)                            | Generic, domain-free building blocks | One implementation, no duplication                           | Every change needs sync with all consumers; a growing kernel couples modules                                           | Lint and `architecture.test.ts` (entry points, no module imports); size by convention    |
-| ~~Import a sibling feature slice~~ (slice to slice)             | Rejected                             | Simplest to write                                            | A change ripples into the other slice; the slice dependency graph grows                                                | `architecture.test.ts`                                                                   |
-| ~~Import another module~~ (module to module)                    | Rejected                             | No host wiring                                               | Same coupling at the context level; prevents extracting a module                                                       | Lint and `architecture.test.ts`                                                          |
-| ~~Global store or event bus~~ (any)                             | Rejected                             | Decoupled senders and receivers                              | Hidden coupling, implicit ordering, no static dependency to review                                                     | Not detectable (convention)                                                              |
+| Pattern (scope)                                                 | Use it for                           | Pros                                                         | Cons                                                                                                                   | Enforcement                                                                                  |
+| --------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Entity slice as the shared seam** (slice to slice)            | Shared data and state in a module    | Independent feature slices; one owner of the shared state    | A stable, costly-to-change dependency that must stay small; notifications are eventually consistent (ordering matters) | Lint and `architecture.test.ts`: only through `entities/<entity>-entity.ts` or its outer API |
+| **Merge the slices** (slice to slice)                           | When no other pattern fits           | No cross-slice dependency; one place to change               | Wider use case input and loss of strict CQS (`toggle-bookmark` reads and changes state); slice grows                   | Not enforceable (design decision)                                                            |
+| **Host composition with a consumer-owned slot** (slice, module) | Placing one UI inside another        | Neither side knows the other; the consumer owns the contract | Wiring repeated per host and can drift; wrong wiring fails late                                                        | Lint and `architecture.test.ts` (no module or host imports); slot contract by convention     |
+| **Mapping at the host** (module to module)                      | Data crossing a module boundary      | Modules keep their own language; a model change stays local  | The host knows a bit of both modules; business rules there would escape the modules                                    | `architecture.test.ts` (host imports public APIs only); trivial mapping by convention        |
+| **Shared kernel** (module to module)                            | Generic, domain-free building blocks | One implementation, no duplication                           | Every change needs sync with all consumers; a growing kernel couples modules                                           | Lint and `architecture.test.ts` (entry points, no module imports); size by convention        |
+| ~~Import a sibling feature slice~~ (slice to slice)             | Rejected                             | Simplest to write                                            | A change ripples into the other slice; the slice dependency graph grows                                                | `architecture.test.ts`                                                                       |
+| ~~Import another module~~ (module to module)                    | Rejected                             | No host wiring                                               | Same coupling at the context level; prevents extracting a module                                                       | Lint and `architecture.test.ts`                                                              |
+| ~~Global store or event bus~~ (any)                             | Rejected                             | Decoupled senders and receivers                              | Hidden coupling, implicit ordering, no static dependency to review                                                     | Not detectable (convention)                                                                  |
 
 To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability (accepting the loss of strict CQS).
 
@@ -252,12 +252,32 @@ All the rules above are checked by two tools:
 
 ### Components
 
+The building blocks follow the component diagram of the Clean Architecture book: the controller calls the use case through an input boundary, the use case presents through an output boundary, and it reaches data through a data access interface, so every runtime call that crosses a layer goes through an interface owned by the inner layer.
+
+![Component diagram](https://github.com/user-attachments/assets/ab153b72-981b-428f-a2b2-fad515e3acf9)
+
+| Diagram box                 | This repository                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| View                        | React view in `frameworks/react`, which triggers the controller                                          |
+| Controller                  | Class extending `Controller` in `adapters`                                                               |
+| Input Data                  | `UseCaseInputData`                                                                                       |
+| Input Boundary `<I>`        | `UseCaseInputBoundary`, implemented by the use case                                                      |
+| Use Case Interactor         | Class extending `UseCaseInteractor` in `use-cases`                                                       |
+| Output Data                 | `UseCaseOutputData`                                                                                      |
+| Output Boundary `<I>`       | `UseCaseOutputBoundary`, implemented by the presenter                                                    |
+| Presenter                   | Class extending `Presenter` in `adapters`                                                                |
+| View Model                  | `ViewModel` in `adapters`                                                                                |
+| Entities                    | Classes extending `Entity` in the entity slice's `entities`                                              |
+| Data Access Interface `<I>` | `<Entity>EntityGatewayBoundary`, owned by the entity slice and implemented by the entity gateway         |
+| Data Access                 | Class extending `EntityGateway` in `adapters`, which maps data transfer objects to entities (`toEntity`) |
+| Database                    | Data source behind `DataSourceBoundary` in `frameworks/data-sources`                                     |
+
 Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/ddd-part-2-tactical-domain-driven-design)):
 
-- Entities and Value Objects: built with `createEntityFactory` and `createValueObjectFactory`, validated by guards, and failing with a `Result` instead of throwing.
-- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters over a `DataSourceBoundary` that exchanges data transfer objects.
-- Use cases: interactors created by `UseCaseInteractorFactory`, with input and output data, and presenting through an output boundary.
-- Controllers, presenters, and view models: adapters typed with `ControllerFactory`, `PresenterFactory`, and `ViewModel`.
+- Entities and Value Objects: classes extending `Entity` and `ValueObject`, created by a static `create` method validated by guards, and failing with a `Result` instead of throwing.
+- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters by classes extending `EntityGateway` (which fixes their constructor to a `DataSourceBoundary`) that exchanges data transfer objects.
+- Use cases: interactors extending the `UseCaseInteractor` base class (which fixes their constructor to the entity gateway and the output boundary), with input and output data, and presenting through an output boundary.
+- Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
 - Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
 <br>
@@ -291,19 +311,299 @@ This approach to organizing source code will also work, but be aware of the pote
 It’s what I call the "Périphérique antipattern of ports and adapters". The city of Paris, France, has a ring road called the Boulevard Périphérique, which allows you to circumnavigate Paris without entering the complexities of the city.  
 Having all of your infrastructure code in a single source code tree means that it’s potentially possible for infrastructure code in one area of your application (e.g., a web controller) to directly call code in another area of your application (e.g., a database repository), without navigating through the domain. This is especially true if you’ve forgotten to apply appropriate access modifiers to that code.
 
-### Why prefer a functional programming style?
+### Why classes, and what would a functional implementation look like?
 
-This project prefers a functional programming style, using functions and composition for consistency with common React and Vue frontend patterns.
-Where practical, business rules are expressed as pure functions, with dependencies and I/O kept explicit, so they can be tested independently of the UI.
-Clean Architecture does not require a particular programming paradigm, and functions can encapsulate state through closures.
-Classes remain an option when an integration requires a class-based contract, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary), or a library requires an instance of a specific class.
+This implementation is **class-based**: every building block is a class extending a shared base class or implementing an inner-owned contract, and its dependencies are injected through the constructor. The base classes (`UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`) own that constructor, so its signature is fixed by their type arguments exactly as the functional `*Factory` types fixed the factory arguments.
+Clean Architecture does not require a particular programming paradigm: the layers and dependency rules stay the same with either style.
+Classes have been favored because this repository is a reference implementation, and they make its rules more visible and harder to break:
+
+- **The vocabulary maps one to one**: an interactor _implements_ an input boundary (through `UseCaseInteractor`), a presenter _implements_ an output boundary (through `Presenter`), a gateway _implements_ a contract, and an entity _extends_ `Entity`. The declaration states the role (`class GetProductsInteractor implements UseCaseInteractor`), so the code reads like the diagrams and translates directly to and from the Java, C#, or Kotlin examples of the literature.
+- **Dependency inversion is declared, not inferred**: `extends` and `implements` check the contract, including the injected dependencies, where the class is written, and an error points at the class rather than at a distant call site.
+- **Invariants cannot be bypassed**: a protected constructor (owned by `Entity` and `ValueObject`) makes the static `create` method, with its guards, the only way to build an entity or a value object. A structurally typed record can always be written by hand with the same shape and skip validation.
+- **Identity is nominal**: `instanceof` tells entities and value objects apart from look-alike objects, and a class with private members is not assignable from an object literal.
+- **State is explicit**: state kept across calls is a named `private` field (for example the last announcement of `ToggleBookmarkPresenter`) instead of a variable captured in a closure.
+- **Conventions are checkable**: `architecture.test.ts` verifies each file's role by its `extends` or `implements` clause, which is a stable textual signal, and rejects what would bypass the base classes (a constructor in an entity, interactor, controller, presenter, or gateway; an entity without a static `create`).
+- **Shared behavior has one home**: base classes (`Entity`, `ValueObject`, `UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`, `NetworkDataSource`) carry equality, the injected dependencies, the required mappers, and the HTTP client, without a dedicated factory helper per kind of building block.
+- **Tooling support**: editors navigate from a contract to its implementations, and dependencies are listed in one place, the base class type arguments.
+
+Classes stay an implementation detail of the inner layers and the data sources: React components, hooks, and providers remain functions and only instantiate the classes.
+
+The alternative is a **functional** implementation, where every building block is a factory function returning an object, with dependencies passed as arguments and state held in closures.
+It matches common React and Vue patterns and needs less ceremony.
+This repository used it before the class-based rewrite (for example commit `d38fe0e`), with shared `*Factory` types and `create*Factory` helpers that no longer exist in the shared kernel.
+Here is how the same building blocks look in each layer in both styles (the `catalog` module is used as the example).
+
+#### Enforcement per layer
+
+Each functional `*Factory` type fixed the arguments of a factory and the shape of the object it returned. The class-based implementation keeps both guarantees, through the base class signatures and contracts, checked by TypeScript, and through `architecture.test.ts` where a type cannot express the rule:
+
+| Layer                      | Functional guarantee                                                                                                           | Class-based enforcement                                                                                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Entities and value objects | `createEntityFactory` / `createValueObjectFactory`: the only way to build, returns a `Result`                                  | `extends Entity<Attributes>` / `ValueObject<Value>`, which own the protected constructor (so `new` fails outside the class and the attributes are fixed by the type argument); static `create`, no subclass constructor (checked by `architecture.test.ts` for entities) |
+| Use cases                  | `UseCaseInteractorFactory`: receives the entity gateway (`extends EntityGatewayBoundary`) and the presenter of the output data | `extends UseCaseInteractor<InputData, OutputData, EntityGateway extends EntityGatewayBoundary>`, which owns the constructor and an abstract `execute`                                                                                                                    |
+| Controllers                | `ControllerFactory`: receives the input boundary of the use case                                                               | `extends Controller<InputData>`, which owns the constructor and an abstract `execute` returning `Promise<void>`                                                                                                                                                          |
+| Presenters                 | `PresenterFactory`: receives the change handler of the view model                                                              | `extends Presenter<OutputData, ViewModel>`, which owns the constructor and an abstract `display`                                                                                                                                                                         |
+| Entity gateways            | `EntityGatewayFactory`: receives the data source, returns the gateway boundary                                                 | `extends EntityGateway<DataSource>` (owns the constructor, requires `toEntity` from the data source DTO) and `implements <Entity>EntityGatewayBoundary`                                                                                                                  |
+| Data sources               | `createNetworkDataSourceFactory`: receives the HTTP client, returns the data source boundary                                   | `extends NetworkDataSource<Dto, NetworkDto>`, which implements `DataSourceBoundary<Dto>` with abstract members, or `implements <Entity>DataSourceBoundary`                                                                                                               |
+| Hooks                      | `Hook`                                                                                                                         | `Hook` (unchanged: React code stays functional)                                                                                                                                                                                                                          |
+
+The subclasses of `UseCaseInteractor`, `Controller`, `Presenter`, and `EntityGateway` declare no constructor (checked by `architecture.test.ts`): a constructor would accept extra dependencies, which a factory type did not allow.
+
+#### Entities and value objects
+
+Classes extending `ValueObject<Value>` or `Entity<Attributes>`, which own a protected constructor: the static `create` method returning a `Result` is the only way to build one (construction is the only place where invariants are checked). An entity keeps its attributes frozen in a protected `attributes` field and exposes them through getters (the name follows Evans' Domain-Driven Design and avoids React's `props`):
+
+```ts
+export class PriceValueObject extends ValueObject<number> {
+	public static create(input: number): Result<PriceValueObject> {
+		const failedGuard = Guard.against(Guard.mustBeNonNegativeNumber(input));
+
+		return failedGuard ?? success(new PriceValueObject(input));
+	}
+}
+
+export class ProductEntity extends Entity<ProductEntityAttributes> {
+	public get title() {
+		return this.attributes.title;
+	}
+	// …
+
+	public static create(input: ProductEntityInput): Result<ProductEntity> {
+		// Guards, value objects, then `success(new ProductEntity({ id, title, price /* … */ }))`
+	}
+}
+```
+
+Functional alternative: a factory built with `createEntityFactory` (and `createValueObjectFactory` for value objects), returning a plain object that carries its own `isEqualTo`:
+
+```ts
+export const createPriceValueObject = createValueObjectFactory<Result<PriceValueObject>, number>(
+	(helpers, input) => {
+		const failedGuard = Guard.against(Guard.mustBeNonNegativeNumber(input));
+
+		if (failedGuard) {
+			return failedGuard;
+		}
+
+		const valueObject: PriceValueObject = {
+			isEqualTo: (value) => helpers.isEqualTo(valueObject, value),
+			value: input,
+		};
+
+		return success(valueObject);
+	},
+);
+
+export const createProductEntity = createEntityFactory<ProductEntity, ProductEntityInput>(
+	(helpers, { id, title, price /* … */ }) => {
+		// Guards, value objects, then:
+		const entity: ProductEntity = {
+			id: createIdValueObject(id),
+			title,
+			isEqualTo: (input) => helpers.isEqualTo(entity, input),
+			// …
+		};
+
+		return success(entity);
+	},
+);
+```
+
+#### Use cases
+
+Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor can only receive that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written:
+
+```ts
+export class GetProductsInteractor extends UseCaseInteractor<
+	GetProductsInputData,
+	GetProductsOutputData,
+	ProductEntityGatewayBoundary
+> {
+	public async execute({ query, sort }: GetProductsInputData) {
+		const results = await this.entityGateway.getMany();
+
+		this.presenter.display(/* filter by query, sort, and map entities to output data */);
+	}
+}
+```
+
+Functional alternative: a factory typed with `UseCaseInteractorFactory`, closing over its dependencies:
+
+```ts
+export const createGetProductsInteractor: UseCaseInteractorFactory<
+	GetProductsInteractor,
+	GetProductsInputData,
+	GetProductsOutputData,
+	ProductEntityGatewayBoundary
+> = (entityGateway, presenter) => {
+	return {
+		async execute({ query, sort }) {
+			const results = await entityGateway.getMany();
+
+			presenter.display(/* filter by query, sort, and map entities to output data */);
+		},
+	};
+};
+```
+
+#### Adapters (controllers, presenters, entity gateways)
+
+Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base classes, which own the constructor (the injected use case, view model change handler, and data source are fixed by the type arguments); the entity gateway also implements the contract owned by the entity slice:
+
+```ts
+export class GetProductsController extends Controller<GetProductsInputData> {
+	public async execute(input: GetProductsInputData) {
+		await this.useCase.execute(input);
+	}
+}
+
+export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetProductsViewModel> {
+	public display(input: GetProductsOutputData) {
+		this.onViewModelChange(/* map output data to view model */);
+	}
+}
+
+export class ProductEntityGateway
+	extends EntityGateway<ProductDataSourceBoundary>
+	implements ProductEntityGatewayBoundary
+{
+	public async getMany() {
+		const output = await this.dataSource.readMany();
+
+		return output.type === "failure"
+			? [output]
+			: output.payload.map((item) => this.toEntity(item));
+	}
+
+	public toEntity(input: ProductEntityInput) {
+		return ProductEntity.create(input);
+	}
+}
+```
+
+Functional alternative: factories typed with `ControllerFactory`, `PresenterFactory`, and `EntityGatewayFactory`:
+
+```ts
+export const createGetProductsController: ControllerFactory<
+	GetProductsController,
+	GetProductsInputData
+> = (useCase) => {
+	return {
+		async execute(input) {
+			await useCase.execute(input);
+		},
+	};
+};
+
+export const createGetProductsPresenter: PresenterFactory<
+	GetProductsPresenter,
+	GetProductsOutputData,
+	GetProductsViewModel
+> = (onViewModelChange) => {
+	return {
+		display(input) {
+			onViewModelChange(/* map output data to view model */);
+		},
+	};
+};
+
+export const createProductEntityGateway: EntityGatewayFactory<
+	ProductEntityGatewayBoundary,
+	ProductDataSourceBoundary
+> = (dataSource) => {
+	return {
+		async getMany() {
+			const output = await dataSource.readMany();
+
+			return output.type === "failure"
+				? [output]
+				: output.payload.map((item) => this.toEntity(item));
+		},
+		toEntity(input) {
+			return createProductEntity(input);
+		},
+	};
+};
+```
+
+#### Frameworks (data sources, providers, hooks)
+
+A class extending the shared `NetworkDataSource` base class, which owns the HTTP client and implements the data source contract of its DTO with abstract members (`create`, `delete`, `read`, `readMany`, and `toDto` from the network DTO), as the functional factory typed its returned object. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
+
+```ts
+export class ProductDummyJsonDataSource
+	extends NetworkDataSource<ProductDataSourceBoundaryDto, ProductDummyJsonDataSourceDto>
+	implements ProductDataSourceBoundary
+{
+	public constructor() {
+		super("https://dummyjson.com/products/");
+	}
+
+	public async readMany() {
+		const result = await this.client.get<{ products: ProductDummyJsonDataSourceDto[] }>("/");
+
+		return result.type === "failure"
+			? result
+			: success(result.payload.products.map((item) => this.toDto(item)));
+	}
+	// …
+}
+
+// Wiring: instances created once per hook or provider.
+const entityGateway = useMemo(() => new ProductEntityGateway(new ProductDummyJsonDataSource()), []);
+const presenter = useMemo(() => new GetProductsPresenter(setViewModel), []);
+```
+
+Functional alternative: a data source factory built with `createNetworkDataSourceFactory`, which receives the HTTP client:
+
+```ts
+export const createProductDummyJsonDataSource = createNetworkDataSourceFactory<
+	ProductDataSourceBoundary,
+	ProductDummyJsonDataSourceDto
+>("https://dummyjson.com/products/", (client) => {
+	return {
+		async readMany() {
+			const result = await client.get<{ products: ProductDummyJsonDataSourceDto[] }>("/");
+
+			return result.type === "failure"
+				? result
+				: success(result.payload.products.map((item) => this.toDto(item)));
+		},
+		// …
+	};
+});
+
+// Wiring: factories called once per hook or provider.
+const entityGateway = useMemo(
+	() => createProductEntityGateway(createProductDummyJsonDataSource()),
+	[],
+);
+const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
+```
+
+#### Trade-offs
+
+| Concern                 | Class-based (this implementation)                                                                                            | Functional                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Contracts               | Base classes fix the injected dependencies; `implements` checks the contract at the declaration                              | Factory types (`*Factory`) check the returned object       |
+| Dependencies            | Constructor injection owned by the base class, kept in protected fields                                                      | Function arguments, kept in closures                       |
+| State and encapsulation | Named `private` members on instances                                                                                         | Variables captured in closures                             |
+| Invariants              | Protected base constructor: static `create` is the only way in                                                               | Any object literal of the same shape passes the type check |
+| Identity                | Nominal (`instanceof`, private members)                                                                                      | Structural (duck-typed records)                            |
+| Shared behavior         | Base classes (`Entity`, `ValueObject`, `UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`, `NetworkDataSource`) | Higher-order factory helpers                               |
+| `this` binding          | Methods must not be detached from their instance (use an arrow property when handing one over)                               | No `this` (except `this.toEntity` in object literals)      |
+| Boilerplate             | Type arguments on `extends` (constructors live in the shared base classes)                                                   | Less ceremony, closer to React and Vue code                |
+
+Both approaches keep the same slices, layers, and dependency rules; only the per-file convention checked by `architecture.test.ts` would differ (`extends` here, `*Factory` types in the functional style).
+A functional style fits better in a product codebase where most code is React, building blocks rarely hold state, and brevity matters more than mirroring the literature. Whichever is chosen, use one style per codebase and enforce it.
+Classes remain mandatory anyway when a library requires one, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
 
 ### Could the modular monolith use separate packages?
 
 This project keeps the hosts, shared code, and modules in one application package.
 It is a modular monolith: modules organize the application by bounded context, while the application is deployed as one unit.
 The [Oxlint configuration](./oxlint.config.ts) uses [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) to enforce module and slice boundaries and check direct imports against Clean Architecture's layer dependency rules.
-Inner layers access another slice's entities through its `entities/index.ts`, rather than its outer-layer entry point.
+Inner layers access another slice's entities through its `entities/<entity>-entity.ts` file, rather than its outer-layer entry point.
 These checks do not analyze dependencies hidden behind public barrels or dynamic import paths computed at runtime.
 
 An alternative is to make the hosts, shared code, and each module separate workspace packages:

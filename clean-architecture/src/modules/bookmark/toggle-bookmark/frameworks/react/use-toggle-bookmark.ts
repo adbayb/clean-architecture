@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import type { Hook } from "../../../../../shared/frameworks/react";
 import { useBookmarkEntityGateway } from "../../../bookmark";
-import { createToggleBookmarkController } from "../../adapters/toggle-bookmark-controller";
-import type { ToggleBookmarkController } from "../../adapters/toggle-bookmark-controller";
-import { createToggleBookmarkPresenter } from "../../adapters/toggle-bookmark-presenter";
+import { ToggleBookmarkController } from "../../adapters/toggle-bookmark-controller";
+import { ToggleBookmarkPresenter } from "../../adapters/toggle-bookmark-presenter";
 import type { ToggleBookmarkViewModel } from "../../adapters/toggle-bookmark-view-model";
-import { createToggleBookmarkInteractor } from "../../use-cases/toggle-bookmark-use-case";
+import { ToggleBookmarkInteractor } from "../../use-cases/toggle-bookmark-use-case";
 
 export const useToggleBookmark: Hook<ToggleBookmarkController, ToggleBookmarkViewModel> = () => {
 	const { entityGateway } = useBookmarkEntityGateway();
@@ -16,15 +15,15 @@ export const useToggleBookmark: Hook<ToggleBookmarkController, ToggleBookmarkVie
 	});
 
 	const presenter = useMemo(() => {
-		return createToggleBookmarkPresenter(setViewModel);
+		return new ToggleBookmarkPresenter(setViewModel);
 	}, []);
 
 	const useCaseInteractor = useMemo(() => {
-		return createToggleBookmarkInteractor(entityGateway, presenter);
+		return new ToggleBookmarkInteractor(entityGateway, presenter);
 	}, [entityGateway, presenter]);
 
 	const controller = useMemo(() => {
-		return createToggleBookmarkController(useCaseInteractor);
+		return new ToggleBookmarkController(useCaseInteractor);
 	}, [useCaseInteractor]);
 
 	return useMemo(() => {

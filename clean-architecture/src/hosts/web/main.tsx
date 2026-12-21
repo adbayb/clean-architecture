@@ -4,37 +4,45 @@ import {
 	BookmarksView,
 } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
-import { Box, resetStyles } from "../../shared/frameworks/design-system";
-
-resetStyles();
+import {
+	Box,
+	DesignSystemProvider,
+	Page,
+	PageHeader,
+	Stack,
+} from "../../shared/frameworks/design-system";
 
 export const Main = () => {
 	return (
-		<BookmarkEntityGatewayProvider>
-			<Box
-				alignItems={{ base: "stretch", large: "flex-start" }}
-				display="flex"
-				flexDirection={{ base: "column", large: "row" }}
-				gap={{ base: 4, large: 2 }}
-			>
-				<Box
-					flexGrow={1}
-					minWidth={0}
-				>
-					<ProductEntityGatewayProvider>
-						<GetProductsView actionSlot={renderBookmarkAction} />
-					</ProductEntityGatewayProvider>
-				</Box>
-				<Box
-					flexShrink={0}
-					width={{ base: "100%", large: "400px" }}
-				>
-					<Box paddingHorizontal={4}>
-						<BookmarksView actionSlot={renderBookmarkAction} />
-					</Box>
-				</Box>
-			</Box>
-		</BookmarkEntityGatewayProvider>
+		<DesignSystemProvider language="en">
+			<BookmarkEntityGatewayProvider>
+				<Page>
+					<Stack
+						alignItems="stretch"
+						gap={8}
+					>
+						<Stack
+							alignItems="flex-start"
+							flexWrap="wrap"
+							gap={4}
+							justifyContent="space-between"
+							orientation="horizontal"
+						>
+							<PageHeader
+								title="Products"
+								description="Browse the catalog and keep the products you like in your bookmarks."
+							/>
+							<BookmarksView actionSlot={renderBookmarkAction} />
+						</Stack>
+						<Box width="100%">
+							<ProductEntityGatewayProvider>
+								<GetProductsView actionSlot={renderBookmarkAction} />
+							</ProductEntityGatewayProvider>
+						</Box>
+					</Stack>
+				</Page>
+			</BookmarkEntityGatewayProvider>
+		</DesignSystemProvider>
 	);
 };
 

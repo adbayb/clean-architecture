@@ -1,5 +1,5 @@
+import { useEffect } from "react";
 import { Button, VisuallyHidden } from "../../../../../shared/frameworks/design-system";
-import { useBookmarkChanges } from "../../../bookmark";
 import { useToggleBookmark } from "./use-toggle-bookmark";
 
 type BookmarkButtonProps = {
@@ -10,10 +10,14 @@ type BookmarkButtonProps = {
 export const BookmarkButton = ({ id, title }: BookmarkButtonProps) => {
 	const { controller, viewModel } = useToggleBookmark();
 
-	// Keeps the state in sync with bookmark changes made elsewhere (for example from the list).
-	useBookmarkChanges(() => {
+	// The use case keeps the state in sync with bookmark changes made elsewhere until `dispose`.
+	useEffect(() => {
 		void controller.execute({ id, title, intent: "check" });
-	});
+
+		return () => {
+			controller.dispose();
+		};
+	}, [controller, id, title]);
 
 	const isBookmarked = viewModel.type === "success" && viewModel.payload.isBookmarked;
 

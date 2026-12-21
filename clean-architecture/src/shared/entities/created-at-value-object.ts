@@ -1,21 +1,13 @@
-import type { ValueObject } from "./value-object";
-import { createValueObjectFactory } from "./value-object";
+import { ValueObject } from "./value-object";
 
-export type CreatedAtValueObject = ValueObject<Value>;
-
-type Value = string;
-
-/** Creates a creation date from an existing ISO date, or from the current time when omitted. */
-export const createCreatedAtValueObject = createValueObjectFactory<
-	CreatedAtValueObject,
-	undefined | Value
->((helpers, input) => {
-	const valueObject: CreatedAtValueObject = {
-		isEqualTo(value) {
-			return helpers.isEqualTo(valueObject, value);
-		},
-		value: input ?? new Date().toISOString(),
-	};
-
-	return valueObject;
-});
+export class CreatedAtValueObject extends ValueObject<string> {
+	/**
+	 * Creates a creation date from an existing ISO date, or from the current time when omitted.
+	 *
+	 * @param input - The existing ISO date.
+	 * @returns The creation date value object.
+	 */
+	public static create(input?: string) {
+		return new CreatedAtValueObject(input ?? new Date().toISOString());
+	}
+}

@@ -1,39 +1,34 @@
-import {
-	Guard,
-	createEntityFactory,
-	createIdValueObject,
-	success,
-} from "../../../../shared/entities";
-import type {
-	Entity,
-	EntityGatewayBoundary,
-	IdValueObject,
-	Result,
-} from "../../../../shared/entities";
-
-/**
- * A bookmark is identified by the identifier of the bookmarked product: a product can be bookmarked
- * at most once.
- */
-export type BookmarkEntity = Entity<{
-	id: IdValueObject;
-	title: string;
-}>;
-
-export type BookmarkEntityFactoryInput = {
-	id: string;
-	title: string;
-};
+import { Entity, Guard, IdValueObject, success } from "../../../../shared/entities";
+import type { EntityGatewayBoundary, Result } from "../../../../shared/entities";
 
 export type BookmarkEntityGatewayBoundary = EntityGatewayBoundary<{
 	create: (entity: BookmarkEntity) => Promise<Result<BookmarkEntity>>;
 	getMany: () => Promise<Result<BookmarkEntity>[]>;
 	remove: (id: string) => Promise<Result<boolean>>;
-	toEntity: (input: BookmarkEntityFactoryInput) => Result<BookmarkEntity>;
+	subscribe: (listener: () => void) => () => void;
+	toEntity: (input: BookmarkEntityInput) => Result<BookmarkEntity>;
 }>;
 
-export const createBookmarkEntity = createEntityFactory<BookmarkEntity, BookmarkEntityFactoryInput>(
-	(helpers, { id, title }) => {
+export type BookmarkEntityInput = {
+	id: string;
+	title: string;
+};
+
+type BookmarkEntityAttributes = {
+	id: IdValueObject;
+	title: string;
+};
+
+/**
+ * A bookmark is identified by the identifier of the bookmarked product: a product can be bookmarked
+ * at most once.
+ */
+export class BookmarkEntity extends Entity<BookmarkEntityAttributes> {
+	public get title() {
+		return this.attributes.title;
+	}
+
+	public static create({ id, title }: BookmarkEntityInput): Result<BookmarkEntity> {
 		const failedGuard = Guard.against(
 			Guard.mustBeNonEmptyString(id),
 			Guard.mustBeNonEmptyString(title),
@@ -44,14 +39,6 @@ export const createBookmarkEntity = createEntityFactory<BookmarkEntity, Bookmark
 			return failedGuard;
 		}
 
-		const entity: BookmarkEntity = {
-			id: createIdValueObject(id),
-			title,
-			isEqualTo(input) {
-				return helpers.isEqualTo(entity, input);
-			},
-		};
-
-		return success(entity);
-	},
-);
+		return success(new BookmarkEntity({ id: IdValueObject.create(id), title }));
+	}
+}

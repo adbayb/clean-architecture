@@ -1,17 +1,65 @@
-import { describe, expect, test, vi } from "vitest";
-import { createGetProductsController } from "./get-products-controller";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { GetProductsController } from "./get-products-controller";
 
-describe(createGetProductsController, () => {
-	test("should execute the use case", async () => {
+describe(GetProductsController, () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	test("should execute the use case immediately on the first call", async () => {
 		const useCase = { execute: vi.fn().mockResolvedValue(undefined) };
+		const input = { query: "coffee", sort: "ascending" } as const;
+		const result = new GetProductsController(useCase).execute(input);
 
-		await createGetProductsController(useCase).execute({});
-		expect(useCase.execute).toHaveBeenCalledExactlyOnceWith({});
+		await vi.advanceTimersByTimeAsync(0);
+		await result;
+		expect(useCase.execute).toHaveBeenCalledExactlyOnceWith(input);
+	});
+
+	test("should only execute the latest query once the user stops typing", async () => {
+		const useCase = { execute: vi.fn().mockResolvedValue(undefined) };
+		const controller = new GetProductsController(useCase);
+		const initial = controller.execute({ query: "", sort: "default" });
+
+		await vi.advanceTimersByTimeAsync(0);
+		await initial;
+
+		const calls = [
+			controller.execute({ query: "c", sort: "default" }),
+			controller.execute({ query: "co", sort: "default" }),
+			controller.execute({ query: "cof", sort: "default" }),
+		];
+
+		await vi.advanceTimersByTimeAsync(300);
+		await Promise.all(calls);
+		expect(useCase.execute).toHaveBeenCalledTimes(2);
+		expect(useCase.execute).toHaveBeenLastCalledWith({ query: "cof", sort: "default" });
+	});
+
+	test("should execute a sort change without waiting", async () => {
+		const useCase = { execute: vi.fn().mockResolvedValue(undefined) };
+		const controller = new GetProductsController(useCase);
+		const first = controller.execute({ query: "tea", sort: "default" });
+
+		await vi.advanceTimersByTimeAsync(0);
+		await first;
+
+		const second = controller.execute({ query: "tea", sort: "ascending" });
+
+		await vi.advanceTimersByTimeAsync(0);
+		await second;
+		expect(useCase.execute).toHaveBeenLastCalledWith({ query: "tea", sort: "ascending" });
 	});
 
 	test("should not leak the use case output", async () => {
 		const useCase = { execute: vi.fn().mockResolvedValue("leak") };
+		const result = new GetProductsController(useCase).execute({ query: "", sort: "default" });
 
-		await expect(createGetProductsController(useCase).execute({})).resolves.toBeUndefined();
+		await vi.advanceTimersByTimeAsync(0);
+		await expect(result).resolves.toBeUndefined();
 	});
 });
