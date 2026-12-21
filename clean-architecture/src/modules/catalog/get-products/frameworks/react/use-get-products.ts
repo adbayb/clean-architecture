@@ -8,7 +8,11 @@ import { GetProductsInteractor } from "../../use-cases/get-products-use-case";
 
 export const useGetProducts: Hook<GetProductsController, GetProductsViewModel> = () => {
 	const { entityGateway } = useProductEntityGateway();
-	const [viewModel, setViewModel] = useState<GetProductsViewModel>([]);
+
+	const [viewModel, setViewModel] = useState<GetProductsViewModel>({
+		payload: { errors: [], isLoading: true, products: [] },
+		type: "success",
+	});
 
 	const presenter = useMemo(() => {
 		return new GetProductsPresenter(setViewModel);

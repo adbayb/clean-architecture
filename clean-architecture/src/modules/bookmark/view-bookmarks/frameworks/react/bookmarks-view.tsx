@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import {
 	Box,
+	Callout,
+	Button,
+	Drawer,
 	List,
 	Stack,
 	Typography,
@@ -15,6 +18,7 @@ type BookmarksViewProps = {
 
 export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	const { controller, viewModel } = useViewBookmarks();
+	const [isOpen, setIsOpen] = useState(false);
 
 	useEffect(() => {
 		void controller.execute();
@@ -33,50 +37,67 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	});
 
 	return (
-		<Stack
-			alignItems="stretch"
-			gap={16}
-			paddingVertical={12}
-		>
-			<Typography variant="title">Bookmarks</Typography>
+		<>
+			<Button
+				onPress={() => {
+					setIsOpen(true);
+				}}
+				variant="secondary"
+			>
+				{`Bookmarks (${bookmarks.length})`}
+			</Button>
 			<VisuallyHidden>
 				<output>{bookmarks.length} bookmarks.</output>
 			</VisuallyHidden>
-			{errors.length > 0 && <Typography variant="body">{errors.join("; ")}</Typography>}
-			{bookmarks.length === 0 ? (
-				<Typography variant="body">No bookmarks yet.</Typography>
-			) : (
-				<List
-					items={bookmarks}
-					renderItem={({ id, title }) => {
-						return (
-							<Stack
-								alignItems="center"
-								gap={4}
-								justifyContent="space-between"
-								orientation="horizontal"
-								paddingVertical={3}
-							>
-								<Box minWidth={0}>
-									<Typography variant="body">
-										<Box
-											as="span"
-											display="block"
-											overflow="hidden"
-											unsafe_style={{ textOverflow: "ellipsis" }}
-											whiteSpace="nowrap"
-										>
-											{title}
+			<Drawer
+				title="Bookmarks"
+				isOpen={isOpen}
+				onClose={() => {
+					setIsOpen(false);
+				}}
+			>
+				<Stack
+					alignItems="stretch"
+					gap={4}
+				>
+					{errors.length > 0 && <Callout variant="danger">{errors.join("; ")}</Callout>}
+					{bookmarks.length === 0 ? (
+						<Typography variant="caption">
+							No bookmarks yet. Bookmark a product to find it back here.
+						</Typography>
+					) : (
+						<List
+							items={bookmarks}
+							renderItem={({ id, title }) => {
+								return (
+									<Stack
+										alignItems="center"
+										gap={6}
+										justifyContent="space-between"
+										orientation="horizontal"
+										paddingVertical={3}
+									>
+										<Box minWidth={0}>
+											<Typography variant="body">
+												<Box
+													as="span"
+													display="block"
+													overflow="hidden"
+													unsafe_style={{ textOverflow: "ellipsis" }}
+													whiteSpace="nowrap"
+												>
+													{title}
+												</Box>
+											</Typography>
 										</Box>
-									</Typography>
-								</Box>
-								<Box flexShrink={0}>{actionSlot({ id, title })}</Box>
-							</Stack>
-						);
-					}}
-					withSeparator
-				/>
-			)}
-		</Stack>
+										<Box flexShrink={0}>{actionSlot({ id, title })}</Box>
+									</Stack>
+								);
+							}}
+						/>
+					)}
+				</Stack>
+			</Drawer>
+		</>
 	);
 };

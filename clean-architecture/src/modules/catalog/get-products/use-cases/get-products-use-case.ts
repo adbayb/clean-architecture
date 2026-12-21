@@ -11,12 +11,19 @@ export type GetProductsInputData = UseCaseInputData<{
 }>;
 
 export type GetProductsOutputData = UseCaseOutputData<{
-	id: string;
-	title: string;
-	brand: string | undefined;
-	price: number;
-	thumbnail: string;
-}>[];
+	failures: Error[];
+	/** Whether a request is pending: the previous `products` and `failures` are presented meanwhile. */
+	isLoading: boolean;
+	products: {
+		id: string;
+		title: string;
+		brand: string | undefined;
+		price: number;
+		thumbnail: string;
+	}[];
+}>;
+
+type GetProductsPayload = Extract<GetProductsOutputData, { type: "success" }>["payload"];
 
 export class GetProductsInteractor extends UseCaseInteractor<
 	GetProductsInputData,
@@ -29,10 +36,19 @@ export class GetProductsInteractor extends UseCaseInteractor<
 	 */
 	private latestRequest = 0;
 
+	/* What the last settled request presented: it stays displayed while the next one is pending. */
+	private settled: Pick<GetProductsPayload, "failures" | "products"> = {
+		failures: [],
+		products: [],
+	};
+
 	public async execute({ query, sort }: GetProductsInputData) {
 		this.latestRequest += 1;
 
 		const request = this.latestRequest;
+
+		this.present({ ...this.settled, isLoading: true });
+
 		const results = await this.entityGateway.getMany();
 
 		if (request !== this.latestRequest) {
@@ -40,34 +56,31 @@ export class GetProductsInteractor extends UseCaseInteractor<
 		}
 
 		const searchTerm = query.trim().toLowerCase();
-		const products: ProductEntity[] = [];
-		const failures: GetProductsOutputData = [];
+		const matchingProducts: ProductEntity[] = [];
+		const failures: Error[] = [];
 
 		results.forEach(({ payload, type }) => {
 			if (type === "failure") {
-				failures.push({ payload, type: "failure" });
+				failures.push(payload);
 			} else if (this.matches(payload, searchTerm)) {
-				products.push(payload);
+				matchingProducts.push(payload);
 			}
 		});
 
-		const presenterInput: GetProductsOutputData = [
-			...this.sort(products, sort).map((product) => {
+		this.settled = {
+			failures,
+			products: this.sort(matchingProducts, sort).map((product) => {
 				return {
-					payload: {
-						id: product.id.value,
-						title: product.title,
-						brand: product.brand,
-						price: product.price.value,
-						thumbnail: product.thumbnail,
-					},
-					type: "success" as const,
+					id: product.id.value,
+					title: product.title,
+					brand: product.brand,
+					price: product.price.value,
+					thumbnail: product.thumbnail,
 				};
 			}),
-			...failures,
-		];
+		};
 
-		this.presenter.display(presenterInput);
+		this.present({ ...this.settled, isLoading: false });
 	}
 
 	private matches({ title, brand }: ProductEntity, searchTerm: string) {
@@ -75,6 +88,10 @@ export class GetProductsInteractor extends UseCaseInteractor<
 			title.toLocaleUpperCase().toLowerCase().includes(searchTerm) ||
 			brand?.toLowerCase().includes(searchTerm) === true
 		);
+	}
+
+	private present(payload: GetProductsPayload) {
+		this.presenter.display({ payload, type: "success" });
 	}
 
 	private sort(products: ProductEntity[], sort: GetProductsInputData["sort"]) {

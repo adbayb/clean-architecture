@@ -38,10 +38,12 @@ const getTitles = async (results: Parameters<typeof setUp>[0], input: Input) => 
 
 	await interactor.execute(input);
 
-	const [output] = presenter.display.mock.calls[0] as [{ payload: { title: string } }[]];
+	const [output] = presenter.display.mock.lastCall as [
+		{ payload: { products: { title: string }[] } },
+	];
 
-	return output.map(({ payload }) => {
-		return payload.title;
+	return output.payload.products.map(({ title }) => {
+		return title;
 	});
 };
 
@@ -56,13 +58,39 @@ describe(GetProductsInteractor, () => {
 
 		await interactor.execute({ query: "", sort: "default" });
 
-		expect(presenter.display).toHaveBeenCalledExactlyOnceWith([
-			{
-				payload: { id: "1", title: "Coffee", brand: "Acme", price: 20, thumbnail: "image" },
-				type: "success",
+		expect(presenter.display).toHaveBeenNthCalledWith(1, {
+			payload: { failures: [], isLoading: true, products: [] },
+			type: "success",
+		});
+
+		expect(presenter.display).toHaveBeenNthCalledWith(2, {
+			payload: {
+				failures: [error],
+				isLoading: false,
+				products: [
+					{ id: "1", title: "Coffee", brand: "Acme", price: 20, thumbnail: "image" },
+				],
 			},
-			{ payload: error, type: "failure" },
-		]);
+			type: "success",
+		});
+	});
+
+	test("should keep presenting the previous products while the next request is pending", async () => {
+		const { interactor, presenter } = setUp([success(coffee)]);
+
+		await interactor.execute({ query: "", sort: "default" });
+		await interactor.execute({ query: "tea", sort: "default" });
+
+		expect(presenter.display).toHaveBeenNthCalledWith(3, {
+			payload: {
+				failures: [],
+				isLoading: true,
+				products: [
+					{ id: "1", title: "Coffee", brand: "Acme", price: 20, thumbnail: "image" },
+				],
+			},
+			type: "success",
+		});
 	});
 
 	test("should match title or brand without case or surrounding whitespace", async () => {
@@ -128,11 +156,29 @@ describe(GetProductsInteractor, () => {
 		resolvers[0]?.([success(coffee)]);
 		await Promise.all([first, second]);
 
-		expect(presenter.display).toHaveBeenCalledExactlyOnceWith([
-			{
-				payload: { id: "2", title: "Tea", brand: "Garden", price: 3, thumbnail: "image" },
-				type: "success",
-			},
+		const settled = presenter.display.mock.calls.filter(([{ payload }]) => {
+			return !(payload as { isLoading: boolean }).isLoading;
+		});
+
+		expect(settled).toStrictEqual([
+			[
+				{
+					payload: {
+						failures: [],
+						isLoading: false,
+						products: [
+							{
+								id: "2",
+								title: "Tea",
+								brand: "Garden",
+								price: 3,
+								thumbnail: "image",
+							},
+						],
+					},
+					type: "success",
+				},
+			],
 		]);
 	});
 });
