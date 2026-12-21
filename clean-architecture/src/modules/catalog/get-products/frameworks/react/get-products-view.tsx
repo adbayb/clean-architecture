@@ -14,6 +14,7 @@ import {
 } from "../../../../../shared/frameworks/design-system";
 import { useGetProducts } from "./use-get-products";
 
+const blankLine = "\u00A0";
 const skeletonKeys = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 type GetProductsViewProps = {
@@ -43,12 +44,24 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 					minColumnWidth="220px"
 				>
 					{skeletonKeys.map((key) => {
+						// Same structure as a product card (blank header lines, image, action) for the same size.
 						return (
-							<Skeleton
+							<Card
 								key={key}
-								height="320px"
-								width="100%"
-							/>
+								title={blankLine}
+								eyebrow={blankLine}
+								footer={
+									<Skeleton
+										height="40px"
+										width="100%"
+									/>
+								}
+							>
+								<Skeleton
+									height="200px"
+									width="100%"
+								/>
+							</Card>
 						);
 					})}
 				</Grid>
