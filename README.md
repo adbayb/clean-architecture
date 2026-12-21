@@ -32,7 +32,7 @@ Second-level directories follow the Clean Architecture layers; lint rules check 
 
 The web host displays a catalog of products retrieved from [DummyJSON](https://dummyjson.com/).
 The catalog module loads products and lets users search by title or brand and sort by price.
-Search and sorting operate on the products already loaded, not the entire remote catalog.
+The get products use case receives the search query and the sort direction as input data, so each change runs it again: it reads the products through the entity gateway, filters and sorts them, and the presenter formats the result.
 The bookmark module lets users toggle a bookmark on a product and view the bookmark list, where each bookmark can be toggled off, through an entity gateway.
 The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
 
@@ -419,10 +419,10 @@ export class GetProductsInteractor extends UseCaseInteractor<
 	GetProductsOutputData,
 	ProductEntityGatewayBoundary
 > {
-	public async execute() {
+	public async execute({ query, sort }: GetProductsInputData) {
 		const results = await this.entityGateway.getMany();
 
-		this.presenter.display(/* map entities to output data */);
+		this.presenter.display(/* filter by query, sort, and map entities to output data */);
 	}
 }
 ```
@@ -437,10 +437,10 @@ export const createGetProductsInteractor: UseCaseInteractorFactory<
 	ProductEntityGatewayBoundary
 > = (entityGateway, presenter) => {
 	return {
-		async execute() {
+		async execute({ query, sort }) {
 			const results = await entityGateway.getMany();
 
-			presenter.display(/* map entities to output data */);
+			presenter.display(/* filter by query, sort, and map entities to output data */);
 		},
 	};
 };
@@ -452,8 +452,8 @@ Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base
 
 ```ts
 export class GetProductsController extends Controller<GetProductsInputData> {
-	public async execute() {
-		await this.useCase.execute({});
+	public async execute(input: GetProductsInputData) {
+		await this.useCase.execute(input);
 	}
 }
 
@@ -489,8 +489,8 @@ export const createGetProductsController: ControllerFactory<
 	GetProductsInputData
 > = (useCase) => {
 	return {
-		async execute() {
-			await useCase.execute({});
+		async execute(input) {
+			await useCase.execute(input);
 		},
 	};
 };

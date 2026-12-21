@@ -530,6 +530,28 @@ const findInvalidDataSources = (slicePath: string) => {
 		});
 };
 
+// Behavior lives in classes: a source file of these layers without a class is a standalone function.
+const classBasedLayers = ["adapters", "use-cases"];
+
+const findStandaloneBehaviors = (slicePath: string) => {
+	return classBasedLayers
+		.flatMap((layer) => {
+			const path = join(slicePath, layer);
+
+			return existsSync(path) ? listSourceFiles(path) : [];
+		})
+		.filter((file) => {
+			return (
+				!file.endsWith(".test.ts") &&
+				!file.endsWith("-view-model.ts") &&
+				!/^(?:export )?(?:abstract )?class /mu.test(readFileSync(file, "utf8"))
+			);
+		})
+		.map((file) => {
+			return relative(slicePath, file);
+		});
+};
+
 const slices = listDirectories(modulesRoot).flatMap((moduleName) => {
 	return listDirectories(join(modulesRoot, moduleName)).map((name) => {
 		const path = join(modulesRoot, moduleName, name);
@@ -604,6 +626,14 @@ describe("module conventions", () => {
 			}),
 	)("should implement the data source contract in %s", (_label, slice) => {
 		expect(findInvalidDataSources(slice.path)).toStrictEqual([]);
+	});
+
+	test.each(
+		slices.map((slice) => {
+			return [slice.label, slice] as const;
+		}),
+	)("should keep behaviors in classes in %s", (_label, slice) => {
+		expect(findStandaloneBehaviors(slice.path)).toStrictEqual([]);
 	});
 
 	test.each(

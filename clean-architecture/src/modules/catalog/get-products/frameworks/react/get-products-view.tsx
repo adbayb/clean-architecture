@@ -10,8 +10,6 @@ import {
 	TextInput,
 	Typography,
 } from "../../../../../shared/frameworks/design-system";
-import { searchProducts } from "../../adapters/search-products";
-import { sortProductsByPrice } from "../../adapters/sort-products";
 import { useGetProducts } from "./use-get-products";
 
 type GetProductsViewProps = {
@@ -27,16 +25,13 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 		return type === "success" ? [payload] : [];
 	});
 
-	const matches = searchProducts(products, query);
-	const visibleProducts = sort === "default" ? matches : sortProductsByPrice(matches, sort);
-
 	const errors = viewModel.flatMap(({ payload, type }) => {
 		return type === "failure" ? [payload] : [];
 	});
 
 	useEffect(() => {
-		void controller.execute();
-	}, [controller]);
+		void controller.execute({ query, sort });
+	}, [controller, query, sort]);
 
 	return (
 		<Stack
@@ -80,7 +75,7 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 				gap={4}
 				minColumnWidth="272px"
 			>
-				{visibleProducts.map(({ id, title, formattedPrice, formattedTitle, thumbnail }) => {
+				{products.map(({ id, title, formattedPrice, formattedTitle, thumbnail }) => {
 					return (
 						<Card
 							key={id}

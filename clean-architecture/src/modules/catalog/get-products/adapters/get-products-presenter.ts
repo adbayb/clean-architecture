@@ -14,30 +14,30 @@ export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetPr
 				};
 			}
 
-			return { payload: formatProduct(payload), type: "success" };
+			return { payload: this.formatProduct(payload), type: "success" };
 		});
 
 		this.onViewModelChange(viewModel);
 	}
-}
 
-const formatProduct = ({
-	id,
-	title,
-	brand,
-	price,
-	thumbnail,
-}: Extract<GetProductOutputData, { type: "success" }>["payload"]) => {
-	return {
+	private formatProduct({
 		id,
 		title,
 		brand,
-		formattedPrice: new Intl.NumberFormat("en-US", {
-			currency: "USD",
-			style: "currency",
-		}).format(price),
-		formattedTitle: title.toLocaleUpperCase(),
 		price,
 		thumbnail,
-	};
-};
+	}: Extract<GetProductOutputData, { type: "success" }>["payload"]) {
+		return {
+			id,
+			title,
+			brand,
+			formattedPrice: new Intl.NumberFormat("en-US", {
+				currency: "USD",
+				style: "currency",
+			}).format(price),
+			formattedTitle: title.toLocaleUpperCase(),
+			price,
+			thumbnail,
+		};
+	}
+}
