@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { ReactElement } from "react";
 import {
 	Box,
@@ -6,7 +7,6 @@ import {
 	Typography,
 	VisuallyHidden,
 } from "../../../../../shared/frameworks/design-system";
-import { useBookmarkChanges } from "../../../bookmark";
 import { useViewBookmarks } from "./use-view-bookmarks";
 
 type BookmarksViewProps = {
@@ -16,9 +16,13 @@ type BookmarksViewProps = {
 export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 	const { controller, viewModel } = useViewBookmarks();
 
-	useBookmarkChanges(() => {
+	useEffect(() => {
 		void controller.execute();
-	});
+
+		return () => {
+			controller.dispose();
+		};
+	}, [controller]);
 
 	const bookmarks = viewModel.flatMap(({ payload, type }) => {
 		return type === "success" ? [payload] : [];

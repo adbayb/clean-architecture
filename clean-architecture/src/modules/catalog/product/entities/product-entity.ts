@@ -11,6 +11,7 @@ import type { EntityGatewayBoundary, Result } from "../../../../shared/entities"
 export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
 	getMany: () => Promise<Result<ProductEntity>[]>;
 	getOne: (id: string) => Promise<Result<ProductEntity>>;
+	subscribe: (listener: () => void) => () => void;
 	toEntity: (input: ProductEntityInput) => Result<ProductEntity>;
 }>;
 

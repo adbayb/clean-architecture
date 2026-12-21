@@ -24,7 +24,33 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	ToggleBookmarkOutputData,
 	BookmarkEntityGatewayBoundary
 > {
-	public async execute({ id, title, intent }: ToggleBookmarkInputData) {
+	private unsubscribe: (() => void) | undefined;
+
+	private watched: Pick<ToggleBookmarkInputData, "id" | "title"> | undefined;
+
+	public override dispose() {
+		this.unsubscribe?.();
+		this.unsubscribe = undefined;
+		this.watched = undefined;
+	}
+
+	/*
+	 * Runs the intent, then checks the bookmark again after every change made elsewhere (for
+	 * example from the list) until `dispose`, so the presented state stays in sync.
+	 */
+	public async execute(input: ToggleBookmarkInputData) {
+		this.watched = { id: input.id, title: input.title };
+
+		this.unsubscribe ??= this.entityGateway.subscribe(() => {
+			if (this.watched) {
+				void this.run({ ...this.watched, intent: "check" });
+			}
+		});
+
+		await this.run(input);
+	}
+
+	private async run({ id, title, intent }: ToggleBookmarkInputData) {
 		const results = await this.entityGateway.getMany();
 
 		const failed = results.find((result) => {

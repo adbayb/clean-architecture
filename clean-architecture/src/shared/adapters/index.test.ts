@@ -42,6 +42,17 @@ describe("adapters base classes", () => {
 		expect(execute).toHaveBeenCalledExactlyOnceWith({ id: "1" });
 	});
 
+	test("should release what the use case keeps alive on dispose", () => {
+		const dispose = vi.fn<() => void>();
+
+		new TestController({ dispose, execute: vi.fn() }).dispose();
+		expect(dispose).toHaveBeenCalledExactlyOnceWith();
+
+		expect(() => {
+			new TestController({ execute: vi.fn() }).dispose();
+		}).not.toThrow();
+	});
+
 	test("should inject the view model change handler into a presenter", () => {
 		const onViewModelChange = vi.fn<(input: Model) => void>();
 
@@ -61,6 +72,26 @@ describe("adapters base classes", () => {
 		await expect(new TestEntityGateway(dataSource).readMany()).resolves.toStrictEqual(
 			success([{ id: "1" }]),
 		);
+	});
+
+	test("should subscribe through an observable data source and ignore the others", () => {
+		const unsubscribe = vi.fn<() => void>();
+		const listener = vi.fn<() => void>();
+		const subscribe = vi.fn().mockReturnValue(unsubscribe);
+		const observable = new TestEntityGateway({ subscribe } as unknown as TestDataSource);
+
+		expect(observable.subscribe(listener)).toBe(unsubscribe);
+		expect(subscribe).toHaveBeenCalledExactlyOnceWith(listener);
+
+		const unsubscribeNothing = new TestEntityGateway({} as unknown as TestDataSource).subscribe(
+			listener,
+		);
+
+		expect(() => {
+			unsubscribeNothing();
+		}).not.toThrow();
+
+		expect(listener).not.toHaveBeenCalled();
 	});
 
 	test("should fix the constructor of each building block to its contract", () => {

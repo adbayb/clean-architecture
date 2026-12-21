@@ -5,6 +5,7 @@ export type BookmarkEntityGatewayBoundary = EntityGatewayBoundary<{
 	create: (entity: BookmarkEntity) => Promise<Result<BookmarkEntity>>;
 	getMany: () => Promise<Result<BookmarkEntity>[]>;
 	remove: (id: string) => Promise<Result<boolean>>;
+	subscribe: (listener: () => void) => () => void;
 	toEntity: (input: BookmarkEntityInput) => Result<BookmarkEntity>;
 }>;
 
@@ -13,11 +14,16 @@ export type BookmarkEntityInput = {
 	title: string;
 };
 
+type BookmarkEntityAttributes = {
+	id: IdValueObject;
+	title: string;
+};
+
 /**
  * A bookmark is identified by the identifier of the bookmarked product: a product can be bookmarked
  * at most once.
  */
-export class BookmarkEntity extends Entity<{ id: IdValueObject; title: string }> {
+export class BookmarkEntity extends Entity<BookmarkEntityAttributes> {
 	public get title() {
 		return this.attributes.title;
 	}

@@ -15,5 +15,10 @@ export abstract class Controller<InputData extends UseCaseInputData> {
 		this.useCase = useCase;
 	}
 
+	/** Releases what the use case keeps alive: views call it when they stop displaying the result. */
+	public dispose(): void {
+		this.useCase.dispose?.();
+	}
+
 	public abstract execute(input: InputData): Promise<void>;
 }

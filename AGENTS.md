@@ -43,8 +43,9 @@ is the product: a new module must look like the existing ones, not like a simpli
   contract is `Promise<void>`), and the same applies to any `void` contract that delegates to async
   work. Views call hooks, not use cases: a hook
   only wires gateway, interactor, presenter and controller and returns `{ controller, viewModel }`,
-  and the view triggers `controller.execute` (in an effect, or `useBookmarkChanges`-style helpers
-  exposed by the entity slice to refresh on changes).
+  and the view triggers `controller.execute` in an effect and `controller.dispose` on its cleanup.
+  A use case keeping a view in sync with changes (a subscription through the entity gateway)
+  releases it in `dispose`: change notification is use case behavior, not a React helper.
 - Feature slices never import each other (checked by `architecture.test.ts`). Share data and state
   through the entity slice (contract and provider), compose UI through host slots, or merge the
   slices if they are one capability. See the README section "Modules, slices, and

@@ -20,10 +20,30 @@ const createGateway = ({
 			}),
 		),
 		remove: vi.fn().mockResolvedValue(removed),
+		subscribe: vi.fn().mockReturnValue(vi.fn()),
 		toEntity(input: { id: string; title: string }) {
 			return BookmarkEntity.create(input);
 		},
 	} as unknown as BookmarkEntityGatewayBoundary;
+};
+
+const createSubscription = () => {
+	const listeners = new Set<() => void>();
+	const unsubscribe = vi.fn<() => void>();
+
+	return {
+		notify: () => {
+			listeners.forEach((listener) => {
+				listener();
+			});
+		},
+		subscribe: vi.fn((listener: () => void) => {
+			listeners.add(listener);
+
+			return unsubscribe;
+		}),
+		unsubscribe,
+	};
 };
 
 const input = { id: "1", title: "Tea" } as const;
@@ -145,4 +165,29 @@ describe(ToggleBookmarkInteractor, () => {
 			});
 		},
 	);
+
+	test("should check the bookmark again after each change until disposed", async () => {
+		const { notify, subscribe, unsubscribe } = createSubscription();
+		const gateway = createGateway({ bookmarks: [entity] });
+
+		vi.mocked(gateway.subscribe).mockImplementation(subscribe);
+
+		const presenter = { display: vi.fn() };
+		const interactor = new ToggleBookmarkInteractor(gateway, presenter);
+
+		await interactor.execute({ ...input, intent: "check" });
+		vi.mocked(gateway.getMany).mockResolvedValue([]);
+		notify();
+
+		await vi.waitFor(() => {
+			expect(presenter.display).toHaveBeenLastCalledWith({
+				payload: { ...input, hasChanged: false, isBookmarked: false },
+				type: "success",
+			});
+		});
+
+		interactor.dispose();
+		expect(unsubscribe).toHaveBeenCalledExactlyOnceWith();
+		expect(subscribe).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
+	});
 });

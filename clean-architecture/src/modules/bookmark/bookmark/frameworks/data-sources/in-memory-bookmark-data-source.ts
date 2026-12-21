@@ -62,18 +62,16 @@ export class InMemoryBookmarkDataSource implements BookmarkDataSourceBoundary {
 	}
 
 	/**
-	 * An arrow property: it is handed over to React context without losing its `this`.
-	 *
 	 * @param listener - The function called after each change.
 	 * @returns The function removing the listener.
 	 */
-	public readonly subscribe = (listener: () => void) => {
+	public subscribe(listener: () => void) {
 		this.listeners.add(listener);
 
 		return () => {
 			this.listeners.delete(listener);
 		};
-	};
+	}
 
 	public toDto({ id, title }: BookmarkRecord) {
 		return { id, title };

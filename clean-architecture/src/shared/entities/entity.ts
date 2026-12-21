@@ -7,12 +7,14 @@ import type { Result } from "./result";
 export type EntityAttributes = { id: IdValueObject };
 
 export type EntityGatewayBoundary<
-	Input extends {
-		toEntity: Mapper<AnyInput, Result<Entity>>;
-	} = {
-		toEntity: Mapper<AnyInput, Result<Entity>>;
-	},
-> = Input;
+	Contract extends EntityGatewayBoundaryContract = EntityGatewayBoundaryContract,
+> = Contract;
+
+type EntityGatewayBoundaryContract = {
+	/** Calls `listener` after each change and returns the function removing it. */
+	subscribe: (listener: () => void) => () => void;
+	toEntity: Mapper<AnyInput, Result<Entity>>;
+};
 
 /**
  * An entity is defined by its identity rather than by its attributes: two entities with the same
