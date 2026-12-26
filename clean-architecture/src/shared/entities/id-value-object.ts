@@ -1,3 +1,6 @@
+import { Guard } from "./guard";
+import { success } from "./result";
+import type { Result } from "./result";
 import { ValueObject } from "./value-object";
 
 /**
@@ -14,9 +17,15 @@ export class IdValueObject extends ValueObject<string> {
 	 * Creates an identifier from an existing value, or generates a new one when omitted.
 	 *
 	 * @param input - The existing identifier.
-	 * @returns The identifier value object.
+	 * @returns The identifier value object, or a failure when the identifier is empty.
 	 */
-	public static create(input?: string) {
-		return new IdValueObject(input ?? crypto.randomUUID());
+	public static create(input: string = crypto.randomUUID()): Result<IdValueObject> {
+		const failedGuard = Guard.against(Guard.mustBeNonEmptyString(input));
+
+		if (failedGuard) {
+			return failedGuard;
+		}
+
+		return success(new IdValueObject(input));
 	}
 }

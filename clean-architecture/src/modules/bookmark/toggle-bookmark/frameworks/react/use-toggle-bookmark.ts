@@ -19,7 +19,7 @@ export const useToggleBookmark: Hook<ToggleBookmarkController, ToggleBookmarkVie
 	}, []);
 
 	const useCaseInteractor = useMemo(() => {
-		return new ToggleBookmarkInteractor(entityGateway, presenter);
+		return new ToggleBookmarkInteractor({ bookmarkEntityGateway: entityGateway }, presenter);
 	}, [entityGateway, presenter]);
 
 	const controller = useMemo(() => {

@@ -1,5 +1,3 @@
-import { Guard } from "./guard";
-
 /**
  * [Value Objects](https://en.wikipedia.org/wiki/Value_object) are immutable entities whose value is
  * completely determined by their attributes. They encapsulate data related to a specific concept,
@@ -32,15 +30,21 @@ export abstract class ValueObject<Value = unknown> {
 		Object.freeze(this);
 	}
 
+	/**
+	 * Compares the type, then the value: an identifier never equals a date holding the same string.
+	 *
+	 * @param input - The value to compare with.
+	 * @returns Whether both are the same kind of value object with the same value.
+	 */
 	public isEqualTo(input: unknown): input is this {
 		if (this === input) {
 			return true;
 		}
 
-		if (Guard.mustBeDefinedAndNonNull(input).type === "failure") {
+		if (!(input instanceof ValueObject) || input.constructor !== this.constructor) {
 			return false;
 		}
 
-		return JSON.stringify(this) === JSON.stringify(input);
+		return JSON.stringify(this.value) === JSON.stringify(input.value);
 	}
 }

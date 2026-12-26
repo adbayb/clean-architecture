@@ -2,34 +2,53 @@ import { Presenter } from "../../../../shared/adapters";
 import type { GetProductsOutputData } from "../use-cases/get-products-use-case";
 import type { GetProductsViewModel } from "./get-products-view-model";
 
-type GetProductOutputData = Extract<
-	GetProductsOutputData,
-	{ type: "success" }
->["payload"]["products"][number];
+type SettledPayload = Extract<
+	Extract<GetProductsOutputData, { type: "success" }>["payload"],
+	{ status: "settled" }
+>;
+
+type SuccessViewModel = Extract<GetProductsViewModel, { type: "success" }>["payload"];
 
 export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetProductsViewModel> {
+	/* What was last settled: it stays displayed while the next request is pending. */
+	private settled: Omit<SuccessViewModel, "isLoading"> = { errors: [], products: [] };
+
 	public display(input: GetProductsOutputData) {
 		if (input.type === "failure") {
-			this.onViewModelChange({ payload: String(input.payload), type: "failure" });
+			this.onViewModelChange({ payload: this.formatFailure(input.payload), type: "failure" });
 
 			return;
 		}
 
-		const { failures, isLoading, products } = input.payload;
+		const { payload } = input;
 
-		this.onViewModelChange({
-			payload: {
-				errors: failures.map(String),
-				isLoading,
-				products: products.map((product) => {
+		if (payload.status === "settled") {
+			const messages = payload.failures.map((error) => {
+				return this.formatFailure(error);
+			});
+
+			this.settled = {
+				// Several failures can share one message, which is worth displaying once.
+				errors: [...new Set(messages)],
+				products: payload.products.map((product) => {
 					return this.formatProduct(product);
 				}),
-			},
+			};
+		}
+
+		this.onViewModelChange({
+			payload: { ...this.settled, isLoading: payload.status === "pending" },
 			type: "success",
 		});
 	}
 
-	private formatProduct({ id, title, brand, price, thumbnail }: GetProductOutputData) {
+	private formatProduct({
+		id,
+		title,
+		brand,
+		price,
+		thumbnail,
+	}: SettledPayload["products"][number]) {
 		return {
 			id,
 			title,

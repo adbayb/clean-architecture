@@ -10,9 +10,6 @@ import type { EntityGatewayBoundary, Result } from "../../../../shared/entities"
 
 export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
 	getMany: () => Promise<Result<ProductEntity>[]>;
-	getOne: (id: string) => Promise<Result<ProductEntity>>;
-	subscribe: (listener: () => void) => () => void;
-	toEntity: (input: ProductEntityInput) => Result<ProductEntity>;
 }>;
 
 export type ProductEntityInput = {
@@ -69,10 +66,25 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 		price,
 		thumbnail,
 	}: ProductEntityInput): Result<ProductEntity> {
-		const failedGuard = Guard.against(Guard.mustBeLessThanCharacters(title, 280));
+		const failedGuard = Guard.against(
+			Guard.mustBeNonEmptyString(title),
+			Guard.mustBeLessThanCharacters(title, 280),
+		);
 
 		if (failedGuard) {
 			return failedGuard;
+		}
+
+		const idValueObject = IdValueObject.create(id);
+
+		if (idValueObject.type === "failure") {
+			return idValueObject;
+		}
+
+		const createdAtValueObject = CreatedAtValueObject.create(createdAt);
+
+		if (createdAtValueObject.type === "failure") {
+			return createdAtValueObject;
 		}
 
 		const priceValueObject = PriceValueObject.create(price);
@@ -83,11 +95,11 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 
 		return success(
 			new ProductEntity({
-				id: IdValueObject.create(id),
+				id: idValueObject.payload,
 				title,
 				brand,
 				category,
-				createdAt: CreatedAtValueObject.create(createdAt),
+				createdAt: createdAtValueObject.payload,
 				price: priceValueObject.payload,
 				thumbnail,
 			}),

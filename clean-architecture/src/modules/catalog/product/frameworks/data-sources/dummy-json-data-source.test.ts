@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { success } from "../../../../../shared/entities";
 import { ProductDummyJsonDataSource } from "./dummy-json-data-source";
 
 const product = {
@@ -30,25 +31,53 @@ describe(ProductDummyJsonDataSource, () => {
 		const result = await new ProductDummyJsonDataSource().readMany();
 
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-			"https://dummyjson.com/products/",
+			"https://dummyjson.com/products/?limit=0",
 			expect.objectContaining({ method: "GET" }),
 		);
 
-		expect(result).toStrictEqual({
-			payload: [
-				{
-					id: "1",
-					title: "Coffee",
-					brand: undefined,
-					category: "drinks",
-					createdAt: "2024-01-01T00:00:00.000Z",
-					price: 12,
-					thumbnail: "image",
-				},
-			],
-			type: "success",
-		});
+		expect(result).toStrictEqual([
+			success({
+				id: "1",
+				title: "Coffee",
+				brand: undefined,
+				category: "drinks",
+				createdAt: "2024-01-01T00:00:00.000Z",
+				price: 12,
+				thumbnail: "image",
+			}),
+		]);
 	});
+
+	test("should keep valid products next to a malformed one", async () => {
+		const products = [{ id: 2 }, "product", { ...product, meta: undefined }, product];
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({ products }), ok: true }),
+		);
+
+		const results = await new ProductDummyJsonDataSource().readMany();
+
+		expect(
+			results.map(({ type }) => {
+				return type;
+			}),
+		).toStrictEqual(["failure", "failure", "failure", "success"]);
+	});
+
+	test.each(["products", [], { products: "none" }])(
+		"should return a failure for the unexpected payload %j",
+		async (payload) => {
+			vi.stubGlobal(
+				"fetch",
+				vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue(payload), ok: true }),
+			);
+
+			await expect(new ProductDummyJsonDataSource().readMany()).resolves.toMatchObject([
+				{ payload: { code: "unavailable" }, type: "failure" },
+			]);
+		},
+	);
 
 	test("should return a failure for a non-successful response", async () => {
 		vi.stubGlobal(
@@ -58,6 +87,6 @@ describe(ProductDummyJsonDataSource, () => {
 
 		const result = await new ProductDummyJsonDataSource().readMany();
 
-		expect(result.type).toBe("failure");
+		expect(result).toMatchObject([{ payload: { code: "unavailable" }, type: "failure" }]);
 	});
 });

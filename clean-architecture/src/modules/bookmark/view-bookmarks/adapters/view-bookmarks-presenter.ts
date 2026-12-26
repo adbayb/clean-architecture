@@ -9,7 +9,7 @@ export class ViewBookmarksPresenter extends Presenter<
 	public display(input: ViewBookmarksOutputData) {
 		const viewModel: ViewBookmarksViewModel = input.map(({ payload, type }) => {
 			if (type === "failure") {
-				return { payload: String(payload), type: "failure" };
+				return { payload: this.formatFailure(payload), type: "failure" };
 			}
 
 			return { payload: { id: payload.id, title: payload.title }, type: "success" };

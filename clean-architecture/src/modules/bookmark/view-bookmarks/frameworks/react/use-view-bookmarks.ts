@@ -15,7 +15,7 @@ export const useViewBookmarks: Hook<ViewBookmarksController, ViewBookmarksViewMo
 	}, []);
 
 	const useCaseInteractor = useMemo(() => {
-		return new ViewBookmarksInteractor(entityGateway, presenter);
+		return new ViewBookmarksInteractor({ bookmarkEntityGateway: entityGateway }, presenter);
 	}, [entityGateway, presenter]);
 
 	const controller = useMemo(() => {

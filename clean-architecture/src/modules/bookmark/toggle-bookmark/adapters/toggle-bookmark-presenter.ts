@@ -14,7 +14,7 @@ export class ToggleBookmarkPresenter extends Presenter<
 
 	public display({ payload, type }: ToggleBookmarkOutputData) {
 		if (type === "failure") {
-			this.message = String(payload);
+			this.message = this.formatFailure(payload);
 			this.onViewModelChange({ payload: this.message, type: "failure" });
 
 			return;

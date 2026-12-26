@@ -1,20 +1,13 @@
-import type { AnyInput } from "./any-input";
+import type { AnyRecord } from "./any-record";
 import type { IdValueObject } from "./id-value-object";
-import type { Mapper } from "./mapper";
-import type { Result } from "./result";
 
 /** The attributes every entity carries: its identity. */
 export type EntityAttributes = { id: IdValueObject };
-
-export type EntityGatewayBoundary<
-	Contract extends EntityGatewayBoundaryContract = EntityGatewayBoundaryContract,
-> = Contract;
-
-type EntityGatewayBoundaryContract = {
-	/** Calls `listener` after each change and returns the function removing it. */
-	subscribe: (listener: () => void) => () => void;
-	toEntity: Mapper<AnyInput, Result<Entity>>;
-};
+/**
+ * The contract through which use cases reach entities. Each entity slice declares only the
+ * operations its use cases call: how data is mapped to entities stays a detail of the gateway.
+ */
+export type EntityGatewayBoundary<Contract extends AnyRecord = AnyRecord> = Contract;
 
 /**
  * An entity is defined by its identity rather than by its attributes: two entities with the same
@@ -36,12 +29,19 @@ export abstract class Entity<Attributes extends EntityAttributes = EntityAttribu
 		this.attributes = Object.freeze({ ...attributes });
 	}
 
+	/**
+	 * Compares the type, then the identity: a product never equals a bookmark sharing its
+	 * identifier.
+	 *
+	 * @param input - The value to compare with.
+	 * @returns Whether both are the same entity.
+	 */
 	public isEqualTo(input: unknown): input is this {
 		if (this === input) {
 			return true;
 		}
 
-		if (!(input instanceof Entity)) {
+		if (!(input instanceof Entity) || input.constructor !== this.constructor) {
 			return false;
 		}
 

@@ -1,3 +1,4 @@
+import type { DomainError } from "../../../../shared/entities";
 import { UseCaseInteractor } from "../../../../shared/use-cases";
 import type { UseCaseInputData, UseCaseOutputData } from "../../../../shared/use-cases";
 import type {
@@ -10,25 +11,25 @@ export type GetProductsInputData = UseCaseInputData<{
 	sort: "ascending" | "default" | "descending";
 }>;
 
-export type GetProductsOutputData = UseCaseOutputData<{
-	failures: Error[];
-	/** Whether a request is pending: the previous `products` and `failures` are presented meanwhile. */
-	isLoading: boolean;
-	products: {
-		id: string;
-		title: string;
-		brand: string | undefined;
-		price: number;
-		thumbnail: string;
-	}[];
-}>;
-
-type GetProductsPayload = Extract<GetProductsOutputData, { type: "success" }>["payload"];
+export type GetProductsOutputData = UseCaseOutputData<
+	| {
+			failures: DomainError[];
+			products: {
+				id: string;
+				title: string;
+				brand: string | undefined;
+				price: number;
+				thumbnail: string;
+			}[];
+			status: "settled";
+	  }
+	| { status: "pending" }
+>;
 
 export class GetProductsInteractor extends UseCaseInteractor<
 	GetProductsInputData,
 	GetProductsOutputData,
-	ProductEntityGatewayBoundary
+	{ productEntityGateway: ProductEntityGatewayBoundary }
 > {
 	/*
 	 * Each change of the search query or sort runs the use case again, and responses can resolve out
@@ -36,28 +37,26 @@ export class GetProductsInteractor extends UseCaseInteractor<
 	 */
 	private latestRequest = 0;
 
-	/* What the last settled request presented: it stays displayed while the next one is pending. */
-	private settled: Pick<GetProductsPayload, "failures" | "products"> = {
-		failures: [],
-		products: [],
-	};
+	public override dispose() {
+		this.latestRequest += 1;
+	}
 
 	public async execute({ query, sort }: GetProductsInputData) {
 		this.latestRequest += 1;
 
 		const request = this.latestRequest;
 
-		this.present({ ...this.settled, isLoading: true });
+		this.presenter.display({ payload: { status: "pending" }, type: "success" });
 
-		const results = await this.entityGateway.getMany();
+		const results = await this.dependencies.productEntityGateway.getMany();
 
 		if (request !== this.latestRequest) {
 			return;
 		}
 
-		const searchTerm = query.trim().toLowerCase();
+		const searchTerm = query.trim().toUpperCase();
 		const matchingProducts: ProductEntity[] = [];
-		const failures: Error[] = [];
+		const failures: DomainError[] = [];
 
 		results.forEach(({ payload, type }) => {
 			if (type === "failure") {
@@ -67,31 +66,29 @@ export class GetProductsInteractor extends UseCaseInteractor<
 			}
 		});
 
-		this.settled = {
-			failures,
-			products: this.sort(matchingProducts, sort).map((product) => {
-				return {
-					id: product.id.value,
-					title: product.title,
-					brand: product.brand,
-					price: product.price.value,
-					thumbnail: product.thumbnail,
-				};
-			}),
-		};
-
-		this.present({ ...this.settled, isLoading: false });
+		this.presenter.display({
+			payload: {
+				failures,
+				products: this.sort(matchingProducts, sort).map((product) => {
+					return {
+						id: product.id.value,
+						title: product.title,
+						brand: product.brand,
+						price: product.price.value,
+						thumbnail: product.thumbnail,
+					};
+				}),
+				status: "settled",
+			},
+			type: "success",
+		});
 	}
 
-	private matches({ title, brand }: ProductEntity, searchTerm: string) {
-		return (
-			title.toLocaleUpperCase().toLowerCase().includes(searchTerm) ||
-			brand?.toLowerCase().includes(searchTerm) === true
-		);
-	}
-
-	private present(payload: GetProductsPayload) {
-		this.presenter.display({ payload, type: "success" });
+	/* Uppercase folds case more completely than lowercase: "strasse" also finds "Straße". */
+	private matches({ title, brand = "" }: ProductEntity, searchTerm: string) {
+		return [title, brand].some((text) => {
+			return text.toUpperCase().includes(searchTerm);
+		});
 	}
 
 	private sort(products: ProductEntity[], sort: GetProductsInputData["sort"]) {

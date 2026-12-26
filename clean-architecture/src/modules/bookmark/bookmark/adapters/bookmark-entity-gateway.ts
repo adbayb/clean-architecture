@@ -6,11 +6,15 @@ import type {
 	BookmarkEntityGatewayBoundary,
 } from "../entities/bookmark-entity";
 
-export type BookmarkDataSourceBoundary = DataSourceBoundary<BookmarkDataSourceBoundaryDto>;
+export type BookmarkDataSourceBoundary = DataSourceBoundary<
+	BookmarkDataSourceBoundaryDto,
+	"create" | "delete" | "readMany" | "subscribe"
+>;
+
 export type BookmarkDataSourceBoundaryDto = BookmarkEntityInput;
 
 export class BookmarkEntityGateway
-	extends EntityGateway<BookmarkDataSourceBoundary>
+	extends EntityGateway<BookmarkDataSourceBoundary, BookmarkDataSourceBoundaryDto>
 	implements BookmarkEntityGatewayBoundary
 {
 	public async create(entity: BookmarkEntity) {
@@ -27,14 +31,10 @@ export class BookmarkEntityGateway
 	}
 
 	public async getMany() {
-		const dataSourceOutput = await this.dataSource.readMany();
+		const results = await this.dataSource.readMany();
 
-		if (dataSourceOutput.type === "failure") {
-			return [dataSourceOutput];
-		}
-
-		return dataSourceOutput.payload.map((item) => {
-			return this.toEntity(item);
+		return results.map((result) => {
+			return result.type === "failure" ? result : this.toEntity(result.payload);
 		});
 	}
 
@@ -42,7 +42,11 @@ export class BookmarkEntityGateway
 		return this.dataSource.delete(id);
 	}
 
-	public toEntity(input: BookmarkEntityInput) {
+	public subscribe(listener: () => void) {
+		return this.dataSource.subscribe(listener);
+	}
+
+	protected toEntity(input: BookmarkDataSourceBoundaryDto) {
 		return BookmarkEntity.create(input);
 	}
 }

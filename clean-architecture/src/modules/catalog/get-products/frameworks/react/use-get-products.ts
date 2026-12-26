@@ -19,7 +19,7 @@ export const useGetProducts: Hook<GetProductsController, GetProductsViewModel> =
 	}, []);
 
 	const useCaseInteractor = useMemo(() => {
-		return new GetProductsInteractor(entityGateway, presenter);
+		return new GetProductsInteractor({ productEntityGateway: entityGateway }, presenter);
 	}, [entityGateway, presenter]);
 
 	const controller = useMemo(() => {

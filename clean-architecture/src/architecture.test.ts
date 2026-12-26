@@ -42,6 +42,26 @@ const createSpecifier = (fromPath: string, toPath: string) => {
 describe("framework technology boundaries", () => {
 	const probes: string[] = [];
 
+	const lintProbe = (path: string, content: string) => {
+		// The override globs are relative to the real configuration, so probes live in the source tree.
+		const probe = join(root, path);
+
+		probes.push(probe);
+		mkdirSync(dirname(probe), { recursive: true });
+		writeFileSync(probe, content);
+
+		const result = spawnSync(
+			join(root, "node_modules/.bin/oxlint"),
+			["-c", join(root, "oxlint.config.ts"), "-f", "json", probe],
+			{ cwd: root, encoding: "utf8" },
+		);
+
+		expect(result.error).toBeUndefined();
+		expect(result.stdout).toMatch(/"number_of_files":\s*1/u);
+
+		return result.stdout;
+	};
+
 	afterEach(() => {
 		for (const probe of probes.splice(0)) {
 			rmSync(probe, { force: true });
@@ -54,26 +74,36 @@ describe("framework technology boundaries", () => {
 		["adapter", `${product}/adapters/react-probe.ts`, true],
 		["data source", `${product}/frameworks/data-sources/react-probe.ts`, true],
 		["react framework", `${product}/frameworks/react/react-probe.ts`, false],
+		["shared entity", `${sourceRoot}/shared/entities/react-probe.ts`, true],
+		["shared use case", `${sourceRoot}/shared/use-cases/react-probe.ts`, true],
+		["shared adapter", `${sourceRoot}/shared/adapters/react-probe.ts`, true],
 	] as const)("should check React imports from %s", (_name, from, forbidden) => {
-		// The override globs are relative to the real configuration, so probes live in the source tree.
-		const probe = join(root, from);
-
-		probes.push(probe);
-		mkdirSync(dirname(probe), { recursive: true });
-
-		writeFileSync(
-			probe,
+		const output = lintProbe(
+			from,
 			'import type { ReactNode } from "react";\n\nexport type Node = ReactNode;\n',
 		);
 
-		const result = spawnSync(
-			join(root, "node_modules/.bin/oxlint"),
-			["-c", join(root, "oxlint.config.ts"), "-f", "json", probe],
-			{ cwd: root, encoding: "utf8" },
-		);
+		expect(output.includes("no-restricted-imports")).toBe(forbidden);
+	});
 
-		expect(result.error).toBeUndefined();
-		expect(result.stdout.includes("no-restricted-imports")).toBe(forbidden);
+	test.each([
+		["use case", `${feature}/use-cases/package-probe.ts`, true],
+		["data source", `${product}/frameworks/data-sources/package-probe.ts`, true],
+		["react framework", `${product}/frameworks/react/package-probe.ts`, false],
+	] as const)("should check UI package imports from %s", (_name, from, forbidden) => {
+		const output = lintProbe(from, 'export { Button } from "@adbayb/design-system";\n');
+
+		expect(output.includes("no-restricted-imports")).toBe(forbidden);
+	});
+
+	test.each([
+		["use case", `${feature}/use-cases/global-probe.ts`, true],
+		["shared adapter", `${sourceRoot}/shared/adapters/global-probe.ts`, true],
+		["data source", `${product}/frameworks/data-sources/global-probe.ts`, false],
+	] as const)("should check I/O globals from %s", (_name, from, forbidden) => {
+		const output = lintProbe(from, 'export const response = fetch("https://api.test");\n');
+
+		expect(output.includes("no-restricted-globals")).toBe(forbidden);
 	});
 });
 
@@ -502,12 +532,9 @@ const isViolated = (slicePath: string, [file, required, forbidden]: Convention) 
 	return !content.includes(required) || (forbidden !== undefined && content.includes(forbidden));
 };
 
-// Data sources implement the data source contract of their own entity slice, or extend a shared base class.
+// Data sources implement the data source contract of their own entity slice.
 const createDataSourcePattern = (name: string) => {
-	return new RegExp(
-		`(?:implements ${toPascalCase(name)}DataSourceBoundary\\b|extends NetworkDataSource<)`,
-		"u",
-	);
+	return new RegExp(`implements ${toPascalCase(name)}DataSourceBoundary\\b`, "u");
 };
 
 const findInvalidDataSources = (slicePath: string) => {
@@ -751,6 +778,25 @@ const rules: readonly Rule[] = [
 		samples: {
 			invalid: { from: "hosts/web/main", to: "modules/catalog/get-products" },
 			valid: { from: "hosts/web/main", to: "modules/catalog" },
+		},
+	},
+	{
+		name: "React code never chooses a data source: the host does",
+		isViolation({ from, to }) {
+			return (
+				/^modules\/.+\/frameworks\/react\//u.test(from) &&
+				to.includes("/frameworks/data-sources/")
+			);
+		},
+		samples: {
+			invalid: {
+				from: "modules/catalog/product/frameworks/react/a",
+				to: "modules/catalog/product/frameworks/data-sources/b",
+			},
+			valid: {
+				from: "modules/catalog/product/frameworks/react/a",
+				to: "modules/catalog/product/entities/product-entity",
+			},
 		},
 	},
 	{

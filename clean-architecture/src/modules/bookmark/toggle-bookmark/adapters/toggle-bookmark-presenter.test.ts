@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { DomainError } from "../../../../shared/entities";
 import { ToggleBookmarkPresenter } from "./toggle-bookmark-presenter";
 
 const base = { id: "1", title: "Coffee" };
@@ -43,12 +44,12 @@ describe(ToggleBookmarkPresenter, () => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
 
 		new ToggleBookmarkPresenter(onViewModelChange).display({
-			payload: new Error("Unavailable"),
+			payload: new DomainError("unavailable", "Unavailable"),
 			type: "failure",
 		});
 
 		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith({
-			payload: "Error: Unavailable",
+			payload: "The service is unavailable. Please try again later.",
 			type: "failure",
 		});
 	});

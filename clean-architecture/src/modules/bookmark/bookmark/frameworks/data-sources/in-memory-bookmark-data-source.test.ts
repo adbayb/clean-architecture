@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { success } from "../../../../../shared/entities";
 import { InMemoryBookmarkDataSource } from "./in-memory-bookmark-data-source";
 
 const once = 1;
@@ -13,10 +14,9 @@ describe(InMemoryBookmarkDataSource, () => {
 		await dataSource.create({ id: "1", title: "Coffee" });
 		expect(listener).toHaveBeenCalledTimes(once);
 
-		await expect(dataSource.readMany()).resolves.toMatchObject({
-			payload: [{ id: "1", title: "Coffee" }],
-			type: "success",
-		});
+		await expect(dataSource.readMany()).resolves.toStrictEqual([
+			success({ id: "1", title: "Coffee" }),
+		]);
 
 		await expect(dataSource.delete("missing")).resolves.toMatchObject({ payload: false });
 		expect(listener).toHaveBeenCalledTimes(once);
@@ -25,12 +25,5 @@ describe(InMemoryBookmarkDataSource, () => {
 		unsubscribe();
 		await dataSource.create({ id: "2", title: "Tea" });
 		expect(listener).toHaveBeenCalledTimes(2);
-	});
-
-	test("should fail to create an incomplete record or read a missing one", async () => {
-		const dataSource = new InMemoryBookmarkDataSource();
-
-		await expect(dataSource.create({ id: "1" })).resolves.toMatchObject({ type: "failure" });
-		await expect(dataSource.read("1")).resolves.toMatchObject({ type: "failure" });
 	});
 });

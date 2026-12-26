@@ -1,5 +1,5 @@
 /* oxlint-disable typescript/require-await -- In-memory implementation of an asynchronous contract. */
-import { failure, success } from "../../../../../shared/entities";
+import { success } from "../../../../../shared/entities";
 import type { BookmarkDataSourceBoundary } from "../../adapters/bookmark-entity-gateway";
 
 type BookmarkRecord = { id: string; title: string };
@@ -9,11 +9,7 @@ export class InMemoryBookmarkDataSource implements BookmarkDataSourceBoundary {
 
 	private records: readonly BookmarkRecord[] = [];
 
-	public async create({ id, title }: Partial<BookmarkRecord>) {
-		if (id === undefined || title === undefined) {
-			return failure(new TypeError("A bookmark requires an `id` and a `title`."));
-		}
-
+	public async create({ id, title }: BookmarkRecord) {
 		const existing = this.records.find((record) => {
 			return record.id === id;
 		});
@@ -30,7 +26,7 @@ export class InMemoryBookmarkDataSource implements BookmarkDataSourceBoundary {
 		return success(record);
 	}
 
-	public async delete(id: number | string) {
+	public async delete(id: string) {
 		const remaining = this.records.filter((record) => {
 			return record.id !== id;
 		});
@@ -45,20 +41,10 @@ export class InMemoryBookmarkDataSource implements BookmarkDataSourceBoundary {
 		return success(true);
 	}
 
-	public async read(id: number | string) {
-		const record = this.records.find((current) => {
-			return current.id === id;
-		});
-
-		if (!record) {
-			return failure(new Error(`The bookmark \`${id}\` does not exist.`));
-		}
-
-		return success(record);
-	}
-
 	public async readMany() {
-		return success([...this.records]);
+		return this.records.map((record) => {
+			return success(record);
+		});
 	}
 
 	/**
@@ -71,10 +57,6 @@ export class InMemoryBookmarkDataSource implements BookmarkDataSourceBoundary {
 		return () => {
 			this.listeners.delete(listener);
 		};
-	}
-
-	public toDto({ id, title }: BookmarkRecord) {
-		return { id, title };
 	}
 
 	private notify() {

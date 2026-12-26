@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { failure, success, unwrap } from "../../../../shared/entities";
+import { DomainError, failure, success } from "../../../../shared/entities";
 import { ProductEntityGateway } from "./product-entity-gateway";
 
 const dto = {
@@ -14,11 +14,9 @@ const dto = {
 
 const createDataSource = (overrides = {}) => {
 	return {
-		create: vi.fn(),
-		delete: vi.fn(),
-		read: vi.fn().mockResolvedValue(success(dto)),
-		readMany: vi.fn().mockResolvedValue(success([dto, { ...dto, id: "2", price: -1 }])),
-		toDto: vi.fn(),
+		readMany: vi
+			.fn()
+			.mockResolvedValue([success(dto), success({ ...dto, id: "2", price: -1 })]),
 		...overrides,
 	};
 };
@@ -36,18 +34,11 @@ describe(ProductEntityGateway, () => {
 		expect(results).toHaveLength(2);
 	});
 
-	test("should read one entity", async () => {
-		const gateway = new ProductEntityGateway(createDataSource());
-		const result = await gateway.getOne("1");
-
-		expect(unwrap(result).title).toBe("Coffee");
-	});
-
 	test("should forward data source failures", async () => {
-		const error = new Error("Unavailable");
+		const error = new DomainError("unavailable", "Unavailable");
 
 		const dataSource = createDataSource({
-			readMany: vi.fn().mockResolvedValue(failure(error)),
+			readMany: vi.fn().mockResolvedValue([failure(error)]),
 		});
 
 		const gateway = new ProductEntityGateway(dataSource);

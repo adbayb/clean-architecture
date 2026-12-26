@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { DomainError } from "../../../../shared/entities";
 import { ViewBookmarksPresenter } from "./view-bookmarks-presenter";
 
 describe(ViewBookmarksPresenter, () => {
@@ -7,12 +8,12 @@ describe(ViewBookmarksPresenter, () => {
 
 		new ViewBookmarksPresenter(onViewModelChange).display([
 			{ payload: { id: "1", title: "Coffee" }, type: "success" },
-			{ payload: new Error("Unavailable"), type: "failure" },
+			{ payload: new DomainError("unavailable", "Unavailable"), type: "failure" },
 		]);
 
 		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith([
 			{ payload: { id: "1", title: "Coffee" }, type: "success" },
-			{ payload: "Error: Unavailable", type: "failure" },
+			{ payload: "The service is unavailable. Please try again later.", type: "failure" },
 		]);
 	});
 });
