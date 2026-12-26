@@ -2,6 +2,7 @@
 	"name": "clean-architecture",
 	"version": "0.0.0",
 	"private": true,
+	"description": "A TypeScript implementation of Clean Architecture",
 	"type": "module",
 	"scripts": {
 		"build": "tsc -b && vite build",
@@ -10,17 +11,17 @@
 		"watch": "vite"
 	},
 	"dependencies": {
-		"@adbayb/design-system": "^0.16.0",
+		"@adbayb/design-system": "^0.19.0",
 		"@open-vanilla/result": "^3.0.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
 	},
 	"devDependencies": {
-		"@types/node": "26.6.11",
-		"@types/react": "19.3.0",
+		"@types/node": "26.6.12",
+		"@types/react": "19.3.4",
 		"@types/react-dom": "19.3.0",
-		"@vitejs/plugin-react": "6.3.0",
-		"vite": "8.3.8",
-		"vitest": "5.1.1"
+		"@vitejs/plugin-react": "6.4.0",
+		"vite": "8.4.6",
+		"vitest": "5.1.2"
 	}
 }

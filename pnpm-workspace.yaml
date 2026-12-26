@@ -1,9 +1,13 @@
 packages:
+    - "examples/*"
+    - "tools/*"
     - "clean-architecture"
 saveExact: true
 verifyDepsBeforeRun: "warn"
 update:
     githubActions: true
+minimumReleaseAgeExclude:
+    - "@adbayb/*"
 publicHoistPattern:
     - "*changesets*"
     - "*commitlint*"
@@ -13,12 +17,7 @@ publicHoistPattern:
     - "*typescript*"
     - "*types*"
 permissions:
-    esbuild:
-        build: true
     "@adbayb/stack":
         skills: true
-minimumReleaseAgeExclude:
-    - "@adbayb/*"
-skills:
-    dirs:
-        - .agents/skills
+    esbuild:
+        build: true
