@@ -1,19 +1,21 @@
-import type { AnyInput, Entity, Mapper, Result } from "../entities";
+import type { AnyRecord, Entity, Result } from "../entities";
 
-export type DataSourceBoundary<DataSourceDto = unknown> = {
-	create: (payload: Partial<DataSourceDto>) => Promise<Result<DataSourceDto>>;
-	delete: (id: number | string) => Promise<Result<boolean>>;
-	read: (id: number | string) => Promise<Result<DataSourceDto>>;
-	readMany: () => Promise<Result<DataSourceDto[]>>;
-	/** Only observable data sources, those that can notify their changes, provide it. */
-	subscribe?: (listener: () => void) => () => void;
-	toDto: Mapper<AnyInput, DataSourceDto>;
-};
+/**
+ * The contract of a data source, limited to the operations its entity gateway calls: a read-only
+ * source implements neither `create` nor `delete`, and only observable ones provide `subscribe`.
+ */
+export type DataSourceBoundary<
+	DataSourceDto,
+	Operation extends keyof DataSourceOperations<DataSourceDto>,
+> = Pick<DataSourceOperations<DataSourceDto>, Operation>;
 
-type DataSourceDtoOf<DataSource> = DataSource extends DataSourceBoundary<infer Dto> ? Dto : never;
-
-const unsubscribeNothing = () => {
-	// A data source that cannot notify has no listener to remove.
+type DataSourceOperations<DataSourceDto> = {
+	create: (payload: DataSourceDto) => Promise<Result<DataSourceDto>>;
+	delete: (id: string) => Promise<Result<boolean>>;
+	/** Each item has its own result, so one unreadable item does not hide the others. */
+	readMany: () => Promise<Result<DataSourceDto>[]>;
+	/** Calls `listener` after each change and returns the function removing it. */
+	subscribe: (listener: () => void) => () => void;
 };
 
 /**
@@ -22,23 +24,12 @@ const unsubscribeNothing = () => {
  * `toEntity` to map the DTO of this data source: subclasses implement the boundary (`implements
  * <Entity>EntityGatewayBoundary`) and declare no constructor.
  */
-export abstract class EntityGateway<DataSource extends DataSourceBoundary> {
+export abstract class EntityGateway<DataSource extends AnyRecord, DataSourceDto> {
 	protected readonly dataSource: DataSource;
 
 	public constructor(dataSource: DataSource) {
 		this.dataSource = dataSource;
 	}
 
-	/**
-	 * Calls `listener` after each change of the data source and returns the function removing it. A
-	 * data source that cannot notify never calls it, so use cases can subscribe uniformly.
-	 *
-	 * @param listener - The function called after each change.
-	 * @returns The function removing the listener.
-	 */
-	public subscribe(listener: () => void) {
-		return this.dataSource.subscribe?.(listener) ?? unsubscribeNothing;
-	}
-
-	public abstract toEntity(input: DataSourceDtoOf<DataSource>): Result<Entity>;
+	protected abstract toEntity(input: DataSourceDto): Result<Entity>;
 }

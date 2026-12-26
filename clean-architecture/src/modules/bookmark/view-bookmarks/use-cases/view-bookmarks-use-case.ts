@@ -12,13 +12,17 @@ export type ViewBookmarksOutputData = UseCaseOutputData<{
 export class ViewBookmarksInteractor extends UseCaseInteractor<
 	ViewBookmarksInputData,
 	ViewBookmarksOutputData,
-	BookmarkEntityGatewayBoundary
+	{ bookmarkEntityGateway: BookmarkEntityGatewayBoundary }
 > {
+	/* Responses can resolve out of order: only the latest request may present, until `dispose`. */
+	private latestRequest = 0;
+
 	private unsubscribe: (() => void) | undefined;
 
 	public override dispose() {
 		this.unsubscribe?.();
 		this.unsubscribe = undefined;
+		this.latestRequest += 1;
 	}
 
 	/*
@@ -26,7 +30,7 @@ export class ViewBookmarksInteractor extends UseCaseInteractor<
 	 * view stays in sync with changes made by other slices without importing them.
 	 */
 	public async execute() {
-		this.unsubscribe ??= this.entityGateway.subscribe(() => {
+		this.unsubscribe ??= this.dependencies.bookmarkEntityGateway.subscribe(() => {
 			void this.present();
 		});
 
@@ -34,7 +38,15 @@ export class ViewBookmarksInteractor extends UseCaseInteractor<
 	}
 
 	private async present() {
-		const results = await this.entityGateway.getMany();
+		this.latestRequest += 1;
+
+		const request = this.latestRequest;
+		const results = await this.dependencies.bookmarkEntityGateway.getMany();
+
+		if (request !== this.latestRequest) {
+			return;
+		}
+
 		const presenterInput: ViewBookmarksOutputData = [];
 
 		results.forEach(({ payload, type }) => {

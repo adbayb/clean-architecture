@@ -8,14 +8,18 @@ import { ViewBookmarksInteractor } from "../../use-cases/view-bookmarks-use-case
 
 export const useViewBookmarks: Hook<ViewBookmarksController, ViewBookmarksViewModel> = () => {
 	const { entityGateway } = useBookmarkEntityGateway();
-	const [viewModel, setViewModel] = useState<ViewBookmarksViewModel>([]);
+
+	const [viewModel, setViewModel] = useState<ViewBookmarksViewModel>({
+		payload: { bookmarks: [], errors: [] },
+		type: "success",
+	});
 
 	const presenter = useMemo(() => {
 		return new ViewBookmarksPresenter(setViewModel);
 	}, []);
 
 	const useCaseInteractor = useMemo(() => {
-		return new ViewBookmarksInteractor(entityGateway, presenter);
+		return new ViewBookmarksInteractor({ bookmarkEntityGateway: entityGateway }, presenter);
 	}, [entityGateway, presenter]);
 
 	const controller = useMemo(() => {

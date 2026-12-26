@@ -6,6 +6,9 @@ export class ToggleBookmarkPresenter extends Presenter<
 	ToggleBookmarkOutputData,
 	ToggleBookmarkViewModel
 > {
+	/* The last known state: a failure must not make the view forget it. */
+	private isBookmarked = false;
+
 	/*
 	 * The last announcement: a synchronization (`check`) landing right after a change or a failure
 	 * must not erase it.
@@ -14,20 +17,19 @@ export class ToggleBookmarkPresenter extends Presenter<
 
 	public display({ payload, type }: ToggleBookmarkOutputData) {
 		if (type === "failure") {
-			this.message = String(payload);
-			this.onViewModelChange({ payload: this.message, type: "failure" });
+			this.message = this.formatFailure(payload);
+		} else {
+			this.isBookmarked = payload.isBookmarked;
 
-			return;
-		}
-
-		const { title, hasChanged, isBookmarked } = payload;
-
-		if (hasChanged) {
-			this.message = isBookmarked ? `Bookmarked ${title}.` : "Bookmark removed.";
+			if (payload.hasChanged) {
+				this.message = payload.isBookmarked
+					? `Bookmarked ${payload.title}.`
+					: "Bookmark removed.";
+			}
 		}
 
 		this.onViewModelChange({
-			payload: { isBookmarked, message: this.message },
+			payload: { isBookmarked: this.isBookmarked, message: this.message },
 			type: "success",
 		});
 	}

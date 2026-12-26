@@ -3,7 +3,9 @@ import {
 	BookmarkEntityGatewayProvider,
 	BookmarksView,
 } from "../../modules/bookmark";
+import type { BookmarkEntityGatewayBoundary } from "../../modules/bookmark";
 import { GetProductsView, ProductEntityGatewayProvider } from "../../modules/catalog";
+import type { ProductEntityGatewayBoundary } from "../../modules/catalog";
 import {
 	Box,
 	DesignSystemProvider,
@@ -12,10 +14,15 @@ import {
 	Stack,
 } from "../../shared/frameworks/design-system";
 
-export const Main = () => {
+type MainProps = {
+	readonly bookmarkEntityGateway: BookmarkEntityGatewayBoundary;
+	readonly productEntityGateway: ProductEntityGatewayBoundary;
+};
+
+export const Main = ({ bookmarkEntityGateway, productEntityGateway }: MainProps) => {
 	return (
 		<DesignSystemProvider language="en">
-			<BookmarkEntityGatewayProvider>
+			<BookmarkEntityGatewayProvider entityGateway={bookmarkEntityGateway}>
 				<Page>
 					<Stack
 						alignItems="stretch"
@@ -35,7 +42,7 @@ export const Main = () => {
 							<BookmarksView actionSlot={renderBookmarkAction} />
 						</Stack>
 						<Box width="100%">
-							<ProductEntityGatewayProvider>
+							<ProductEntityGatewayProvider entityGateway={productEntityGateway}>
 								<GetProductsView actionSlot={renderBookmarkAction} />
 							</ProductEntityGatewayProvider>
 						</Box>

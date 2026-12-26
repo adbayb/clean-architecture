@@ -1,4 +1,4 @@
-import type { EntityGatewayBoundary } from "../entities";
+import type { UseCaseDependencies } from "./use-case-dependencies";
 import type { UseCaseInputBoundary } from "./use-case-input-boundary";
 import type { UseCaseInputData } from "./use-case-input-data";
 import type { UseCaseOutputBoundary } from "./use-case-output-boundary";
@@ -6,20 +6,21 @@ import type { UseCaseOutputData } from "./use-case-output-data";
 
 /**
  * A use case interactor implements the input boundary. It owns the constructor so that every
- * interactor receives exactly its entity gateway and its output boundary (presenter): subclasses
- * only implement `execute` (and `dispose` when they keep something alive).
+ * interactor receives exactly its named dependencies (entity gateways and other ports) and its
+ * output boundary (presenter): subclasses only implement `execute` (and `dispose` when they keep
+ * something alive).
  */
 export abstract class UseCaseInteractor<
 	InputData extends UseCaseInputData,
 	OutputData extends UseCaseOutputData | UseCaseOutputData[],
-	EntityGateway extends EntityGatewayBoundary,
+	Dependencies extends UseCaseDependencies,
 > implements UseCaseInputBoundary<InputData> {
-	protected readonly entityGateway: EntityGateway;
+	protected readonly dependencies: Dependencies;
 
 	protected readonly presenter: UseCaseOutputBoundary<OutputData>;
 
-	public constructor(entityGateway: EntityGateway, presenter: UseCaseOutputBoundary<OutputData>) {
-		this.entityGateway = entityGateway;
+	public constructor(dependencies: Dependencies, presenter: UseCaseOutputBoundary<OutputData>) {
+		this.dependencies = dependencies;
 		this.presenter = presenter;
 	}
 

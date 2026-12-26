@@ -62,4 +62,21 @@ describe(GetProductsController, () => {
 		await vi.advanceTimersByTimeAsync(0);
 		await expect(result).resolves.toBeUndefined();
 	});
+
+	test("should drop the pending query and release the use case on dispose", async () => {
+		const useCase = { dispose: vi.fn(), execute: vi.fn().mockResolvedValue(undefined) };
+		const controller = new GetProductsController(useCase);
+		const initial = controller.execute({ query: "", sort: "default" });
+
+		await vi.advanceTimersByTimeAsync(0);
+		await initial;
+
+		const pending = controller.execute({ query: "tea", sort: "default" });
+
+		controller.dispose();
+		await vi.advanceTimersByTimeAsync(300);
+		await pending;
+		expect(useCase.execute).toHaveBeenCalledExactlyOnceWith({ query: "", sort: "default" });
+		expect(useCase.dispose).toHaveBeenCalledExactlyOnceWith();
+	});
 });

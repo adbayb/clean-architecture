@@ -28,13 +28,7 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 		};
 	}, [controller]);
 
-	const bookmarks = viewModel.flatMap(({ payload, type }) => {
-		return type === "success" ? [payload] : [];
-	});
-
-	const errors = viewModel.flatMap(({ payload, type }) => {
-		return type === "failure" ? [payload] : [];
-	});
+	const { bookmarks, errors } = viewModel.payload;
 
 	return (
 		<>
@@ -61,11 +55,12 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 					gap={4}
 				>
 					{errors.length > 0 && <Callout variant="danger">{errors.join("; ")}</Callout>}
-					{bookmarks.length === 0 ? (
+					{bookmarks.length === 0 && errors.length === 0 && (
 						<Typography variant="caption">
 							No bookmarks yet. Bookmark a product to find it back here.
 						</Typography>
-					) : (
+					)}
+					{bookmarks.length > 0 && (
 						<List
 							items={bookmarks}
 							renderItem={({ id, title }) => {

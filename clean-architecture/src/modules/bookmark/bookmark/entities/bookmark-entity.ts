@@ -5,8 +5,8 @@ export type BookmarkEntityGatewayBoundary = EntityGatewayBoundary<{
 	create: (entity: BookmarkEntity) => Promise<Result<BookmarkEntity>>;
 	getMany: () => Promise<Result<BookmarkEntity>[]>;
 	remove: (id: string) => Promise<Result<boolean>>;
+	/** Calls `listener` after each change and returns the function removing it. */
 	subscribe: (listener: () => void) => () => void;
-	toEntity: (input: BookmarkEntityInput) => Result<BookmarkEntity>;
 }>;
 
 export type BookmarkEntityInput = {
@@ -30,7 +30,6 @@ export class BookmarkEntity extends Entity<BookmarkEntityAttributes> {
 
 	public static create({ id, title }: BookmarkEntityInput): Result<BookmarkEntity> {
 		const failedGuard = Guard.against(
-			Guard.mustBeNonEmptyString(id),
 			Guard.mustBeNonEmptyString(title),
 			Guard.mustBeLessThanCharacters(title, 280),
 		);
@@ -39,6 +38,12 @@ export class BookmarkEntity extends Entity<BookmarkEntityAttributes> {
 			return failedGuard;
 		}
 
-		return success(new BookmarkEntity({ id: IdValueObject.create(id), title }));
+		const idValueObject = IdValueObject.create(id);
+
+		if (idValueObject.type === "failure") {
+			return idValueObject;
+		}
+
+		return success(new BookmarkEntity({ id: idValueObject.payload, title }));
 	}
 }

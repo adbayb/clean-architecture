@@ -20,6 +20,11 @@ describe("guard clauses", () => {
 			Guard.mustBeNonNegativeNumber(-1),
 			Guard.mustBeNonNegativeNumber(0),
 		],
+		[
+			"mustBeNonEmptyString (blank)",
+			Guard.mustBeNonEmptyString(" "),
+			Guard.mustBeNonEmptyString("a"),
+		],
 		["mustBeRecord", Guard.mustBeRecord([]), Guard.mustBeRecord({})],
 	])("should fail then succeed with %s", (_name, invalid, valid) => {
 		expect(invalid.type).toBe("failure");
@@ -35,4 +40,18 @@ describe("guard clauses", () => {
 		expect(failed?.type).toBe("failure");
 		expect(Guard.against(Guard.mustBeNonEmptyString("a"))).toBeUndefined();
 	});
+
+	test.each(["yesterday", "1", "foo 1", "2024-02-30", "2024-13-01", "2024-01-01T25:00:00Z"])(
+		"should reject %s as an ISO date",
+		(input) => {
+			expect(Guard.mustBeIsoDate(input).type).toBe("failure");
+		},
+	);
+
+	test.each(["2024-02-29", "2024-01-01T10:00:00.000Z", "2024-01-01T00:30:00+02:00"])(
+		"should accept %s as an ISO date",
+		(input) => {
+			expect(Guard.mustBeIsoDate(input).type).toBe("success");
+		},
+	);
 });

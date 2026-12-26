@@ -6,12 +6,59 @@ export default {
 	overrides: [
 		...stackConfig.overrides,
 		{
-			// React is a framework detail: only `frameworks/react` (and hosts) may import it.
+			// Inner layers are technology-free: no package but the wrapped `Result`, and no I/O global.
 			files: [
-				"clean-architecture/src/modules/*/*/entities/**/*",
-				"clean-architecture/src/modules/*/*/use-cases/**/*",
-				"clean-architecture/src/modules/*/*/adapters/**/*",
+				"clean-architecture/src/modules/*/*/{entities,use-cases,adapters}/**/*",
+				"clean-architecture/src/shared/{entities,use-cases,adapters}/**/*",
+			],
+			rules: {
+				"no-restricted-globals": [
+					"error",
+					...[
+						"caches",
+						"document",
+						"EventSource",
+						"fetch",
+						"globalThis",
+						"indexedDB",
+						"localStorage",
+						"location",
+						"navigator",
+						"self",
+						"sessionStorage",
+						"WebSocket",
+						"window",
+						"XMLHttpRequest",
+					].map((name) => {
+						return { name, message: "Only `frameworks` can perform I/O." };
+					}),
+				],
+				"no-restricted-imports": [
+					"error",
+					{
+						patterns: [
+							{
+								message: "Only `frameworks` can depend on a package.",
+								regex: "^[^.]",
+							},
+						],
+					},
+				],
+			},
+		},
+		{
+			// Exemptions: tests import the runner, and the kernel wraps the `Result` package once.
+			files: [
+				"clean-architecture/src/**/{entities,use-cases,adapters}/**/*.test.ts",
+				"clean-architecture/src/shared/entities/result.ts",
+			],
+			rules: { "no-restricted-imports": "off" },
+		},
+		{
+			// React and the design system are UI details: data sources do not need them.
+			files: [
 				"clean-architecture/src/modules/*/*/frameworks/data-sources/**/*",
+				"clean-architecture/src/shared/frameworks/data-sources/**/*",
 			],
 			rules: {
 				"no-restricted-imports": [
@@ -19,8 +66,17 @@ export default {
 					{
 						patterns: [
 							{
-								group: ["react", "react/*", "react-dom", "react-dom/*"],
-								message: "Only `frameworks/react` can depend on React.",
+								group: [
+									"react",
+									"react/*",
+									"react-dom",
+									"react-dom/*",
+									"@adbayb/design-system",
+									"@adbayb/design-system/*",
+									"**/frameworks/design-system",
+									"**/frameworks/react",
+								],
+								message: "Only `frameworks/react` can depend on a UI library.",
 							},
 						],
 					},
@@ -168,6 +224,11 @@ export default {
 							element: { type: "slice" },
 							file: { categories: ["entities", "use-cases", "adapters"] },
 						},
+					},
+					{
+						// A module entry point re-exports frameworks: a slice importing its own would hide them.
+						disallow: { to: { element: { type: "module" } } },
+						from: { element: { type: "slice" } },
 					},
 					{
 						disallow: { to: { file: { categories: ["adapters", "frameworks"] } } },

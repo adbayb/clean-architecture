@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { failure, success, unwrap } from "../../../../shared/entities";
+import { DomainError, failure, success, unwrap } from "../../../../shared/entities";
 import { BookmarkEntity } from "../entities/bookmark-entity";
 import { BookmarkEntityGateway } from "./bookmark-entity-gateway";
 
@@ -7,9 +7,8 @@ const createDataSource = () => {
 	return {
 		create: vi.fn().mockResolvedValue(success({ id: "2", title: "Tea" })),
 		delete: vi.fn().mockResolvedValue(success(true)),
-		read: vi.fn(),
-		readMany: vi.fn().mockResolvedValue(success([{ id: "1", title: "Coffee" }])),
-		toDto: vi.fn(),
+		readMany: vi.fn().mockResolvedValue([success({ id: "1", title: "Coffee" })]),
+		subscribe: vi.fn(),
 	};
 };
 
@@ -41,13 +40,23 @@ describe(BookmarkEntityGateway, () => {
 	});
 
 	test("should forward data source failures", async () => {
-		const error = new Error("Unavailable");
+		const error = new DomainError("unavailable", "Unavailable");
 
 		const gateway = new BookmarkEntityGateway({
 			...createDataSource(),
-			readMany: vi.fn().mockResolvedValue(failure(error)),
+			readMany: vi.fn().mockResolvedValue([failure(error)]),
 		});
 
 		await expect(gateway.getMany()).resolves.toStrictEqual([failure(error)]);
+	});
+
+	test("should subscribe through its data source", () => {
+		const unsubscribe = vi.fn<() => void>();
+		const listener = vi.fn<() => void>();
+		const dataSource = createDataSource();
+
+		dataSource.subscribe.mockReturnValue(unsubscribe);
+		expect(new BookmarkEntityGateway(dataSource).subscribe(listener)).toBe(unsubscribe);
+		expect(dataSource.subscribe).toHaveBeenCalledExactlyOnceWith(listener);
 	});
 });

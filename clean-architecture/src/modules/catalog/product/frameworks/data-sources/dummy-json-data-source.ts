@@ -1,83 +1,54 @@
-import { success } from "../../../../../shared/entities";
+import { DomainError, Guard, failure, success } from "../../../../../shared/entities";
 import { NetworkDataSource } from "../../../../../shared/frameworks/data-sources";
 import type {
 	ProductDataSourceBoundary,
 	ProductDataSourceBoundaryDto,
 } from "../../adapters/product-entity-gateway";
 
+/** The fields read from a DummyJSON product, which has more of them. */
 type ProductDummyJsonDataSourceDto = {
 	id: number;
 	title: string;
-	description: string;
 	brand?: string;
 	category: string;
-	images: string[];
 	meta: {
 		createdAt: string;
-		updatedAt: string;
 	};
 	price: number;
-	stock: number;
-	tags: string[];
 	thumbnail: string;
 };
 
 export class ProductDummyJsonDataSource
-	extends NetworkDataSource<ProductDataSourceBoundaryDto, ProductDummyJsonDataSourceDto>
+	extends NetworkDataSource<ProductDataSourceBoundaryDto>
 	implements ProductDataSourceBoundary
 {
 	public constructor() {
 		super("https://dummyjson.com/products/");
 	}
 
-	public async create(payload: Partial<ProductDataSourceBoundaryDto>) {
-		const result = await this.client.post("/add", { body: payload });
-
-		if (result.type === "failure") {
-			return result;
-		}
-
-		return success(this.toDto(result.payload));
-	}
-
-	public async delete(id: number | string) {
-		const result = await this.client.delete(`/${id}`);
-
-		if (result.type === "failure") {
-			return success(false);
-		}
-
-		return success(true);
-	}
-
-	public async read(id: number | string) {
-		const result = await this.client.get(`/${id}`);
-
-		if (result.type === "failure") {
-			return result;
-		}
-
-		return success(this.toDto(result.payload));
-	}
-
 	public async readMany() {
-		const result = await this.client.get<{
-			products: ProductDummyJsonDataSourceDto[];
-		}>("/");
+		// DummyJSON returns the first 30 products by default, and all of them with a limit of 0.
+		const result = await this.client.get("/?limit=0");
 
 		if (result.type === "failure") {
-			return result;
+			return [result];
 		}
 
-		return success(
-			result.payload.products.map((item) => {
-				return this.toDto(item);
-			}),
-		);
+		if (!isProductList(result.payload)) {
+			return [failure(new DomainError("unavailable", "DummyJSON returned no product list."))];
+		}
+
+		return result.payload.products.map((item) => {
+			return this.toDto(item);
+		});
 	}
 
-	public toDto(input: ProductDummyJsonDataSourceDto): ProductDataSourceBoundaryDto {
-		return {
+	protected toDto(input: unknown) {
+		if (!isProduct(input)) {
+			return failure(new DomainError("invalid", "DummyJSON returned a malformed product."));
+		}
+
+		return success({
 			id: String(input.id),
 			title: input.title,
 			brand: input.brand,
@@ -85,6 +56,28 @@ export class ProductDummyJsonDataSource
 			createdAt: input.meta.createdAt,
 			price: input.price,
 			thumbnail: input.thumbnail,
-		};
+		});
 	}
 }
+
+const isRecord = (input: unknown): input is Record<string, unknown> => {
+	return Guard.mustBeRecord(input).type === "success";
+};
+
+const isProductList = (input: unknown): input is { products: unknown[] } => {
+	return isRecord(input) && Array.isArray(input.products);
+};
+
+const isProduct = (input: unknown): input is ProductDummyJsonDataSourceDto => {
+	return (
+		isRecord(input) &&
+		typeof input.id === "number" &&
+		typeof input.title === "string" &&
+		["string", "undefined"].includes(typeof input.brand) &&
+		typeof input.category === "string" &&
+		isRecord(input.meta) &&
+		typeof input.meta.createdAt === "string" &&
+		typeof input.price === "number" &&
+		typeof input.thumbnail === "string"
+	);
+};

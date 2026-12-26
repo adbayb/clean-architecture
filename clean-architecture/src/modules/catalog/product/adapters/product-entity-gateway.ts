@@ -3,36 +3,26 @@ import type { DataSourceBoundary } from "../../../../shared/adapters";
 import { ProductEntity } from "../entities/product-entity";
 import type { ProductEntityInput, ProductEntityGatewayBoundary } from "../entities/product-entity";
 
-export type ProductDataSourceBoundary = DataSourceBoundary<ProductDataSourceBoundaryDto>;
+export type ProductDataSourceBoundary = DataSourceBoundary<
+	ProductDataSourceBoundaryDto,
+	"readMany"
+>;
+
 export type ProductDataSourceBoundaryDto = ProductEntityInput;
 
 export class ProductEntityGateway
-	extends EntityGateway<ProductDataSourceBoundary>
+	extends EntityGateway<ProductDataSourceBoundary, ProductDataSourceBoundaryDto>
 	implements ProductEntityGatewayBoundary
 {
 	public async getMany() {
-		const dataSourceOutput = await this.dataSource.readMany();
+		const results = await this.dataSource.readMany();
 
-		if (dataSourceOutput.type === "failure") {
-			return [dataSourceOutput];
-		}
-
-		return dataSourceOutput.payload.map((item) => {
-			return this.toEntity(item);
+		return results.map((result) => {
+			return result.type === "failure" ? result : this.toEntity(result.payload);
 		});
 	}
 
-	public async getOne(id: string) {
-		const dataSourceOutput = await this.dataSource.read(id);
-
-		if (dataSourceOutput.type === "failure") {
-			return dataSourceOutput;
-		}
-
-		return this.toEntity(dataSourceOutput.payload);
-	}
-
-	public toEntity(input: ProductEntityInput) {
+	protected toEntity(input: ProductDataSourceBoundaryDto) {
 		return ProductEntity.create(input);
 	}
 }

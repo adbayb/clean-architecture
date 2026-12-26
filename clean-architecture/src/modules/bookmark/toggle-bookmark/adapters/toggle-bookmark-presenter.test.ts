@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { DomainError } from "../../../../shared/entities";
 import { ToggleBookmarkPresenter } from "./toggle-bookmark-presenter";
 
 const base = { id: "1", title: "Coffee" };
@@ -39,17 +40,26 @@ describe(ToggleBookmarkPresenter, () => {
 		});
 	});
 
-	test("should present a failure message", () => {
+	test("should announce a failure without forgetting the last known state", () => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
+		const presenter = new ToggleBookmarkPresenter(onViewModelChange);
 
-		new ToggleBookmarkPresenter(onViewModelChange).display({
-			payload: new Error("Unavailable"),
+		presenter.display({
+			payload: { ...base, hasChanged: false, isBookmarked: true },
+			type: "success",
+		});
+
+		presenter.display({
+			payload: new DomainError("unavailable", "Unavailable"),
 			type: "failure",
 		});
 
-		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith({
-			payload: "Error: Unavailable",
-			type: "failure",
+		expect(onViewModelChange).toHaveBeenLastCalledWith({
+			payload: {
+				isBookmarked: true,
+				message: "The service is unavailable. Please try again later.",
+			},
+			type: "success",
 		});
 	});
 });

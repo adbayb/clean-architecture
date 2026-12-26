@@ -1,2 +1,9 @@
 export { GetProductsView } from "./get-products";
-export { ProductEntityGatewayProvider } from "./product";
+
+export {
+	ProductDummyJsonDataSource,
+	ProductEntityGateway,
+	ProductEntityGatewayProvider,
+} from "./product";
+
+export type { ProductEntityGatewayBoundary } from "./product";
