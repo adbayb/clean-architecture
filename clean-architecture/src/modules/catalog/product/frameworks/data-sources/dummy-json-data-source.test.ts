@@ -21,10 +21,7 @@ describe(ProductDummyJsonDataSource, () => {
 	});
 
 	test("should map DummyJSON products to data transfer objects", async () => {
-		const fetchMock = vi.fn().mockResolvedValue({
-			json: vi.fn().mockResolvedValue({ products: [product] }),
-			ok: true,
-		});
+		const fetchMock = vi.fn().mockResolvedValue(Response.json({ products: [product] }));
 
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -51,10 +48,7 @@ describe(ProductDummyJsonDataSource, () => {
 	test("should keep valid products next to a malformed one", async () => {
 		const products = [{ id: 2 }, "product", { ...product, meta: undefined }, product];
 
-		vi.stubGlobal(
-			"fetch",
-			vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({ products }), ok: true }),
-		);
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ products })));
 
 		const results = await new ProductDummyJsonDataSource().readMany();
 
@@ -68,10 +62,7 @@ describe(ProductDummyJsonDataSource, () => {
 	test.each(["products", [], { products: "none" }])(
 		"should return a failure for the unexpected payload %j",
 		async (payload) => {
-			vi.stubGlobal(
-				"fetch",
-				vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue(payload), ok: true }),
-			);
+			vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(payload)));
 
 			await expect(new ProductDummyJsonDataSource().readMany()).resolves.toMatchObject([
 				{ payload: { code: "unavailable" }, type: "failure" },

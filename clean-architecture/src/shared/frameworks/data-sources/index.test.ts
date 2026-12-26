@@ -25,10 +25,7 @@ describe(NetworkDataSource, () => {
 	] as const)(
 		"should send %s requests with a joined url and bearer token",
 		async (name, method) => {
-			const fetchMock = vi.fn().mockResolvedValue({
-				json: vi.fn().mockResolvedValue({ a: 1 }),
-				ok: true,
-			});
+			const fetchMock = vi.fn().mockResolvedValue(Response.json({ a: 1 }));
 
 			vi.stubGlobal("fetch", fetchMock);
 
@@ -47,10 +44,7 @@ describe(NetworkDataSource, () => {
 		["post", "POST"],
 		["put", "PUT"],
 	] as const)("should serialize the body of %s requests", async (name, method) => {
-		const fetchMock = vi.fn().mockResolvedValue({
-			json: vi.fn().mockResolvedValue({}),
-			ok: true,
-		});
+		const fetchMock = vi.fn().mockResolvedValue(Response.json({}));
 
 		vi.stubGlobal("fetch", fetchMock);
 		await create()[name]("/items", { body: { a: 1 } });
@@ -81,5 +75,23 @@ describe(NetworkDataSource, () => {
 
 		expect(result.type).toBe("failure");
 		expect((result as { payload: Error }).payload.message).toContain("offline");
+	});
+
+	test("should succeed on a successful response without a body", async () => {
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(undefined, { status: 204 })));
+
+		await expect(create().delete("/items")).resolves.toStrictEqual({
+			payload: undefined,
+			type: "success",
+		});
+	});
+
+	test("should fail on a body that is not JSON", async () => {
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>")));
+
+		await expect(create().get("/items")).resolves.toMatchObject({
+			payload: { code: "unavailable" },
+			type: "failure",
+		});
 	});
 });

@@ -38,4 +38,20 @@ export abstract class Presenter<
 	protected formatFailure({ code }: DomainError) {
 		return failureMessages[code];
 	}
+
+	/**
+	 * Translates several failures, displaying once the message they share.
+	 *
+	 * @param errors - The failures to translate.
+	 * @returns The distinct messages to display.
+	 */
+	protected formatFailures(errors: DomainError[]) {
+		return [
+			...new Set(
+				errors.map((error) => {
+					return this.formatFailure(error);
+				}),
+			),
+		];
+	}
 }

@@ -82,7 +82,9 @@ const request = async (
 			);
 		}
 
-		const output: unknown = await response.json();
+		// A successful response can have no body, such as a 204 after a deletion.
+		const body = await response.text();
+		const output: unknown = body === "" ? undefined : JSON.parse(body);
 
 		return success(output);
 	} catch (error) {

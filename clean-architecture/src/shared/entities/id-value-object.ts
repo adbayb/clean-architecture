@@ -14,12 +14,12 @@ import { ValueObject } from "./value-object";
  */
 export class IdValueObject extends ValueObject<string> {
 	/**
-	 * Creates an identifier from an existing value, or generates a new one when omitted.
+	 * Creates an identifier from a value: new ones are generated outside of the entities.
 	 *
-	 * @param input - The existing identifier.
+	 * @param input - The value of the identifier.
 	 * @returns The identifier value object, or a failure when the identifier is empty.
 	 */
-	public static create(input: string = crypto.randomUUID()): Result<IdValueObject> {
+	public static create(input: string): Result<IdValueObject> {
 		const failedGuard = Guard.against(Guard.mustBeNonEmptyString(input));
 
 		if (failedGuard) {

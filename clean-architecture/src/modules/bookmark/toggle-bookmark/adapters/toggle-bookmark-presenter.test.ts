@@ -40,17 +40,26 @@ describe(ToggleBookmarkPresenter, () => {
 		});
 	});
 
-	test("should present a failure message", () => {
+	test("should announce a failure without forgetting the last known state", () => {
 		const onViewModelChange = vi.fn<(viewModel: unknown) => void>();
+		const presenter = new ToggleBookmarkPresenter(onViewModelChange);
 
-		new ToggleBookmarkPresenter(onViewModelChange).display({
+		presenter.display({
+			payload: { ...base, hasChanged: false, isBookmarked: true },
+			type: "success",
+		});
+
+		presenter.display({
 			payload: new DomainError("unavailable", "Unavailable"),
 			type: "failure",
 		});
 
-		expect(onViewModelChange).toHaveBeenCalledExactlyOnceWith({
-			payload: "The service is unavailable. Please try again later.",
-			type: "failure",
+		expect(onViewModelChange).toHaveBeenLastCalledWith({
+			payload: {
+				isBookmarked: true,
+				message: "The service is unavailable. Please try again later.",
+			},
+			type: "success",
 		});
 	});
 });

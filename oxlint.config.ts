@@ -15,11 +15,18 @@ export default {
 				"no-restricted-globals": [
 					"error",
 					...[
+						"caches",
 						"document",
+						"EventSource",
 						"fetch",
+						"globalThis",
+						"indexedDB",
 						"localStorage",
+						"location",
 						"navigator",
+						"self",
 						"sessionStorage",
+						"WebSocket",
 						"window",
 						"XMLHttpRequest",
 					].map((name) => {
@@ -66,6 +73,8 @@ export default {
 									"react-dom/*",
 									"@adbayb/design-system",
 									"@adbayb/design-system/*",
+									"**/frameworks/design-system",
+									"**/frameworks/react",
 								],
 								message: "Only `frameworks/react` can depend on a UI library.",
 							},
@@ -215,6 +224,11 @@ export default {
 							element: { type: "slice" },
 							file: { categories: ["entities", "use-cases", "adapters"] },
 						},
+					},
+					{
+						// A module entry point re-exports frameworks: a slice importing its own would hide them.
+						disallow: { to: { element: { type: "module" } } },
+						from: { element: { type: "slice" } },
 					},
 					{
 						disallow: { to: { file: { categories: ["adapters", "frameworks"] } } },

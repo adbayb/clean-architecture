@@ -30,6 +30,9 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	/* Checks can resolve out of order: only the latest one may present. */
 	private latestCheck = 0;
 
+	/* Toggles run one after the other: each must read the state left by the previous one. */
+	private pendingToggle: Promise<void> = Promise.resolve();
+
 	private unsubscribe: (() => void) | undefined;
 
 	/* The bookmark to keep in sync: a run started for another one, or before `dispose`, is stale. */
@@ -56,7 +59,14 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 			}
 		});
 
-		await (intent === "check" ? this.check(this.watched) : this.toggle(this.watched));
+		if (intent === "check") {
+			await this.check(this.watched);
+
+			return;
+		}
+
+		this.pendingToggle = this.toggleAfter(this.pendingToggle, this.watched);
+		await this.pendingToggle;
 	}
 
 	private async check(bookmark: WatchedBookmark) {
@@ -68,6 +78,28 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 		if (check === this.latestCheck) {
 			this.present(bookmark, output);
 		}
+	}
+
+	/*
+	 * Presents a change with the state read after it, since the bookmark can change again elsewhere
+	 * before the gateway answers.
+	 */
+	private async confirm(bookmark: WatchedBookmark, changed: ToggleBookmarkOutputData) {
+		this.latestCheck += 1;
+
+		const check = this.latestCheck;
+		const current = await this.read(bookmark);
+
+		if (check !== this.latestCheck) {
+			return;
+		}
+
+		this.present(
+			bookmark,
+			current.type === "failure"
+				? changed
+				: { payload: { ...current.payload, hasChanged: true }, type: "success" },
+		);
 	}
 
 	private async create(bookmark: WatchedBookmark): Promise<ToggleBookmarkOutputData> {
@@ -93,18 +125,18 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	private async read(bookmark: WatchedBookmark): Promise<ToggleBookmarkOutputData> {
 		const results = await this.dependencies.bookmarkEntityGateway.getMany();
 
+		const isBookmarked = results.some((result) => {
+			return result.type === "success" && result.payload.id.value === bookmark.id;
+		});
+
 		const failed = results.find((result) => {
 			return result.type === "failure";
 		});
 
-		// An unreadable bookmark list must not be mistaken for "not bookmarked".
-		if (failed?.type === "failure") {
+		// The unreadable item may be this bookmark: it must not be mistaken for "not bookmarked".
+		if (!isBookmarked && failed?.type === "failure") {
 			return failed;
 		}
-
-		const isBookmarked = results.some((result) => {
-			return result.type === "success" && result.payload.id.value === bookmark.id;
-		});
 
 		return { payload: { ...bookmark, hasChanged: false, isBookmarked }, type: "success" };
 	}
@@ -126,9 +158,22 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 			return;
 		}
 
-		this.present(
-			bookmark,
-			await (current.payload.isBookmarked ? this.remove(bookmark) : this.create(bookmark)),
-		);
+		const changed = await (current.payload.isBookmarked
+			? this.remove(bookmark)
+			: this.create(bookmark));
+
+		if (changed.type === "failure") {
+			this.present(bookmark, changed);
+
+			return;
+		}
+
+		await this.confirm(bookmark, changed);
+	}
+
+	private async toggleAfter(previous: Promise<void>, bookmark: WatchedBookmark) {
+		// Runs even if the previous toggle was rejected.
+		await Promise.allSettled([previous]);
+		await this.toggle(bookmark);
 	}
 }

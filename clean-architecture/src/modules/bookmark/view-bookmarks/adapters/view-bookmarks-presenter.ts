@@ -7,14 +7,17 @@ export class ViewBookmarksPresenter extends Presenter<
 	ViewBookmarksViewModel
 > {
 	public display(input: ViewBookmarksOutputData) {
-		const viewModel: ViewBookmarksViewModel = input.map(({ payload, type }) => {
-			if (type === "failure") {
-				return { payload: this.formatFailure(payload), type: "failure" };
-			}
-
-			return { payload: { id: payload.id, title: payload.title }, type: "success" };
+		const bookmarks = input.flatMap(({ payload, type }) => {
+			return type === "success" ? [{ id: payload.id, title: payload.title }] : [];
 		});
 
-		this.onViewModelChange(viewModel);
+		const failures = input.flatMap(({ payload, type }) => {
+			return type === "failure" ? [payload] : [];
+		});
+
+		this.onViewModelChange({
+			payload: { bookmarks, errors: this.formatFailures(failures) },
+			type: "success",
+		});
 	}
 }

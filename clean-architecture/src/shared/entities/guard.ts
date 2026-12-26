@@ -15,18 +15,18 @@ export const Guard = {
 			return guard.type === "failure";
 		});
 	},
-	mustBeDate(input: string) {
-		if (Number.isNaN(Date.parse(input))) {
-			return failure(new DomainError("invalid", `\`${input}\` must be a valid date`));
-		}
-
-		return success(input);
-	},
 	mustBeDefinedAndNonNull<Input>(input: Input) {
 		if (input === null || input === undefined) {
 			return failure(
 				new DomainError("invalid", `\`${String(input)}\` must be defined and non null`),
 			);
+		}
+
+		return success(input);
+	},
+	mustBeIsoDate(input: string) {
+		if (!isIsoDate(input)) {
+			return failure(new DomainError("invalid", `\`${input}\` must be an ISO date`));
 		}
 
 		return success(input);
@@ -41,7 +41,7 @@ export const Guard = {
 		return success(input);
 	},
 	mustBeNonEmptyString(input: string) {
-		if (input.length === 0) {
+		if (input.trim().length === 0) {
 			return failure(new DomainError("invalid", `\`${input}\` must be non empty`));
 		}
 
@@ -65,4 +65,18 @@ export const Guard = {
 
 		return success(input);
 	},
+};
+
+const isoDatePattern =
+	/^(?<day>\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/u;
+
+const isIsoDate = (input: string) => {
+	const day = isoDatePattern.exec(input)?.groups?.day;
+
+	if (day === undefined || Number.isNaN(Date.parse(input))) {
+		return false;
+	}
+
+	// `Date` rolls a day missing from its month over to the next one: 2024-02-30 becomes 2024-03-01.
+	return new Date(`${day}T00:00:00.000Z`).toISOString().startsWith(day);
 };

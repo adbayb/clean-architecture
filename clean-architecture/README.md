@@ -156,6 +156,7 @@ The lint configuration labels both kinds of directory `slice`.
 
 Slices follow these rules:
 
+- A slice contains only the layer directories and its `index.ts`, and never imports the `index.ts` of a module, its own included.
 - A feature slice is independent: it never imports another feature slice.
 - An entity slice holds the stable contract other slices depend on: the entity, its gateway contract, and the provider that shares the gateway given by the host.
 - Slices of a module are reached through two entry points: the `entities/<entity>-entity.ts` file for the inner-facing contract (types and entity class), and the slice `index.ts` for the outer API (views, providers, hooks).
@@ -181,7 +182,7 @@ Importing a file of the same layer, such as one framework file importing another
 | `use-cases`               | Entities, `shared/{entities,use-cases}`                                        | Adapters, frameworks, React, design system            |
 | `adapters`                | Use cases, entities, `shared/{entities,use-cases,adapters}`                    | Frameworks, React, design system                      |
 | `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                          | React, design system                                  |
-| `frameworks/react`        | Every inner layer of the slice, every shared kernel layer, `shared/frameworks` | Nothing: it is the outermost layer                    |
+| `frameworks/react`        | Every inner layer of the slice, every shared kernel layer, `shared/frameworks` | Data sources, other feature slices, module `index.ts` |
 
 Contracts are owned by the inner layer: the entity slice defines the gateway contract, the use case boundaries define the presenter contract, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
@@ -249,7 +250,7 @@ To choose: shared data or state inside a module goes through the entity slice; p
 
 All the rules above are checked by two tools:
 
-- The [Oxlint boundary rules](../oxlint.config.ts) check layer direction, slice and module entry points, and the design system, restrict React and the design system to `frameworks/react`, and keep the inner layers (shared kernel included) free of packages and of I/O globals such as `fetch`. They check direct imports only: they do not follow dependencies through public barrels or analyze dynamically computed import paths.
+- The [Oxlint boundary rules](../oxlint.config.ts) check layer direction, slice and module entry points, and the design system, restrict React and the design system to `frameworks/react`, and keep the inner layers (shared kernel included) free of packages and of the common I/O globals such as `fetch` (a list, not a proof of purity). They check direct imports only: they do not follow dependencies through public barrels or analyze dynamically computed import paths.
 - [`architecture.test.ts`](./src/architecture.test.ts) is the single architecture test file, with three parts: it proves the lint rules on fixture files, it checks the slice conventions (file recipe, shared primitives, `frameworks` grouping, feature slices never importing each other) because the boundary plugin cannot tell a feature slice from an entity slice by path, and it checks the module, slice, and shared kernel interaction rules on the real import graph (static imports, re-exports, side-effect and dynamic imports), proving that each rule detects a violation.
 
 ### Components
@@ -299,7 +300,7 @@ They're means (architecture patterns) that can be used to design concretely doma
 
 ### How the number of layers can impact accidental coupling?
 
-Uncle Bob explains it well in his book. To quote him directly:
+Simon Brown explains it well in "The Missing Chapter", the chapter he wrote for Uncle Bob's book. To quote him directly:
 
 A simpler approach that some people follow for their ports and adapters code is to have just two source code trees:
 

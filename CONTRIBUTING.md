@@ -35,7 +35,7 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
       implementing the entity gateway contract; the protected `toEntity` maps the data source DTOs to entities. `<Entity>DataSourceBoundary` is `DataSourceBoundary<Dto, Operation>`, limited to the operations the gateway calls.
     - `frameworks/data-sources/`: data source class implementing `<Entity>DataSourceBoundary` (and extending
       `NetworkDataSource<<Entity>DataSourceBoundaryDto>` for network APIs, whose `toDto` validates the untrusted response).
-    - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module). It receives the gateway: it never constructs one.
+    - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module). It receives the gateway: only the host constructs one.
     - `index.ts`: outer API (gateway class, data source classes, provider, hook).
 2. **Feature slice** `<feature>/` (for example `get-products`, `toggle-bookmark`):
     - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,

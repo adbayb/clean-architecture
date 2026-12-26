@@ -23,13 +23,8 @@ export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetPr
 		const { payload } = input;
 
 		if (payload.status === "settled") {
-			const messages = payload.failures.map((error) => {
-				return this.formatFailure(error);
-			});
-
 			this.settled = {
-				// Several failures can share one message, which is worth displaying once.
-				errors: [...new Set(messages)],
+				errors: this.formatFailures(payload.failures),
 				products: payload.products.map((product) => {
 					return this.formatProduct(product);
 				}),
@@ -53,6 +48,7 @@ export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetPr
 			id,
 			title,
 			brand,
+			// Every catalog price is in US dollars: a second currency would belong to the price value object.
 			formattedPrice: new Intl.NumberFormat("en-US", {
 				currency: "USD",
 				style: "currency",

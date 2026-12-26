@@ -5,13 +5,13 @@ import { ValueObject } from "./value-object";
 
 export class CreatedAtValueObject extends ValueObject<string> {
 	/**
-	 * Creates a creation date from an existing ISO date, or from the current time when omitted.
+	 * Creates a creation date from an ISO date: the current time is read outside of the entities.
 	 *
-	 * @param input - The existing ISO date.
+	 * @param input - The ISO date.
 	 * @returns The creation date value object, or a failure when the date is invalid.
 	 */
-	public static create(input = new Date().toISOString()): Result<CreatedAtValueObject> {
-		const failedGuard = Guard.against(Guard.mustBeDate(input));
+	public static create(input: string): Result<CreatedAtValueObject> {
+		const failedGuard = Guard.against(Guard.mustBeIsoDate(input));
 
 		if (failedGuard) {
 			return failedGuard;
