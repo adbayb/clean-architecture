@@ -12,14 +12,53 @@ const createGateway = ({
 	created = success(entity) as Result<BookmarkEntity>,
 	removed = success(true) as Result<boolean>,
 } = {}) => {
+	let stored = [...bookmarks];
+	let pending = Promise.resolve();
+
 	return {
-		create: vi.fn().mockResolvedValue(created),
+		create: vi.fn().mockImplementation(() => {
+			if (created.type === "success") {
+				stored = [...stored, created.payload];
+			}
+
+			return created;
+		}),
+		get: vi.fn().mockImplementation((id: string) => {
+			return success(
+				stored.find((bookmark) => {
+					return bookmark.id.value === id;
+				}),
+			);
+		}),
 		getMany: vi.fn().mockResolvedValue(
 			bookmarks.map((bookmark) => {
 				return success(bookmark);
 			}),
 		),
-		remove: vi.fn().mockResolvedValue(removed),
+		remove: vi.fn().mockImplementation((id: string) => {
+			if (removed.type === "success") {
+				stored = stored.filter((bookmark) => {
+					return bookmark.id.value !== id;
+				});
+			}
+
+			return removed;
+		}),
+		runExclusive: vi.fn(async (_id: string, action: () => Promise<void>) => {
+			const previous = pending;
+			let release: (() => void) | undefined;
+
+			pending = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+
+			try {
+				await previous;
+				await action();
+			} finally {
+				release?.();
+			}
+		}),
 		subscribe: vi.fn().mockReturnValue(vi.fn()),
 	} as unknown as BookmarkEntityGatewayBoundary;
 };
@@ -43,16 +82,16 @@ const createSubscription = () => {
 	};
 };
 
-const createDeferredGetMany = () => {
-	const resolvers: ((results: Result<BookmarkEntity>[]) => void)[] = [];
+const createDeferredGet = () => {
+	const resolvers: ((result: Result<BookmarkEntity | undefined>) => void)[] = [];
 
-	const getMany = async () => {
-		return new Promise<Result<BookmarkEntity>[]>((resolve) => {
+	const get = async () => {
+		return new Promise<Result<BookmarkEntity | undefined>>((resolve) => {
 			resolvers.push(resolve);
 		});
 	};
 
-	return { getMany, resolvers };
+	return { get, resolvers };
 };
 
 const input = { id: "1", title: "Tea" } as const;
@@ -78,7 +117,7 @@ describe(ToggleBookmarkInteractor, () => {
 			expect(gateway.create).not.toHaveBeenCalled();
 			expect(gateway.remove).not.toHaveBeenCalled();
 
-			expect(presenter.display).toHaveBeenCalledExactlyOnceWith({
+			expect(presenter.display).toHaveBeenLastCalledWith({
 				payload: { ...input, hasChanged: false, isBookmarked },
 				type: "success",
 			});
@@ -161,20 +200,162 @@ describe(ToggleBookmarkInteractor, () => {
 			intent: "toggle",
 		});
 
-		expect(presenter.display).toHaveBeenCalledExactlyOnceWith({
+		expect(presenter.display).toHaveBeenLastCalledWith({
+			payload: new DomainError("unavailable", "Unavailable"),
+			type: "failure",
+		});
+	});
+
+	test("should execute overlapping toggles in order", async () => {
+		let stored: BookmarkEntity | undefined;
+		let finishCreate: (() => void) | undefined;
+
+		const gateway = {
+			...createGateway(),
+			create: vi.fn(async (bookmark: BookmarkEntity) => {
+				await new Promise<void>((resolve) => {
+					finishCreate = resolve;
+				});
+
+				stored = bookmark;
+
+				return success(bookmark);
+			}),
+			get: vi.fn(async () => {
+				await Promise.resolve();
+
+				return success(stored);
+			}),
+			remove: vi.fn(async () => {
+				await Promise.resolve();
+				stored = undefined;
+
+				return success(true);
+			}),
+		};
+
+		const presenter = { display: vi.fn() };
+
+		const interactor = new ToggleBookmarkInteractor(
+			{ bookmarkEntityGateway: gateway },
+			presenter,
+		);
+
+		const first = interactor.execute({ ...input, intent: "toggle" });
+
+		await vi.waitFor(() => {
+			expect(finishCreate).toBeDefined();
+		});
+
+		const second = interactor.execute({ ...input, intent: "toggle" });
+
+		finishCreate?.();
+		await Promise.all([first, second]);
+		expect(stored).toBeUndefined();
+		expect(gateway.remove).toHaveBeenCalledExactlyOnceWith("1");
+
+		expect(presenter.display).toHaveBeenLastCalledWith({
+			payload: { ...input, hasChanged: true, isBookmarked: false },
+			type: "success",
+		});
+	});
+
+	test("should show the latest stored state after a slow save", async () => {
+		let finishCreate: (() => void) | undefined;
+
+		const gateway = {
+			...createGateway(),
+			create: vi.fn(async () => {
+				await new Promise<void>((resolve) => {
+					finishCreate = resolve;
+				});
+
+				return success(entity);
+			}),
+		};
+
+		const presenter = { display: vi.fn() };
+
+		const interactor = new ToggleBookmarkInteractor(
+			{ bookmarkEntityGateway: gateway },
+			presenter,
+		);
+
+		const pending = interactor.execute({ ...input, intent: "toggle" });
+
+		await vi.waitFor(() => {
+			expect(finishCreate).toBeDefined();
+		});
+
+		finishCreate?.();
+		await pending;
+
+		expect(presenter.display).toHaveBeenLastCalledWith({
+			payload: { ...input, hasChanged: true, isBookmarked: false },
+			type: "success",
+		});
+	});
+
+	test("should toggle a readable bookmark when another record is unreadable", async () => {
+		const gateway = createGateway();
+
+		vi.mocked(gateway.getMany).mockResolvedValue([
+			failure(new DomainError("invalid", "Bad record")),
+		]);
+
+		const presenter = { display: vi.fn() };
+
+		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+			...input,
+			intent: "toggle",
+		});
+
+		expect(gateway.create).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ title: "Tea" }),
+		);
+
+		expect(presenter.display).toHaveBeenLastCalledWith({
+			payload: { ...input, hasChanged: true, isBookmarked: true },
+			type: "success",
+		});
+	});
+
+	test("should retain the known bookmark state when removal and the follow-up read fail", async () => {
+		const gateway = createGateway({
+			bookmarks: [entity],
+			removed: failure(new DomainError("unavailable", "Unavailable")),
+		});
+
+		vi.mocked(gateway.get)
+			.mockResolvedValueOnce(success(entity))
+			.mockResolvedValueOnce(failure(new DomainError("unavailable", "Unavailable")));
+
+		const presenter = { display: vi.fn() };
+
+		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+			...input,
+			intent: "toggle",
+		});
+
+		expect(presenter.display).toHaveBeenNthCalledWith(1, {
+			payload: { ...input, hasChanged: false, isBookmarked: true },
+			type: "success",
+		});
+
+		expect(presenter.display).toHaveBeenLastCalledWith({
 			payload: new DomainError("unavailable", "Unavailable"),
 			type: "failure",
 		});
 	});
 
 	test.each(["check", "toggle"] as const)(
-		"should present an unreadable bookmark list as a failure on %s",
+		"should present an unreadable bookmark as a failure on %s",
 		async (intent) => {
 			const error = new DomainError("unavailable", "Unavailable");
 
 			const gateway = {
 				...createGateway(),
-				getMany: vi.fn().mockResolvedValue([failure(error)]),
+				get: vi.fn().mockResolvedValue(failure(error)),
 			} as unknown as BookmarkEntityGatewayBoundary;
 
 			const presenter = { display: vi.fn() };
@@ -208,7 +389,7 @@ describe(ToggleBookmarkInteractor, () => {
 		);
 
 		await interactor.execute({ ...input, intent: "check" });
-		vi.mocked(gateway.getMany).mockResolvedValue([]);
+		vi.mocked(gateway.get).mockResolvedValue(success(undefined));
 		notify();
 
 		await vi.waitFor(() => {
@@ -224,8 +405,8 @@ describe(ToggleBookmarkInteractor, () => {
 	});
 
 	test("should only present the watched bookmark when responses resolve out of order", async () => {
-		const { getMany, resolvers } = createDeferredGetMany();
-		const gateway = { ...createGateway(), getMany };
+		const { get, resolvers } = createDeferredGet();
+		const gateway = { ...createGateway(), get };
 		const presenter = { display: vi.fn() };
 
 		const interactor = new ToggleBookmarkInteractor(
@@ -236,8 +417,8 @@ describe(ToggleBookmarkInteractor, () => {
 		const first = interactor.execute({ ...input, intent: "check" });
 		const second = interactor.execute({ id: "2", title: "Coffee", intent: "check" });
 
-		resolvers[1]?.([]);
-		resolvers[0]?.([success(entity)]);
+		resolvers[1]?.(success(undefined));
+		resolvers[0]?.(success(entity));
 		await Promise.all([first, second]);
 
 		expect(presenter.display).toHaveBeenCalledExactlyOnceWith({
@@ -247,8 +428,8 @@ describe(ToggleBookmarkInteractor, () => {
 	});
 
 	test("should only present the latest check of a bookmark", async () => {
-		const { getMany, resolvers } = createDeferredGetMany();
-		const gateway = { ...createGateway(), getMany };
+		const { get, resolvers } = createDeferredGet();
+		const gateway = { ...createGateway(), get };
 		const presenter = { display: vi.fn() };
 
 		const interactor = new ToggleBookmarkInteractor(
@@ -259,8 +440,8 @@ describe(ToggleBookmarkInteractor, () => {
 		const first = interactor.execute({ ...input, intent: "check" });
 		const second = interactor.execute({ ...input, intent: "check" });
 
-		resolvers[1]?.([success(entity)]);
-		resolvers[0]?.([]);
+		resolvers[1]?.(success(entity));
+		resolvers[0]?.(success(undefined));
 		await Promise.all([first, second]);
 
 		expect(presenter.display).toHaveBeenCalledExactlyOnceWith({

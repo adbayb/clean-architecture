@@ -42,6 +42,7 @@ describe(ProductDummyJsonDataSource, () => {
 				brand: undefined,
 				category: "drinks",
 				createdAt: "2024-01-01T00:00:00.000Z",
+				currency: "USD",
 				price: 12,
 				thumbnail: "image",
 			}),

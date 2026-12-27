@@ -74,6 +74,31 @@ describe(NetworkDataSource, () => {
 		expect((result as { payload: Error }).payload.message).toContain("`404`");
 	});
 
+	test.each([204, 205])("should accept an empty %i response", async (status) => {
+		const json = vi.fn();
+
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json, ok: true, status }));
+		await expect(create().delete("/items")).resolves.toStrictEqual(success(undefined));
+		expect(json).not.toHaveBeenCalled();
+	});
+
+	test("should reject malformed JSON in a successful response", async () => {
+		const json = vi.fn().mockRejectedValue(new SyntaxError("invalid JSON"));
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue({
+				json,
+				ok: true,
+				status: 200,
+			}),
+		);
+
+		const result = await create().get("/items");
+
+		expect(result.type).toBe("failure");
+	});
+
 	test("should fail on a rejected request", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
 

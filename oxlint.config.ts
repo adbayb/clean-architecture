@@ -17,10 +17,12 @@ export default {
 					...[
 						"document",
 						"fetch",
+						"globalThis",
 						"localStorage",
 						"navigator",
 						"sessionStorage",
 						"window",
+						"WebSocket",
 						"XMLHttpRequest",
 					].map((name) => {
 						return { name, message: "Only `frameworks` can perform I/O." };
@@ -207,7 +209,7 @@ export default {
 							to: {
 								element: {
 									fileInternalPath: "index.ts",
-									type: "slice",
+									type: ["slice", "module"],
 								},
 							},
 						},
@@ -223,6 +225,44 @@ export default {
 					{
 						disallow: { to: { file: { categories: "frameworks" } } },
 						from: { file: { categories: "adapters" } },
+					},
+					{
+						disallow: {
+							to: {
+								element: {
+									captured: { technology: "design-system" },
+									type: "shared-framework",
+								},
+							},
+						},
+						from: { file: { categories: "data-sources" } },
+					},
+					{
+						disallow: {
+							to: {
+								element: {
+									fileInternalPath: "index.ts",
+									type: ["slice", "module"],
+								},
+							},
+						},
+						from: { file: { categories: "react" } },
+					},
+					{
+						allow: {
+							to: {
+								element: {
+									captured: { module: "{{ from.element.captured.module }}" },
+									fileInternalPath: "frameworks/react/index.ts",
+									type: "slice",
+								},
+							},
+						},
+						from: { file: { categories: "react" } },
+					},
+					{
+						disallow: { to: { file: { categories: "data-sources" } } },
+						from: { file: { categories: "react" } },
 					},
 				],
 			},
@@ -243,6 +283,7 @@ export default {
 				type: "module",
 			},
 			{
+				capture: ["technology"],
 				partialMatch: false,
 				pattern: "clean-architecture/src/shared/frameworks/*",
 				type: "shared-framework",
@@ -260,6 +301,14 @@ export default {
 		],
 		// The shared kernel follows the same layers as the slices, so the same dependency rules apply.
 		"boundaries/files": [
+			{
+				category: "data-sources",
+				pattern: "clean-architecture/src/{modules/*/*,shared}/frameworks/data-sources/**/*",
+			},
+			{
+				category: "react",
+				pattern: "clean-architecture/src/{modules/*/*,shared}/frameworks/react/**/*",
+			},
 			{
 				category: "entities",
 				pattern: "clean-architecture/src/{modules/*/*,shared}/entities/**/*",

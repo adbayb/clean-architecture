@@ -65,6 +65,8 @@ sequenceDiagram
 
 When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice:
 
+The shared gateway serializes toggles per bookmark within this application instance. A persistent source shared across processes would also need atomic concurrency control.
+
 ```mermaid
 sequenceDiagram
     participant Button as Bookmark button<br/>(frameworks/react)
@@ -77,16 +79,17 @@ sequenceDiagram
 
     Button->>Controller: execute (toggle)
     Controller->>UseCase: execute
-    UseCase->>Gateway: getMany
-    Gateway->>DataSource: readMany
-    DataSource-->>Gateway: bookmark data
-    Gateway-->>UseCase: bookmark entities
+    UseCase->>Gateway: get by id
+    Gateway->>DataSource: read by id
+    DataSource-->>Gateway: bookmark data or absence
+    Gateway-->>UseCase: bookmark entity or absence
     UseCase->>Gateway: create or remove
     Gateway->>DataSource: create or delete
     DataSource-->>Gateway: notify the change
     Gateway-->>Views: notify the other use cases, which present again
     DataSource-->>Gateway: done or error
     Gateway-->>UseCase: result
+    UseCase->>Gateway: get by id
     UseCase->>Presenter: display output
     Presenter-->>Button: update view model
 ```
@@ -158,8 +161,8 @@ Slices follow these rules:
 
 - A feature slice is independent: it never imports another feature slice.
 - An entity slice holds the stable contract other slices depend on: the entity, its gateway contract, and the provider that shares the gateway given by the host.
-- Slices of a module are reached through two entry points: the `entities/<entity>-entity.ts` file for the inner-facing contract (types and entity class), and the slice `index.ts` for the outer API (views, providers, hooks).
-- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/<entity>-entity.ts` file; `frameworks/react` may also use a sibling **entity slice's** outer API (providers and hooks), never another feature slice's.
+- Slices expose `entities/<entity>-entity.ts` for inner-facing contracts and `index.ts` for the host-facing API. Entity slices also expose a `frameworks/react` entry point for sibling React code.
+- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/<entity>-entity.ts` file; `frameworks/react` may also use a sibling entity slice's `frameworks/react` entry point, never another feature slice's.
 - A feature slice needs only the layers its capability requires (no entities of its own: it uses its entity slice's).
 
 ### Layers
@@ -175,16 +178,18 @@ Slices follow these rules:
 The Clean Architecture dependency rule applies **inside every slice**: source dependencies point inward (frameworks and drivers, then interface adapters, then use cases, then entities), and an inner layer never knows an outer one.
 Importing a file of the same layer, such as one framework file importing another, does not point the wrong way and is allowed.
 
-| Layer                     | May import                                                                     | Must not import                                       |
-| ------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `entities`                | Entities of its own slice, `shared/entities`                                   | Use cases, adapters, frameworks, React, design system |
-| `use-cases`               | Entities, `shared/{entities,use-cases}`                                        | Adapters, frameworks, React, design system            |
-| `adapters`                | Use cases, entities, `shared/{entities,use-cases,adapters}`                    | Frameworks, React, design system                      |
-| `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                          | React, design system                                  |
-| `frameworks/react`        | Every inner layer of the slice, every shared kernel layer, `shared/frameworks` | Nothing: it is the outermost layer                    |
+| Layer                     | May import                                                             | Must not import                                       |
+| ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
+| `entities`                | Entities of its own slice, sibling entity contracts, `shared/entities` | Use cases, adapters, frameworks, React, design system |
+| `use-cases`               | Entities, `shared/{entities,use-cases}`                                | Adapters, frameworks, React, design system            |
+| `adapters`                | Use cases, entities, `shared/{entities,use-cases,adapters}`            | Frameworks, React, design system                      |
+| `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                  | React, design system                                  |
+| `frameworks/react`        | Inner layers, shared entry points, sibling React entry points          | Data sources and sibling slice barrels                |
 
 Contracts are owned by the inner layer: the entity slice defines the gateway contract, the use case boundaries define the presenter contract, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
+
+The DummyJSON adapter assigns USD to its prices, preserving the example's existing assumption. The presenter formats the currency supplied with each product; price sorting assumes a single currency in the catalog.
 
 The gateway contract lives next to its entity, whereas the diagrams of the Clean Architecture book draw the data access interface beside the use cases. This is deliberate: feature slices never import each other, so a contract shared by several use cases needs a common inner owner, as with the repositories of Domain-Driven Design. The dependency rule holds either way.
 
@@ -299,20 +304,7 @@ They're means (architecture patterns) that can be used to design concretely doma
 
 ### How the number of layers can impact accidental coupling?
 
-Uncle Bob explains it well in his book. To quote him directly:
-
-A simpler approach that some people follow for their ports and adapters code is to have just two source code trees:
-
-- Domain code (the "inside")
-- Infrastructure code (the "outside")
-
-This maps on nicely to the diagram (Figure 34.9) that many people use to summarize the ports and adapters architecture, and there is a compile-time dependency from the infrastructure to the domain:
-
-![Hexagonal layers](https://github.com/user-attachments/assets/bb4c1ee7-7cfc-476a-bf02-9cad00f1bd32)
-
-This approach to organizing source code will also work, but be aware of the potential trade-off.  
-It’s what I call the "Périphérique antipattern of ports and adapters". The city of Paris, France, has a ring road called the Boulevard Périphérique, which allows you to circumnavigate Paris without entering the complexities of the city.  
-Having all of your infrastructure code in a single source code tree means that it’s potentially possible for infrastructure code in one area of your application (e.g., a web controller) to directly call code in another area of your application (e.g., a database repository), without navigating through the domain. This is especially true if you’ve forgotten to apply appropriate access modifiers to that code.
+Putting all infrastructure in one source tree can let a web controller call a database adapter directly, bypassing application rules. Separate technology roles and enforce their boundaries to keep those calls behind use cases.
 
 ### Why classes, and what would a functional implementation look like?
 

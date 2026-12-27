@@ -18,6 +18,7 @@ export type GetProductsOutputData = UseCaseOutputData<
 				id: string;
 				title: string;
 				brand: string | undefined;
+				currency: string;
 				price: number;
 				thumbnail: string;
 			}[];
@@ -74,6 +75,7 @@ export class GetProductsInteractor extends UseCaseInteractor<
 						id: product.id.value,
 						title: product.title,
 						brand: product.brand,
+						currency: product.currency,
 						price: product.price.value,
 						thumbnail: product.thumbnail,
 					};

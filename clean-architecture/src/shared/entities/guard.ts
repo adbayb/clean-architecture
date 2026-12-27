@@ -2,6 +2,11 @@ import { DomainError } from "./domain-error";
 import { failure, success } from "./result";
 import type { Result } from "./result";
 
+const isoDatePattern =
+	/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2}))?$/u;
+
+const currencyPattern = /^[A-Z]{3}$/u;
+
 /**
  * A record exposing guard clauses. A guard clause is a pre-condition check used to avoid errors
  * during execution. It allows immediately exiting the function if it is not fulfilled, either with
@@ -15,8 +20,18 @@ export const Guard = {
 			return guard.type === "failure";
 		});
 	},
+	mustBeCurrency(input: string) {
+		return currencyPattern.test(input)
+			? success(input)
+			: failure(new DomainError("invalid", `\`${input}\` must be a currency code`));
+	},
 	mustBeDate(input: string) {
-		if (Number.isNaN(Date.parse(input))) {
+		if (
+			!isoDatePattern.test(input) ||
+			Number.isNaN(Date.parse(input)) ||
+			new Date(`${input.slice(0, 10)}T00:00:00.000Z`).toISOString().slice(0, 10) !==
+				input.slice(0, 10)
+		) {
 			return failure(new DomainError("invalid", `\`${input}\` must be a valid date`));
 		}
 
@@ -41,7 +56,7 @@ export const Guard = {
 		return success(input);
 	},
 	mustBeNonEmptyString(input: string) {
-		if (input.length === 0) {
+		if (input.trim().length === 0) {
 			return failure(new DomainError("invalid", `\`${input}\` must be non empty`));
 		}
 

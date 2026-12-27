@@ -56,7 +56,13 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 			}
 		});
 
-		await (intent === "check" ? this.check(this.watched) : this.toggle(this.watched));
+		const bookmark = this.watched;
+
+		await (intent === "check"
+			? this.check(bookmark)
+			: this.dependencies.bookmarkEntityGateway.runExclusive(id, async () => {
+					await this.toggle(bookmark);
+				}));
 	}
 
 	private async check(bookmark: WatchedBookmark) {
@@ -91,22 +97,16 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	}
 
 	private async read(bookmark: WatchedBookmark): Promise<ToggleBookmarkOutputData> {
-		const results = await this.dependencies.bookmarkEntityGateway.getMany();
+		const result = await this.dependencies.bookmarkEntityGateway.get(bookmark.id);
 
-		const failed = results.find((result) => {
-			return result.type === "failure";
-		});
-
-		// An unreadable bookmark list must not be mistaken for "not bookmarked".
-		if (failed?.type === "failure") {
-			return failed;
+		if (result.type === "failure") {
+			return result;
 		}
 
-		const isBookmarked = results.some((result) => {
-			return result.type === "success" && result.payload.id.value === bookmark.id;
-		});
-
-		return { payload: { ...bookmark, hasChanged: false, isBookmarked }, type: "success" };
+		return {
+			payload: { ...bookmark, hasChanged: false, isBookmarked: result.payload !== undefined },
+			type: "success",
+		};
 	}
 
 	private async remove(bookmark: WatchedBookmark): Promise<ToggleBookmarkOutputData> {
@@ -118,6 +118,8 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	}
 
 	private async toggle(bookmark: WatchedBookmark) {
+		this.latestCheck += 1;
+
 		const current = await this.read(bookmark);
 
 		if (current.type === "failure") {
@@ -126,9 +128,28 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 			return;
 		}
 
-		this.present(
-			bookmark,
-			await (current.payload.isBookmarked ? this.remove(bookmark) : this.create(bookmark)),
-		);
+		const output = await (current.payload.isBookmarked
+			? this.remove(bookmark)
+			: this.create(bookmark));
+
+		const check = ++this.latestCheck;
+		const latest = await this.read(bookmark);
+
+		if (check !== this.latestCheck) {
+			return;
+		}
+
+		if (latest.type === "success") {
+			this.present(bookmark, {
+				payload: { ...latest.payload, hasChanged: output.type === "success" },
+				type: "success",
+			});
+		} else if (output.type === "failure") {
+			this.present(bookmark, current);
+		}
+
+		if (output.type === "failure" || latest.type === "failure") {
+			this.present(bookmark, output.type === "failure" ? output : latest);
+		}
 	}
 }

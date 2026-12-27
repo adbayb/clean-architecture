@@ -54,6 +54,7 @@ export class ProductDummyJsonDataSource
 			brand: input.brand,
 			category: input.category,
 			createdAt: input.meta.createdAt,
+			currency: "USD",
 			price: input.price,
 			thumbnail: input.thumbnail,
 		});

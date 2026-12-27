@@ -18,6 +18,7 @@ export type ProductEntityInput = {
 	brand: string | undefined;
 	category: string;
 	createdAt: string;
+	currency: string;
 	price: number;
 	thumbnail: string;
 };
@@ -28,6 +29,7 @@ type ProductEntityAttributes = {
 	brand: string | undefined;
 	category: string;
 	createdAt: CreatedAtValueObject;
+	currency: string;
 	price: PriceValueObject;
 	thumbnail: string;
 };
@@ -43,6 +45,10 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 
 	public get createdAt() {
 		return this.attributes.createdAt;
+	}
+
+	public get currency() {
+		return this.attributes.currency;
 	}
 
 	public get price() {
@@ -63,12 +69,14 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 		brand,
 		category,
 		createdAt,
+		currency,
 		price,
 		thumbnail,
 	}: ProductEntityInput): Result<ProductEntity> {
 		const failedGuard = Guard.against(
 			Guard.mustBeNonEmptyString(title),
 			Guard.mustBeLessThanCharacters(title, 280),
+			Guard.mustBeCurrency(currency),
 		);
 
 		if (failedGuard) {
@@ -100,6 +108,7 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 				brand,
 				category,
 				createdAt: createdAtValueObject.payload,
+				currency,
 				price: priceValueObject.payload,
 				thumbnail,
 			}),

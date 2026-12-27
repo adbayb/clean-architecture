@@ -41,6 +41,14 @@ export class InMemoryBookmarkDataSource implements BookmarkDataSourceBoundary {
 		return success(true);
 	}
 
+	public async read(id: string) {
+		const record = this.records.find((item) => {
+			return item.id === id;
+		});
+
+		return success(record);
+	}
+
 	public async readMany() {
 		return this.records.map((record) => {
 			return success(record);

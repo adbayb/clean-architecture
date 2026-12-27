@@ -23,22 +23,21 @@ describe(ValueObject, () => {
 	});
 });
 
-const createId = (input?: string) => {
+const createId = (input: string) => {
 	return unwrap(IdValueObject.create(input));
 };
 
 describe(IdValueObject, () => {
-	test("should keep a given identifier, generate one otherwise, and compare by value", () => {
+	test("should keep a given identifier and compare by value", () => {
 		expect(createId("1").value).toBe("1");
-		expect(createId().value).not.toBe(createId().value);
 		expect(createId("1").isEqualTo(createId("1"))).toBe(true);
 		expect(createId("1").isEqualTo(createId("2"))).toBe(false);
 	});
 });
 
 describe("value object validation", () => {
-	test("should reject an empty identifier", () => {
-		expect(IdValueObject.create("").type).toBe("failure");
+	test.each(["", "  \t"])("should reject a blank identifier", (id) => {
+		expect(IdValueObject.create(id).type).toBe("failure");
 	});
 
 	test.each([Number.NaN, Number.POSITIVE_INFINITY])("should reject the price %d", (price) => {
@@ -67,15 +66,13 @@ describe(PriceValueObject, () => {
 });
 
 describe(CreatedAtValueObject, () => {
-	test("should keep a given date, or use the current time", () => {
+	test("should keep a given date", () => {
 		const date = "2024-01-01T00:00:00.000Z";
-		const now = unwrap(CreatedAtValueObject.create(undefined)).value;
 
 		expect(unwrap(CreatedAtValueObject.create(date)).value).toBe(date);
-		expect(Number.isNaN(Date.parse(now))).toBe(false);
 	});
 
-	test("should reject an invalid date", () => {
-		expect(CreatedAtValueObject.create("yesterday").type).toBe("failure");
+	test.each(["yesterday", "foo 1", "2024-02-31", "2024-13-01"])("should reject %s", (date) => {
+		expect(CreatedAtValueObject.create(date).type).toBe("failure");
 	});
 });

@@ -3,8 +3,11 @@ import type { EntityGatewayBoundary, Result } from "../../../../shared/entities"
 
 export type BookmarkEntityGatewayBoundary = EntityGatewayBoundary<{
 	create: (entity: BookmarkEntity) => Promise<Result<BookmarkEntity>>;
+	get: (id: string) => Promise<Result<BookmarkEntity | undefined>>;
 	getMany: () => Promise<Result<BookmarkEntity>[]>;
 	remove: (id: string) => Promise<Result<boolean>>;
+	/** Serializes actions for the same bookmark within this gateway instance. */
+	runExclusive: (id: string, action: () => Promise<void>) => Promise<void>;
 	/** Calls `listener` after each change and returns the function removing it. */
 	subscribe: (listener: () => void) => () => void;
 }>;

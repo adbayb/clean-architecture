@@ -15,6 +15,7 @@ const createProduct = (
 			brand,
 			category: "drinks",
 			createdAt: "2024-01-01T00:00:00.000Z",
+			currency: "USD",
 			price,
 			thumbnail: "image",
 		}),
@@ -70,7 +71,14 @@ describe(GetProductsInteractor, () => {
 			payload: {
 				failures: [error],
 				products: [
-					{ id: "1", title: "Coffee", brand: "Acme", price: 20, thumbnail: "image" },
+					{
+						id: "1",
+						title: "Coffee",
+						brand: "Acme",
+						currency: "USD",
+						price: 20,
+						thumbnail: "image",
+					},
 				],
 				status: "settled",
 			},
@@ -155,6 +163,7 @@ describe(GetProductsInteractor, () => {
 								id: "2",
 								title: "Tea",
 								brand: "Garden",
+								currency: "USD",
 								price: 3,
 								thumbnail: "image",
 							},

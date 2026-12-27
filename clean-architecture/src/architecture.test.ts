@@ -105,6 +105,18 @@ describe("framework technology boundaries", () => {
 
 		expect(output.includes("no-restricted-globals")).toBe(forbidden);
 	});
+
+	test.each(["globalThis.fetch('https://api.test')", "new WebSocket('wss://api.test')"])(
+		"should reject %s in use cases",
+		(expression) => {
+			const output = lintProbe(
+				`${feature}/use-cases/global-probe.ts`,
+				`export const value = ${expression};\n`,
+			);
+
+			expect(output).toContain("no-restricted-globals");
+		},
+	);
 });
 
 describe("architecture boundaries", () => {
@@ -118,6 +130,8 @@ describe("architecture boundaries", () => {
 			`${product}/entities/product-entity.ts`,
 			`${product}/adapters/gateway.ts`,
 			`${product}/frameworks/provider.ts`,
+			`${product}/frameworks/data-sources/source.ts`,
+			`${product}/frameworks/react/index.ts`,
 			`${product}/index.ts`,
 			`${catalog}/index.ts`,
 			`${catalog}/internal.ts`,
@@ -202,6 +216,49 @@ describe("architecture boundaries", () => {
 			true,
 		],
 		["own slice barrel", `${product}/entities/probe.ts`, `${product}/index.ts`, "type", true],
+		["own module barrel", `${product}/entities/probe.ts`, `${catalog}/index.ts`, "value", true],
+		[
+			"use case to own module barrel",
+			`${feature}/use-cases/probe.ts`,
+			`${catalog}/index.ts`,
+			"value",
+			true,
+		],
+		[
+			"react to sibling slice barrel",
+			`${feature}/frameworks/react/probe.ts`,
+			`${product}/index.ts`,
+			"value",
+			true,
+		],
+		[
+			"react to module barrel",
+			`${feature}/frameworks/react/probe.ts`,
+			`${catalog}/index.ts`,
+			"value",
+			true,
+		],
+		[
+			"react to sibling react API",
+			`${feature}/frameworks/react/probe.ts`,
+			`${product}/frameworks/react/index.ts`,
+			"value",
+			false,
+		],
+		[
+			"react to data source",
+			`${feature}/frameworks/react/probe.ts`,
+			`${product}/frameworks/data-sources/source.ts`,
+			"value",
+			true,
+		],
+		[
+			"data source to design system",
+			`${product}/frameworks/data-sources/probe.ts`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
+			"value",
+			true,
+		],
 		["cross-module API", `${product}/entities/probe.ts`, `${orders}/index.ts`, "type", true],
 		[
 			"cross-module internals",
@@ -635,6 +692,12 @@ describe("module conventions", () => {
 		}),
 	)("should follow the slice recipe in %s", (_label, slice) => {
 		expect(existsSync(join(slice.path, "index.ts"))).toBe(true);
+
+		expect(
+			listDirectories(slice.path).filter((entry) => {
+				return !["adapters", "entities", "frameworks", "use-cases"].includes(entry);
+			}),
+		).toStrictEqual([]);
 
 		const violations = slice.conventions.filter((convention) => {
 			return isViolated(slice.path, convention);

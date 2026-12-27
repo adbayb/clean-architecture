@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Hook } from "../../../../../shared/frameworks/react";
-import { useBookmarkEntityGateway } from "../../../bookmark";
+import { useBookmarkEntityGateway } from "../../../bookmark/frameworks/react";
 import { ViewBookmarksController } from "../../adapters/view-bookmarks-controller";
 import { ViewBookmarksPresenter } from "../../adapters/view-bookmarks-presenter";
 import type { ViewBookmarksViewModel } from "../../adapters/view-bookmarks-view-model";

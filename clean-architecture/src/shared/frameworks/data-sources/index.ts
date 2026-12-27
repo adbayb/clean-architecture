@@ -82,6 +82,10 @@ const request = async (
 			);
 		}
 
+		if (response.status === 204 || response.status === 205) {
+			return success(undefined);
+		}
+
 		const output: unknown = await response.json();
 
 		return success(output);

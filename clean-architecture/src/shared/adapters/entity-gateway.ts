@@ -12,6 +12,7 @@ export type DataSourceBoundary<
 type DataSourceOperations<DataSourceDto> = {
 	create: (payload: DataSourceDto) => Promise<Result<DataSourceDto>>;
 	delete: (id: string) => Promise<Result<boolean>>;
+	read: (id: string) => Promise<Result<DataSourceDto | undefined>>;
 	/** Each item has its own result, so one unreadable item does not hide the others. */
 	readMany: () => Promise<Result<DataSourceDto>[]>;
 	/** Calls `listener` after each change and returns the function removing it. */

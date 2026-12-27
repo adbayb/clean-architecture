@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Hook } from "../../../../../shared/frameworks/react";
-import { useProductEntityGateway } from "../../../product";
+import { useProductEntityGateway } from "../../../product/frameworks/react";
 import { GetProductsController } from "../../adapters/get-products-controller";
 import { GetProductsPresenter } from "../../adapters/get-products-presenter";
 import type { GetProductsViewModel } from "../../adapters/get-products-view-model";

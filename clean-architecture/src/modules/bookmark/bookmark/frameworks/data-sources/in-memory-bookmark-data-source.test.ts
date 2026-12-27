@@ -11,6 +11,12 @@ describe(InMemoryBookmarkDataSource, () => {
 		const unsubscribe = dataSource.subscribe(listener);
 
 		await dataSource.create({ id: "1", title: "Coffee" });
+
+		await expect(dataSource.read("1")).resolves.toStrictEqual(
+			success({ id: "1", title: "Coffee" }),
+		);
+
+		await expect(dataSource.read("missing")).resolves.toStrictEqual(success(undefined));
 		await dataSource.create({ id: "1", title: "Coffee" });
 		expect(listener).toHaveBeenCalledTimes(once);
 

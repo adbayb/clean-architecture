@@ -46,6 +46,7 @@ export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetPr
 		id,
 		title,
 		brand,
+		currency,
 		price,
 		thumbnail,
 	}: SettledPayload["products"][number]) {
@@ -54,7 +55,7 @@ export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetPr
 			title,
 			brand,
 			formattedPrice: new Intl.NumberFormat("en-US", {
-				currency: "USD",
+				currency,
 				style: "currency",
 			}).format(price),
 			formattedTitle: title.toLocaleUpperCase(),

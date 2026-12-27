@@ -19,6 +19,33 @@ const setUp = () => {
 };
 
 describe(GetProductsPresenter, () => {
+	test("should format using the product currency", () => {
+		const { getViewModel, presenter } = setUp();
+
+		presenter.display({
+			payload: {
+				failures: [],
+				products: [
+					{
+						id: "1",
+						title: "Coffee",
+						brand: "Acme",
+						currency: "EUR",
+						price: 12,
+						thumbnail: "image",
+					},
+				],
+				status: "settled",
+			},
+			type: "success",
+		});
+
+		expect(getViewModel()).toMatchObject({
+			payload: { products: [{ formattedPrice: "€12.00" }] },
+			type: "success",
+		});
+	});
+
 	test("should preserve identity and numeric price while formatting the view model", () => {
 		const { getViewModel, presenter } = setUp();
 
@@ -29,7 +56,14 @@ describe(GetProductsPresenter, () => {
 					new DomainError("unavailable", "Second"),
 				],
 				products: [
-					{ id: "1", title: "Coffee", brand: "Acme", price: 12, thumbnail: "image" },
+					{
+						id: "1",
+						title: "Coffee",
+						brand: "Acme",
+						currency: "USD",
+						price: 12,
+						thumbnail: "image",
+					},
 				],
 				status: "settled",
 			},
@@ -74,7 +108,14 @@ describe(GetProductsPresenter, () => {
 			payload: {
 				failures: [],
 				products: [
-					{ id: "1", title: "Coffee", brand: "Acme", price: 12, thumbnail: "image" },
+					{
+						id: "1",
+						title: "Coffee",
+						brand: "Acme",
+						currency: "USD",
+						price: 12,
+						thumbnail: "image",
+					},
 				],
 				status: "settled",
 			},
