@@ -15,6 +15,7 @@ A TypeScript implementation of [the Clean Architecture specified by Robert C. Ma
 - See loading, empty, and error states. The products already displayed stay visible while the next request is pending, and an older response never overwrites a newer one.
 
 The workspace uses the [Stack single-project template](https://github.com/adbayb/stack/tree/main/stack/templates/single-project), React, the [design system](https://github.com/adbayb/design-system), Vite, Vitest, pnpm, and Turborepo.
+It contains the web application package, private playgrounds, and private local tooling; the workspace is defined by [pnpm-workspace.yaml](https://github.com/adbayb/clean-architecture/blob/main/pnpm-workspace.yaml).
 
 The codebase combines three complementary approaches:
 
@@ -22,7 +23,7 @@ The codebase combines three complementary approaches:
 - A [modular monolith](#modules) groups the code per bounded context.
 - [Vertical slices](#slices) group the code per business feature within a module.
 
-[Lint rules and architecture tests](#enforcement-and-testing) check the boundaries between modules, slices, and layers.
+[Lint rules and architecture tests](#development-and-testing-strategy) check the boundaries between modules, slices, and layers.
 
 <br>
 
@@ -319,7 +320,7 @@ Each scope has only the patterns below; each keeps the scopes' members independe
 
 To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability (accepting the loss of strict CQS).
 
-### Enforcement and testing
+### Development and testing strategy
 
 Two tools check the rules above, except the interaction patterns whose enforcement is a convention or a design decision:
 
@@ -329,6 +330,8 @@ Two tools check the rules above, except the interaction patterns whose enforceme
 Tests are colocated with the code they exercise. In each module, they cover the entity, gateway, data source, interactors, presenters, and controllers.
 Interactor tests replace the gateway and the presenter with test doubles, and `bookmark-integration.test.ts` runs overlapping toggles through the real gateway and in-memory data source.
 The DummyJSON data source tests stub `fetch`, so they do not prove that the live API is available.
+
+The continuous integration workflow installs the locked dependencies, then runs `pnpm build`, `pnpm check`, and `pnpm test`. Pull requests require a Conventional Commits subject and add a changeset for non-internal package changes.
 
 #### Alternative boundary tools
 
@@ -687,7 +690,11 @@ Classes remain mandatory anyway when a library requires one, such as a custom [R
 
 We're open to new contributions. The [contributing guide](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md) covers the first contribution and [how to add a module](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module).
 
-Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). [AGENTS.md](https://github.com/adbayb/clean-architecture/blob/main/AGENTS.md) lists the repository commands and rules for contributors and coding agents.
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). The [pull request template](https://github.com/adbayb/clean-architecture/blob/main/.github/pull_request_template.md) asks for a description, screenshots, and resources.
+
+### Coding agents
+
+[AGENTS.md](https://github.com/adbayb/clean-architecture/blob/main/AGENTS.md) is the repository instruction source: it lists workspace scope, bootstrap and release commands, testing, formatting, security, and pull request conventions. [CLAUDE.md](https://github.com/adbayb/clean-architecture/blob/main/CLAUDE.md) imports it, and nested `AGENTS.md` files would take precedence for their subtrees. Read the nearest instructions before changing code, and run the package checks required by those instructions.
 
 <br>
 
