@@ -1,7 +1,17 @@
 /**
- * [Value objects](https://en.wikipedia.org/wiki/Value_object) represent a value without an
- * identity, such as a price or a date. Subclasses validate their inputs and protect their values
- * from mutation. This base class freezes the wrapper, not nested values.
+ * [Value Objects](https://en.wikipedia.org/wiki/Value_object) are immutable objects whose value is
+ * determined by their attributes. They encapsulate data related to a specific concept, such as
+ * color, address, phone number, or price.
+ *
+ * A value object has three main characteristics: no identity, immutability, and self-validation:
+ *
+ * - No identity: Unlike an entity with a distinct identity throughout its lifespan, a value object
+ *   describes characteristics of a thing. Two value objects are equal when they have the same type
+ *   and their values serialize equally, rather than having the same identifier or reference.
+ * - Immutability: Changing a value object's attributes creates a new instance instead of mutating the
+ *   existing one. This base class freezes the wrapper, not nested values; subclasses must protect
+ *   any nested values from mutation.
+ * - Self-validation: A value object checks the consistency of its values when it is constructed.
  *
  * Subclasses use the protected constructor and expose a static `create` method: construction is the
  * only place where validation happens, and it returns a `Result` when the input can be invalid.

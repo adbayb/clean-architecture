@@ -228,9 +228,9 @@ The lint configuration labels both kinds of directory `slice`.
 Slices follow these rules:
 
 - A feature slice is independent: it never imports another feature slice.
-- An entity slice holds the stable contract other slices depend on: the entity, its gateway contract, and the provider that shares the gateway given by the host.
-- Slices expose `entities/<entity>-entity.ts` for inner-facing contracts and `index.ts` for the host-facing API. Entity slices also expose a `frameworks/react` entry point for sibling React code.
-- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/<entity>-entity.ts` file; `frameworks/react` may also use a sibling entity slice's `frameworks/react` entry point, never another feature slice's.
+- An entity slice holds the stable contract other slices depend on: the entity, its gateway contract, and the provider that constructs and shares the gateway.
+- Slices expose `entities/<entity>-entity.ts` for inner-facing contracts and `index.ts` for the outer-facing API, including an entity slice's React provider and hook.
+- Inner layers (`entities`, `use-cases`, `adapters`) reach a sibling slice only through its `entities/<entity>-entity.ts` file; React code may use a sibling entity slice's outer API, never another feature slice's.
 - A feature slice needs only the layers its capability requires (no entities of its own: it uses its entity slice's).
 
 ### Layers
@@ -241,18 +241,18 @@ Slices follow these rules:
 - [Application business rules (use cases)](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/get-products/use-cases): Coordinate application behavior through inner-owned contracts. The get-products interactor obtains products from a gateway and sends output to a presenter.
 - [Interface adapters](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/get-products/adapters): Translate between use cases and external representations. The controller invokes the interactor, the presenter formats its output for the view, and the [product gateway](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/adapters) converts data-source records into entities.
 - [Frameworks and drivers](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/frameworks): Integrate external technologies, grouped by role: `react/` holds everything that imports React (views, hooks, providers) and `data-sources/` holds I/O implementations. The example uses a React view and provider and a DummyJSON network data source.
-- [Hosts](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/hosts): Form the outermost layer, providing entry points and composing the application. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server, and wires the inner layers. The host is not depicted in the diagram above. Here, `hosts/web/index.tsx` is that main component: the only place that chooses the concrete data sources and constructs the gateways, which `main.tsx` hands to the providers. Replacing DummyJSON, or rendering the application over fakes, changes no module.
+- [Hosts](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/hosts): Form the outermost layer, providing entry points and composing modules. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server. The host is not depicted in the diagram above. Here, `hosts/web/index.tsx` starts `main.tsx`, which composes the module providers and views. Each React provider chooses its data source and constructs a shared gateway, while feature hooks wire presenters, use cases, and controllers. Replacing DummyJSON requires changing the product provider's wiring, not the inner layers.
 
 The Clean Architecture dependency rule applies **inside every slice**: source dependencies point inward (frameworks and drivers, then interface adapters, then use cases, then entities), and an inner layer never knows an outer one.
 Importing a file of the same layer, such as one framework file importing another, does not point the wrong way and is allowed.
 
-| Layer                     | May import                                                             | Must not import                                       |
-| ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| `entities`                | Entities of its own slice, sibling entity contracts, `shared/entities` | Use cases, adapters, frameworks, React, design system |
-| `use-cases`               | Entities, `shared/{entities,use-cases}`                                | Adapters, frameworks, React, design system            |
-| `adapters`                | Use cases, entities, `shared/{entities,use-cases,adapters}`            | Frameworks, React, design system                      |
-| `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                  | React, design system                                  |
-| `frameworks/react`        | Inner layers, shared entry points, sibling React entry points          | Data sources and sibling slice barrels                |
+| Layer                     | May import                                                              | Must not import                                       |
+| ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------- |
+| `entities`                | Entities of its own slice, sibling entity contracts, `shared/entities`  | Use cases, adapters, frameworks, React, design system |
+| `use-cases`               | Entities, `shared/{entities,use-cases}`                                 | Adapters, frameworks, React, design system            |
+| `adapters`                | Use cases, entities, `shared/{entities,use-cases,adapters}`             | Frameworks, React, design system                      |
+| `frameworks/data-sources` | Adapter contracts, entities, the shared kernel layers                   | React, design system                                  |
+| `frameworks/react`        | Inner layers, own data sources, shared entry points, sibling slice APIs | Sibling data source internals and module barrels      |
 
 Contracts are owned by the inner layer: the entity slice defines the gateway contract, the use case boundaries define the presenter contract, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
@@ -288,7 +288,7 @@ Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/
 - Entities and Value Objects: classes extending `Entity` and `ValueObject`, created by a static `create` method validated by guards, and failing with a `Result` instead of throwing. Two of them are equal only when they have the same type, then the same identity or value.
 - Failures: every failed `Result` carries a `DomainError`, whose `code` is translated for users by the presenter (`formatFailure`) and whose technical message stays out of the view.
 - Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters by classes extending `EntityGateway` (which fixes their constructor to a `DataSourceBoundary`) that exchanges data transfer objects.
-- Use cases: interactors extending the `UseCaseInteractor` base class (which fixes their constructor to their named dependencies, one or several entity gateways and any other port, and to the output boundary), with input and output data, and presenting through an output boundary.
+- Use cases: interactors extending the `UseCaseInteractor` base class (which fixes their constructor to an entity gateway and an output boundary), with input and output data, and presenting through an output boundary.
 - Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
 - Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
@@ -413,7 +413,7 @@ Each functional `*Factory` type fixed the arguments of a factory and the shape o
 | Layer                      | Functional guarantee                                                                                                           | Class-based enforcement                                                                                                                                                                                                                                                  |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Entities and value objects | `createEntityFactory` / `createValueObjectFactory`: the only way to build, returns a `Result`                                  | `extends Entity<Attributes>` / `ValueObject<Value>`, which own the protected constructor (so `new` fails outside the class and the attributes are fixed by the type argument); static `create`, no subclass constructor (checked by `architecture.test.ts` for entities) |
-| Use cases                  | `UseCaseInteractorFactory`: receives the entity gateway (`extends EntityGatewayBoundary`) and the presenter of the output data | `extends UseCaseInteractor<InputData, OutputData, Dependencies>`, which owns the constructor and an abstract `execute`                                                                                                                                                   |
+| Use cases                  | `UseCaseInteractorFactory`: receives the entity gateway (`extends EntityGatewayBoundary`) and the presenter of the output data | `extends UseCaseInteractor<InputData, OutputData, EntityGateway>`, which owns the constructor and an abstract `execute`                                                                                                                                                  |
 | Controllers                | `ControllerFactory`: receives the input boundary of the use case                                                               | `extends Controller<InputData>`, which owns the constructor and an abstract `execute` returning `Promise<void>`                                                                                                                                                          |
 | Presenters                 | `PresenterFactory`: receives the change handler of the view model                                                              | `extends Presenter<OutputData, ViewModel>`, which owns the constructor and an abstract `display`                                                                                                                                                                         |
 | Entity gateways            | `EntityGatewayFactory`: receives the data source, returns the gateway boundary                                                 | `extends EntityGateway<DataSource, Dto>` (owns the constructor, requires `toEntity` from the data source DTO) and `implements <Entity>EntityGatewayBoundary`                                                                                                             |
@@ -484,16 +484,16 @@ export const createProductEntity = createEntityFactory<ProductEntity, ProductEnt
 
 #### Use cases
 
-Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the named dependencies, so the interactor can only receive those and a presenter of that output (the guarantee the functional factory type gave). A use case needing more contracts (a second gateway, a clock) names them in the same type argument. Only `execute` is written:
+Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor receives that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written:
 
 ```ts
 export class GetProductsInteractor extends UseCaseInteractor<
 	GetProductsInputData,
 	GetProductsOutputData,
-	{ productEntityGateway: ProductEntityGatewayBoundary }
+	ProductEntityGatewayBoundary
 > {
 	public async execute({ query, sort }: GetProductsInputData) {
-		const results = await this.dependencies.productEntityGateway.getMany();
+		const results = await this.entityGateway.getMany();
 
 		this.presenter.display(/* filter by query, sort, and map entities to output data */);
 	}
@@ -623,8 +623,11 @@ export class ProductDummyJsonDataSource
 	}
 }
 
-// Wiring: the host creates the gateway once, a hook creates its presenter.
-const productEntityGateway = new ProductEntityGateway(new ProductDummyJsonDataSource());
+// Wiring: the provider creates the gateway, a feature hook creates its presenter.
+const productEntityGateway = useMemo(
+	() => new ProductEntityGateway(new ProductDummyJsonDataSource()),
+	[],
+);
 const presenter = useMemo(() => new GetProductsPresenter(setViewModel), []);
 ```
 

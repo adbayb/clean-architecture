@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Hook } from "../../../../../shared/frameworks/react";
-import { useProductEntityGateway } from "../../../product/frameworks/react";
+import { useProductEntityGateway } from "../../../product";
 import { GetProductsController } from "../../adapters/get-products-controller";
 import { GetProductsPresenter } from "../../adapters/get-products-presenter";
 import type { GetProductsViewModel } from "../../adapters/get-products-view-model";
@@ -19,7 +19,7 @@ export const useGetProducts: Hook<GetProductsController, GetProductsViewModel> =
 	}, []);
 
 	const useCaseInteractor = useMemo(() => {
-		return new GetProductsInteractor({ productEntityGateway: entityGateway }, presenter);
+		return new GetProductsInteractor(entityGateway, presenter);
 	}, [entityGateway, presenter]);
 
 	const controller = useMemo(() => {

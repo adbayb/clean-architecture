@@ -131,7 +131,6 @@ describe("architecture boundaries", () => {
 			`${product}/adapters/gateway.ts`,
 			`${product}/frameworks/provider.ts`,
 			`${product}/frameworks/data-sources/source.ts`,
-			`${product}/frameworks/react/index.ts`,
 			`${product}/index.ts`,
 			`${catalog}/index.ts`,
 			`${catalog}/internal.ts`,
@@ -229,7 +228,7 @@ describe("architecture boundaries", () => {
 			`${feature}/frameworks/react/probe.ts`,
 			`${product}/index.ts`,
 			"value",
-			true,
+			false,
 		],
 		[
 			"react to module barrel",
@@ -239,18 +238,18 @@ describe("architecture boundaries", () => {
 			true,
 		],
 		[
-			"react to sibling react API",
-			`${feature}/frameworks/react/probe.ts`,
-			`${product}/frameworks/react/index.ts`,
-			"value",
-			false,
-		],
-		[
-			"react to data source",
+			"react to sibling data source",
 			`${feature}/frameworks/react/probe.ts`,
 			`${product}/frameworks/data-sources/source.ts`,
 			"value",
 			true,
+		],
+		[
+			"react to own data source",
+			`${product}/frameworks/react/probe.ts`,
+			`${product}/frameworks/data-sources/source.ts`,
+			"value",
+			false,
 		],
 		[
 			"data source to design system",
@@ -841,25 +840,6 @@ const rules: readonly Rule[] = [
 		samples: {
 			invalid: { from: "hosts/web/main", to: "modules/catalog/get-products" },
 			valid: { from: "hosts/web/main", to: "modules/catalog" },
-		},
-	},
-	{
-		name: "React code never chooses a data source: the host does",
-		isViolation({ from, to }) {
-			return (
-				/^modules\/.+\/frameworks\/react\//u.test(from) &&
-				to.includes("/frameworks/data-sources/")
-			);
-		},
-		samples: {
-			invalid: {
-				from: "modules/catalog/product/frameworks/react/a",
-				to: "modules/catalog/product/frameworks/data-sources/b",
-			},
-			valid: {
-				from: "modules/catalog/product/frameworks/react/a",
-				to: "modules/catalog/product/entities/product-entity",
-			},
 		},
 	},
 	{

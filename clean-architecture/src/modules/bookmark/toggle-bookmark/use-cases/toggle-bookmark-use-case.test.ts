@@ -106,10 +106,7 @@ describe(ToggleBookmarkInteractor, () => {
 			const gateway = createGateway({ bookmarks });
 			const presenter = { display: vi.fn() };
 
-			await new ToggleBookmarkInteractor(
-				{ bookmarkEntityGateway: gateway },
-				presenter,
-			).execute({
+			await new ToggleBookmarkInteractor(gateway, presenter).execute({
 				...input,
 				intent: "check",
 			});
@@ -128,7 +125,7 @@ describe(ToggleBookmarkInteractor, () => {
 		const gateway = createGateway();
 		const presenter = { display: vi.fn() };
 
-		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+		await new ToggleBookmarkInteractor(gateway, presenter).execute({
 			...input,
 			intent: "toggle",
 		});
@@ -147,7 +144,7 @@ describe(ToggleBookmarkInteractor, () => {
 		const gateway = createGateway({ bookmarks: [entity] });
 		const presenter = { display: vi.fn() };
 
-		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+		await new ToggleBookmarkInteractor(gateway, presenter).execute({
 			...input,
 			intent: "toggle",
 		});
@@ -164,7 +161,7 @@ describe(ToggleBookmarkInteractor, () => {
 		const gateway = createGateway();
 		const presenter = { display: vi.fn() };
 
-		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+		await new ToggleBookmarkInteractor(gateway, presenter).execute({
 			id: "1",
 			title: "",
 			intent: "toggle",
@@ -192,10 +189,7 @@ describe(ToggleBookmarkInteractor, () => {
 	])("should present a gateway failure on %s", async (_name, options) => {
 		const presenter = { display: vi.fn() };
 
-		await new ToggleBookmarkInteractor(
-			{ bookmarkEntityGateway: createGateway(options) },
-			presenter,
-		).execute({
+		await new ToggleBookmarkInteractor(createGateway(options), presenter).execute({
 			...input,
 			intent: "toggle",
 		});
@@ -235,12 +229,7 @@ describe(ToggleBookmarkInteractor, () => {
 		};
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ToggleBookmarkInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
-
+		const interactor = new ToggleBookmarkInteractor(gateway, presenter);
 		const first = interactor.execute({ ...input, intent: "toggle" });
 
 		await vi.waitFor(() => {
@@ -275,12 +264,7 @@ describe(ToggleBookmarkInteractor, () => {
 		};
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ToggleBookmarkInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
-
+		const interactor = new ToggleBookmarkInteractor(gateway, presenter);
 		const pending = interactor.execute({ ...input, intent: "toggle" });
 
 		await vi.waitFor(() => {
@@ -305,7 +289,7 @@ describe(ToggleBookmarkInteractor, () => {
 
 		const presenter = { display: vi.fn() };
 
-		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+		await new ToggleBookmarkInteractor(gateway, presenter).execute({
 			...input,
 			intent: "toggle",
 		});
@@ -332,7 +316,7 @@ describe(ToggleBookmarkInteractor, () => {
 
 		const presenter = { display: vi.fn() };
 
-		await new ToggleBookmarkInteractor({ bookmarkEntityGateway: gateway }, presenter).execute({
+		await new ToggleBookmarkInteractor(gateway, presenter).execute({
 			...input,
 			intent: "toggle",
 		});
@@ -360,11 +344,7 @@ describe(ToggleBookmarkInteractor, () => {
 
 			const presenter = { display: vi.fn() };
 
-			await new ToggleBookmarkInteractor(
-				{ bookmarkEntityGateway: gateway },
-				presenter,
-			).execute({ ...input, intent });
-
+			await new ToggleBookmarkInteractor(gateway, presenter).execute({ ...input, intent });
 			expect(gateway.create).not.toHaveBeenCalled();
 			expect(gateway.remove).not.toHaveBeenCalled();
 
@@ -382,11 +362,7 @@ describe(ToggleBookmarkInteractor, () => {
 		vi.mocked(gateway.subscribe).mockImplementation(subscribe);
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ToggleBookmarkInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
+		const interactor = new ToggleBookmarkInteractor(gateway, presenter);
 
 		await interactor.execute({ ...input, intent: "check" });
 		vi.mocked(gateway.get).mockResolvedValue(success(undefined));
@@ -408,12 +384,7 @@ describe(ToggleBookmarkInteractor, () => {
 		const { get, resolvers } = createDeferredGet();
 		const gateway = { ...createGateway(), get };
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ToggleBookmarkInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
-
+		const interactor = new ToggleBookmarkInteractor(gateway, presenter);
 		const first = interactor.execute({ ...input, intent: "check" });
 		const second = interactor.execute({ id: "2", title: "Coffee", intent: "check" });
 
@@ -431,12 +402,7 @@ describe(ToggleBookmarkInteractor, () => {
 		const { get, resolvers } = createDeferredGet();
 		const gateway = { ...createGateway(), get };
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ToggleBookmarkInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
-
+		const interactor = new ToggleBookmarkInteractor(gateway, presenter);
 		const first = interactor.execute({ ...input, intent: "check" });
 		const second = interactor.execute({ ...input, intent: "check" });
 
@@ -454,12 +420,7 @@ describe(ToggleBookmarkInteractor, () => {
 		"should not present a %s finished after dispose",
 		async (intent) => {
 			const presenter = { display: vi.fn() };
-
-			const interactor = new ToggleBookmarkInteractor(
-				{ bookmarkEntityGateway: createGateway() },
-				presenter,
-			);
-
+			const interactor = new ToggleBookmarkInteractor(createGateway(), presenter);
 			const pending = interactor.execute({ ...input, intent });
 
 			interactor.dispose();

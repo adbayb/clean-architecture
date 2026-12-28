@@ -1,11 +1,6 @@
-import type { DomainError, DomainErrorCode } from "../entities";
+import type { DomainError } from "../entities";
 import type { UseCaseOutputBoundary, UseCaseOutputData } from "../use-cases";
 import type { ViewModel } from "./view-model";
-
-const failureMessages: Record<DomainErrorCode, string> = {
-	invalid: "Some data is invalid and cannot be used.",
-	unavailable: "The service is unavailable. Please try again later.",
-};
 
 /**
  * A presenter maps data structures returned by the use case interactor into data structures most
@@ -39,3 +34,8 @@ export abstract class Presenter<
 		return failureMessages[code];
 	}
 }
+
+const failureMessages: Record<DomainError["code"], string> = {
+	invalid: "Some data is invalid and cannot be used.",
+	unavailable: "The service is unavailable. Please try again later.",
+};

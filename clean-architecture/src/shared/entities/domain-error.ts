@@ -2,7 +2,7 @@
  * - `invalid`: the data breaks a rule of an entity or a value object.
  * - `unavailable`: the data cannot be reached, or cannot be read once reached.
  */
-export type DomainErrorCode = "invalid" | "unavailable";
+type DomainErrorCode = "invalid" | "unavailable";
 
 /**
  * The failure carried by every `Result`. Its `code` is the stable contract presenters translate for

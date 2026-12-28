@@ -30,7 +30,7 @@ const setUp = (results: Awaited<ReturnType<ProductEntityGatewayBoundary["getMany
 	const presenter = { display: vi.fn() };
 
 	return {
-		interactor: new GetProductsInteractor({ productEntityGateway: gateway }, presenter),
+		interactor: new GetProductsInteractor(gateway, presenter),
 		presenter,
 	};
 };
@@ -136,12 +136,7 @@ describe(GetProductsInteractor, () => {
 		});
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new GetProductsInteractor(
-			{ productEntityGateway: { getMany } },
-			presenter,
-		);
-
+		const interactor = new GetProductsInteractor({ getMany }, presenter);
 		const first = interactor.execute({ query: "coffee", sort: "default" });
 		const second = interactor.execute({ query: "tea", sort: "default" });
 

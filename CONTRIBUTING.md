@@ -35,12 +35,11 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
       implementing the entity gateway contract; the protected `toEntity` maps the data source DTOs to entities. `<Entity>DataSourceBoundary` is `DataSourceBoundary<Dto, Operation>`, limited to the operations the gateway calls.
     - `frameworks/data-sources/`: data source class implementing `<Entity>DataSourceBoundary` (and extending
       `NetworkDataSource<<Entity>DataSourceBoundaryDto>` for network APIs, whose `toDto` validates the untrusted response).
-    - `frameworks/react/`: provider built with `createDependencyInjection` (one context per module). It receives the gateway: it never constructs one.
-    - `index.ts`: outer API (gateway class, data source classes, provider, hook).
+    - `frameworks/react/`: provider built with `createDependencyInjection`; it constructs one gateway over its data source and shares it with its consumers.
+    - `index.ts`: outer API (provider and hook).
 2. **Feature slice** `<feature>/` (for example `get-products`, `toggle-bookmark`):
     - `use-cases/<feature>-use-case.ts`: `<Feature>InputData`, `<Feature>OutputData`,
-      and the `<Feature>Interactor` class extending `UseCaseInteractor` (no constructor: the base class owns it). Its third type argument names its dependencies, for example
-      `{ productEntityGateway: ProductEntityGatewayBoundary }`, with one entry per gateway or other port.
+      and the `<Feature>Interactor` class extending `UseCaseInteractor` (no constructor: the base class owns it). Its third type argument is its entity gateway contract, for example `ProductEntityGatewayBoundary`.
     - `adapters/<feature>-controller.ts` (class extending `Controller`, no constructor),
       `adapters/<feature>-presenter.ts` (class extending `Presenter`, no constructor) and
       `adapters/<feature>-view-model.ts` (`ViewModel`).
@@ -50,8 +49,7 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
     - `index.ts`: public API of the slice.
     - A feature slice must not import another feature slice: use the entity slice, a host slot, or
       merge the slices (see the README section "Modules, slices, and layers").
-3. Expose the module API in `<module>/index.ts` and compose it in `hosts/web`: `index.tsx` constructs the gateway over its data source, `main.tsx` provides it (modules never import
-   each other; use slots or providers).
+3. Expose the module API in `<module>/index.ts` and compose its providers and views in `hosts/web` (modules never import each other; use slots or providers).
 4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and
    controller.
 5. Run the checks listed in [AGENTS.md](./AGENTS.md).

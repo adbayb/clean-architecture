@@ -242,26 +242,10 @@ export default {
 							to: {
 								element: {
 									fileInternalPath: "index.ts",
-									type: ["slice", "module"],
+									type: "module",
 								},
 							},
 						},
-						from: { file: { categories: "react" } },
-					},
-					{
-						allow: {
-							to: {
-								element: {
-									captured: { module: "{{ from.element.captured.module }}" },
-									fileInternalPath: "frameworks/react/index.ts",
-									type: "slice",
-								},
-							},
-						},
-						from: { file: { categories: "react" } },
-					},
-					{
-						disallow: { to: { file: { categories: "data-sources" } } },
 						from: { file: { categories: "react" } },
 					},
 				],

@@ -30,7 +30,7 @@ export type GetProductsOutputData = UseCaseOutputData<
 export class GetProductsInteractor extends UseCaseInteractor<
 	GetProductsInputData,
 	GetProductsOutputData,
-	{ productEntityGateway: ProductEntityGatewayBoundary }
+	ProductEntityGatewayBoundary
 > {
 	/*
 	 * Each change of the search query or sort runs the use case again, and responses can resolve out
@@ -49,7 +49,7 @@ export class GetProductsInteractor extends UseCaseInteractor<
 
 		this.presenter.display({ payload: { status: "pending" }, type: "success" });
 
-		const results = await this.dependencies.productEntityGateway.getMany();
+		const results = await this.entityGateway.getMany();
 
 		if (request !== this.latestRequest) {
 			return;

@@ -36,7 +36,7 @@ describe(ViewBookmarksInteractor, () => {
 
 		const presenter = { display: vi.fn() };
 
-		await new ViewBookmarksInteractor({ bookmarkEntityGateway: gateway }, presenter).execute();
+		await new ViewBookmarksInteractor(gateway, presenter).execute();
 
 		expect(presenter.display).toHaveBeenCalledExactlyOnceWith([
 			{ payload: { id: "1", title: "Coffee" }, type: "success" },
@@ -54,11 +54,7 @@ describe(ViewBookmarksInteractor, () => {
 		} as unknown as BookmarkEntityGatewayBoundary;
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ViewBookmarksInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
+		const interactor = new ViewBookmarksInteractor(gateway, presenter);
 
 		await interactor.execute();
 		await interactor.execute();
@@ -86,12 +82,7 @@ describe(ViewBookmarksInteractor, () => {
 		} as unknown as BookmarkEntityGatewayBoundary;
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new ViewBookmarksInteractor(
-			{ bookmarkEntityGateway: gateway },
-			presenter,
-		);
-
+		const interactor = new ViewBookmarksInteractor(gateway, presenter);
 		const entity = unwrap(BookmarkEntity.create({ id: "1", title: "Coffee" }));
 		const outdated = interactor.execute();
 		const latest = interactor.execute();

@@ -25,7 +25,7 @@ type WatchedBookmark = Pick<ToggleBookmarkInputData, "id" | "title">;
 export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	ToggleBookmarkInputData,
 	ToggleBookmarkOutputData,
-	{ bookmarkEntityGateway: BookmarkEntityGatewayBoundary }
+	BookmarkEntityGatewayBoundary
 > {
 	/* Checks can resolve out of order: only the latest one may present. */
 	private latestCheck = 0;
@@ -50,7 +50,7 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 			this.watched = { id, title };
 		}
 
-		this.unsubscribe ??= this.dependencies.bookmarkEntityGateway.subscribe(() => {
+		this.unsubscribe ??= this.entityGateway.subscribe(() => {
 			if (this.watched) {
 				void this.check(this.watched);
 			}
@@ -60,7 +60,7 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 
 		await (intent === "check"
 			? this.check(bookmark)
-			: this.dependencies.bookmarkEntityGateway.runExclusive(id, async () => {
+			: this.entityGateway.runExclusive(id, async () => {
 					await this.toggle(bookmark);
 				}));
 	}
@@ -83,7 +83,7 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 			return entity;
 		}
 
-		const created = await this.dependencies.bookmarkEntityGateway.create(entity.payload);
+		const created = await this.entityGateway.create(entity.payload);
 
 		return created.type === "failure"
 			? created
@@ -97,7 +97,7 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	}
 
 	private async read(bookmark: WatchedBookmark): Promise<ToggleBookmarkOutputData> {
-		const result = await this.dependencies.bookmarkEntityGateway.get(bookmark.id);
+		const result = await this.entityGateway.get(bookmark.id);
 
 		if (result.type === "failure") {
 			return result;
@@ -110,7 +110,7 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 	}
 
 	private async remove(bookmark: WatchedBookmark): Promise<ToggleBookmarkOutputData> {
-		const removed = await this.dependencies.bookmarkEntityGateway.remove(bookmark.id);
+		const removed = await this.entityGateway.remove(bookmark.id);
 
 		return removed.type === "failure"
 			? removed
