@@ -1,4 +1,3 @@
-<br>
 <div align="center">
     <h1>🏗️ Clean Architecture</h1>
     <strong>A clean architecture example to implement testable and evolutive enterprise applications</strong>
@@ -6,40 +5,82 @@
 <br>
 <br>
 
-## ✨ Features
+## ✨ Overview
 
-A TypeScript implementation of [the Clean Architecture specified by Robert C. Martin (Uncle Bob)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html).  
-The Clean Architecture is an architectural pattern that enables the creation of loosely coupled and testable systems by enforcing a clear separation of concerns. This separation isolates the business rules from the details (such as frameworks and external dependencies like databases), making the system more maintainable and evolutive.
+A TypeScript implementation of [the Clean Architecture specified by Robert C. Martin (Uncle Bob)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), applied to a web application that displays a catalog of products retrieved from [DummyJSON](https://dummyjson.com/):
 
-Following the ["decompose by subdomain" pattern](https://microservices.io/patterns/decomposition/decompose-by-subdomain.html), a **modular architecture** has also been implemented to encapsulate and group all concerns from presentation to data per bounded context[^1]. This modular monolith approach enables decision autonomy within a module boundary[^2] and the creation of [self-contained systems](https://scs-architecture.org/) centered around business capabilities[^3].
+- Browse the products and search them by title or brand, ignoring case and surrounding whitespace.
+- Sort the products by price, low to high or high to low. The default order is the one returned by DummyJSON.
+- Toggle a bookmark on a product, and open the bookmarks drawer to view the list, where each bookmark can be toggled off.
+- See loading, empty, and error states. The products already displayed stay visible while the next request is pending, and an older response never overwrites a newer one.
 
-Furthermore, drawing inspiration from [the Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/) and the package by [feature](https://phauer.com/2020/package-by-feature/)/[component](https://learning-notes.mistermicheels.com/architecture-design/reference-architectures/package-by-feature-or-component/) pattern, top-level directories within a module group **business features**[^3] and shared entity slices.
-In this codebase, a **feature slice** is a directory named with a verb for one capability, such as `get-products` or `toggle-bookmark`, and an **entity slice** is a directory named with a noun for an entity, such as `product` or `bookmark` (see [Slices](#slices)).
-This organization helps [communicate the application's intent](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html) and keeps business components discoverable and cohesive.
-Second-level directories follow the Clean Architecture layers; lint rules check their direct dependencies (see [Modules, slices, and layers](#modules-slices-and-layers)).
+The workspace uses the [Stack single-project template](https://github.com/adbayb/stack/tree/main/stack/templates/single-project), React, the [design system](https://github.com/adbayb/design-system), Vite, Vitest, pnpm, and Turborepo.
 
-[^1]: In this repository, a [bounded context](https://martinfowler.com/bliki/BoundedContext.html) is implemented by one module, so a bounded context is equivalent to a module here. However, it's not always the case since [a bounded context is not strictly equivalent to a module](https://stackoverflow.com/a/77923055). Indeed, while a module is a technical-oriented concept that defines logical boundaries in the code, a [bounded context](https://deviq.com/domain-driven-design/bounded-context) is a business-oriented one (domain-driven design tactical pattern) that represents a [cohesive area of the business domain](https://ddd-practitioners.com/2023/03/07/the-difference-between-domains-subdomains-and-bounded-contexts/). A module is a technical enabler to implement a bounded context, which can contain one or multiple modules.
+The codebase combines three complementary approaches:
 
-[^2]: By its standalone nature, a module enables more easily local decisions such as which architecture makes the most sense depending on the nature of the business and its complexity. For example, a module A with no or little business logic can implement a non-layered architecture (e.g. MVC, [transaction scripts](https://martinfowler.com/eaaCatalog/transactionScript.html), ...) while a module B with more extensive and complex business rules can use a [layered-like architecture to allow better separation of concerns](https://ddd-practitioners.com/home/glossary/layered-architecture/) (e.g. Clean Architecture, Onion Architecture, ...). In the repository, we're focusing on the clean architecture. Consequently, each module implements this architecture.
+- [Clean Architecture layers](#layers) isolate the business rules from details such as frameworks and external services.
+- A [modular monolith](#modules) groups the code per bounded context.
+- [Vertical slices](#slices) group the code per business feature within a module.
 
-[^3]: A feature represents solution functionality that delivers business value while a capability represents larger solution functionality (generally a subdomain) grouping multiple features together in a cohesive way.
+[Lint rules and architecture tests](#enforcement-and-testing) check the boundaries between modules, slices, and layers.
+
+<br>
+
+## 🚀 Usage
+
+Use the Node.js and pnpm versions declared by `devEngines` in the root [`package.json`](https://github.com/adbayb/clean-architecture/blob/main/package.json), and run the commands from the repository root.
+
+1. Install the locked dependencies:
+
+    ```bash
+    pnpm install --frozen-lockfile
+    ```
+
+2. Start the development server and open the URL printed by Vite:
+
+    ```bash
+    pnpm watch
+    ```
+
+    The catalog requires access to `https://dummyjson.com/products/`. If the service is unavailable, the page displays an error. To build and preview the production website:
+
+    ```bash
+    pnpm build
+    pnpm start
+    ```
+
+3. Run the complete suite:
+
+    ```bash
+    pnpm test
+    pnpm check
+    ```
 
 <br>
 
 ## 🏗️ Architecture
 
-### Overview
+The Clean Architecture is an architectural pattern that enables the creation of loosely coupled and testable systems by enforcing a clear separation of concerns. This separation isolates the business rules from the details (such as frameworks and external dependencies like databases), making the system more maintainable and evolutive.
 
-The web host displays a catalog of products retrieved from [DummyJSON](https://dummyjson.com/).
-The catalog module loads products and lets users search by title or brand and sort by price.
+### Clean, onion, and hexagonal architectures
+
+- [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) by Alistair Cockburn in 2005: it introduces a kind of plugin architecture with a ports and adapters architecture so that external and internal hexagon are not tightly coupled.
+- [Onion architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/) by Jeffrey Palermo in 2008: it defines several layers within and outside the hexagon with clear responsibilities and dependency direction.
+- [Clean architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) by Uncle Bob in 2012: it tries to mix the best of all previous architectures with some subtle semantic differences ("domain model" becomes "entity", …). It puts use cases in the center of the application making it screamingly clear what the application does.
+
+Though these architectures all vary in their details, they're very similar: same objective (separation of concerns) by dividing the software into layers (each has at least one layer for the business logic and other for the externals).
+
+They're means (architecture patterns) that can be used to design concretely domain-driven system (tactical domain-driven design).
+
+### Runtime flows
+
+The following diagrams show runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
+Each participant is annotated with its layer. Hooks only wire the view, controller, use case, and presenter, so they are not shown.
+
+#### Product catalog
+
 The get products use case receives the search query and the sort direction as input data, so each change runs it again: it reads the products through the entity gateway, filters and sorts them, and the presenter formats the result.
-The bookmark module lets users toggle a bookmark on a product and view the bookmark list, where each bookmark can be toggled off, through an entity gateway.
-The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
-
-The following diagrams show runtime flows, not the direction of source-code dependencies.
-Each participant is annotated with its layer.
-
-When the catalog view loads (hooks only wire the view, controller, use case, and presenter, so they are not shown):
+When the catalog view loads:
 
 ```mermaid
 sequenceDiagram
@@ -63,9 +104,13 @@ sequenceDiagram
     Presenter-->>View: update view model
 ```
 
-When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice:
+The DummyJSON adapter assigns USD to its prices, preserving the example's existing assumption. The presenter formats the currency supplied with each product; price sorting assumes a single currency in the catalog.
 
-The shared gateway serializes toggles per bookmark within this application instance. A persistent source shared across processes would also need atomic concurrency control.
+#### Bookmark toggle
+
+The bookmark module reads and changes bookmarks through an entity gateway.
+The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
+When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice:
 
 ```mermaid
 sequenceDiagram
@@ -94,12 +139,13 @@ sequenceDiagram
     Presenter-->>Button: update view model
 ```
 
-The use case calls the gateway and presenter through interfaces owned by the inner layers.
-Runtime calls can cross outward through these interfaces while source dependencies point inward.
+The shared gateway serializes toggles per bookmark within this application instance. A persistent source shared across processes would also need atomic concurrency control.
 
 ### Modules
 
-A module implements one business capability area, which is a [bounded context](https://martinfowler.com/bliki/BoundedContext.html) in this repository (see the footnotes).
+Following the ["decompose by subdomain" pattern](https://microservices.io/patterns/decomposition/decompose-by-subdomain.html), a **modular architecture** has also been implemented to encapsulate and group all concerns from presentation to data per bounded context[^1]. This modular monolith approach enables decision autonomy within a module boundary[^2] and the creation of [self-contained systems](https://scs-architecture.org/) centered around business capabilities[^3].
+
+Each module implements one business capability area.
 The application is a single package containing a web host, business modules, and shared code:
 
 ```text
@@ -127,11 +173,11 @@ clean-architecture/src/
 
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
 - A module never imports another module, neither its public API nor its internals: the host composes modules together.
-- Modules can choose their own architecture; every module here implements Clean Architecture (see the footnotes).
+- Modules can choose their own architecture; every module here implements Clean Architecture[^2].
 
 #### Shared code
 
-The [shared directory](./src/shared/) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
+The [shared directory](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/shared) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
 
 - `shared/entities`: the `Entity` and `ValueObject` base classes, guards, the `Result` type with its coded `DomainError`, and the id, price, and creation date value objects.
 - `shared/use-cases`: the use case input, output, interactor, and boundary contracts.
@@ -141,20 +187,41 @@ The [shared directory](./src/shared/) is organized by the same layers as a slice
 There is no root `shared/index.ts`: each layer is imported through its own entry point, and a layer only imports the same or an inner kernel layer (an entity cannot import the `Presenter` contract, a use case cannot import the controller contract).
 Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
 The kernel does not depend on business modules or hosts.
-Its [README](./src/shared/README.md) describes the shared kernel concept; not everything in this directory is domain code.
+Its [README](https://github.com/adbayb/clean-architecture/blob/main/clean-architecture/src/shared/README.md) describes the shared kernel concept; not everything in this directory is domain code.
+
+#### Separate packages as an alternative
+
+This project keeps the hosts, shared code, and modules in one application package.
+Modules organize the application by bounded context, while the application is deployed as one unit.
+
+An alternative is to make the hosts, shared code, and each module separate workspace packages:
+
+```text
+hosts/web/
+modules/
+  catalog/
+  shared/
+```
+
+Packages make dependency declarations and public entry points explicit, and `exports` restricts package-name imports to the declared API.
+They also allow separate builds and dependency manifests and can support ownership boundaries within or across teams.
+However, packages require more workspace configuration, relative imports can still bypass package exports, and layer dependency rules need additional checks.
 
 ### Slices
 
 A slice is a directory directly under a module that groups everything one concern needs, from presentation to data.
-There are two kinds, told apart by their name:
+Drawing inspiration from [the Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/) and the package by [feature](https://phauer.com/2020/package-by-feature/)/[component](https://learning-notes.mistermicheels.com/architecture-design/reference-architectures/package-by-feature-or-component/) pattern, slices group **business features**[^3] and shared entities.
+This organization helps [communicate the application's intent](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html) (screaming architecture) and keeps business components discoverable and cohesive.
+There are two kinds of slices, told apart by their name:
 
 | Kind              | Naming convention                 | Represents                                    | Examples                                            | Contains                                                                             |
 | ----------------- | --------------------------------- | --------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | **Feature slice** | **Verb** phrase (`<verb>-<noun>`) | One capability or use case: what the app does | `get-products`, `view-bookmarks`, `toggle-bookmark` | `use-cases`, `adapters`, `frameworks/react`, and an `index.ts`                       |
 | **Entity slice**  | Singular **noun** (`<entity>`)    | One entity and what is needed to reach it     | `product`, `bookmark`                               | `entities`, `adapters`, `frameworks/data-sources`, `frameworks/react`, an `index.ts` |
 
-The verb tells the reader what the application does ([screaming architecture](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html)), and the noun tells what it manipulates.
+The verb tells the reader what the application does, and the noun tells what it manipulates.
 Files are named after their slice: `get-products/use-cases/get-products-use-case.ts`, `product/entities/product-entity.ts`.
+The directories inside a slice follow the [Clean Architecture layers](#layers).
 The lint configuration labels both kinds of directory `slice`.
 
 Slices follow these rules:
@@ -169,11 +236,11 @@ Slices follow these rules:
 
 ![Clean Architecture Layers](https://blog.cleancoder.com/uncle-bob/images/2012-08-13-the-clean-architecture/CleanArchitecture.jpg)
 
-- [Enterprise business rules (entities)](./src/modules/catalog/product/entities/): Define domain entities, their validation, and the gateway contracts needed to access them. The product entity uses shared value objects for identity, creation date, and price.
-- [Application business rules (use cases)](./src/modules/catalog/get-products/use-cases/): Coordinate application behavior through inner-owned contracts. The get-products interactor obtains products from a gateway and sends output to a presenter.
-- [Interface adapters](./src/modules/catalog/get-products/adapters/): Translate between use cases and external representations. The controller invokes the interactor, the presenter formats its output for the view, and the [product gateway](./src/modules/catalog/product/adapters/) converts data-source records into entities.
-- [Frameworks and drivers](./src/modules/catalog/product/frameworks/): Integrate external technologies, grouped by role: `react/` holds everything that imports React (views, hooks, providers) and `data-sources/` holds I/O implementations. The example uses a React view and provider and a DummyJSON network data source.
-- [Hosts](./src/hosts/): Form the outermost layer, providing entry points and composing the application. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server, and wires the inner layers. The host is not depicted in the diagram above. Here, `hosts/web/index.tsx` is that main component: the only place that chooses the concrete data sources and constructs the gateways, which `main.tsx` hands to the providers. Replacing DummyJSON, or rendering the application over fakes, changes no module.
+- [Enterprise business rules (entities)](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/entities): Define domain entities, their validation, and the gateway contracts needed to access them. The product entity uses shared value objects for identity, creation date, and price.
+- [Application business rules (use cases)](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/get-products/use-cases): Coordinate application behavior through inner-owned contracts. The get-products interactor obtains products from a gateway and sends output to a presenter.
+- [Interface adapters](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/get-products/adapters): Translate between use cases and external representations. The controller invokes the interactor, the presenter formats its output for the view, and the [product gateway](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/adapters) converts data-source records into entities.
+- [Frameworks and drivers](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/frameworks): Integrate external technologies, grouped by role: `react/` holds everything that imports React (views, hooks, providers) and `data-sources/` holds I/O implementations. The example uses a React view and provider and a DummyJSON network data source.
+- [Hosts](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/hosts): Form the outermost layer, providing entry points and composing the application. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server, and wires the inner layers. The host is not depicted in the diagram above. Here, `hosts/web/index.tsx` is that main component: the only place that chooses the concrete data sources and constructs the gateways, which `main.tsx` hands to the providers. Replacing DummyJSON, or rendering the application over fakes, changes no module.
 
 The Clean Architecture dependency rule applies **inside every slice**: source dependencies point inward (frameworks and drivers, then interface adapters, then use cases, then entities), and an inner layer never knows an outer one.
 Importing a file of the same layer, such as one framework file importing another, does not point the wrong way and is allowed.
@@ -189,9 +256,9 @@ Importing a file of the same layer, such as one framework file importing another
 Contracts are owned by the inner layer: the entity slice defines the gateway contract, the use case boundaries define the presenter contract, and the outer layers implement them.
 Runtime calls cross outward through these interfaces while source dependencies point inward.
 
-The DummyJSON adapter assigns USD to its prices, preserving the example's existing assumption. The presenter formats the currency supplied with each product; price sorting assumes a single currency in the catalog.
-
 The gateway contract lives next to its entity, whereas the diagrams of the Clean Architecture book draw the data access interface beside the use cases. This is deliberate: feature slices never import each other, so a contract shared by several use cases needs a common inner owner, as with the repositories of Domain-Driven Design. The dependency rule holds either way.
+
+The way layers are divided also affects accidental coupling. Putting all infrastructure in one source tree can let a web controller call a database adapter directly, bypassing application rules. Separate technology roles and enforce their boundaries to keep those calls behind use cases.
 
 ### Modules, slices, and layers
 
@@ -231,7 +298,7 @@ Read it from the outside in: the host composes **modules** (outer boxes), each m
 An entity slice such as `bookmark` has no use cases, and a feature slice has no entities of its own.
 
 - Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
-- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](../CONTRIBUTING.md#how-to-add-a-module)).
+- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
 - Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
 - Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each scope has one composition mechanism.
 
@@ -252,10 +319,29 @@ Each scope has only the patterns below; each keeps the scopes' members independe
 
 To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability (accepting the loss of strict CQS).
 
-All the rules above are checked by two tools:
+### Enforcement and testing
 
-- The [Oxlint boundary rules](../oxlint.config.ts) check layer direction, slice and module entry points, and the design system, restrict React and the design system to `frameworks/react`, and keep the inner layers (shared kernel included) free of packages and of I/O globals such as `fetch`. They check direct imports only: they do not follow dependencies through public barrels or analyze dynamically computed import paths.
-- [`architecture.test.ts`](./src/architecture.test.ts) is the single architecture test file, with three parts: it proves the lint rules on fixture files, it checks the slice conventions (file recipe, shared primitives, `frameworks` grouping, feature slices never importing each other) because the boundary plugin cannot tell a feature slice from an entity slice by path, and it checks the module, slice, and shared kernel interaction rules on the real import graph (static imports, re-exports, side-effect and dynamic imports), proving that each rule detects a violation.
+Two tools check the rules above, except the interaction patterns whose enforcement is a convention or a design decision:
+
+- The [Oxlint boundary rules](https://github.com/adbayb/clean-architecture/blob/main/oxlint.config.ts), based on [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries), check layer direction, slice and module entry points, and the design system, restrict React and the design system to `frameworks/react`, and keep the inner layers (shared kernel included) free of packages and of I/O globals such as `fetch`. They check direct imports only: they do not follow dependencies through public barrels or analyze dynamically computed import paths.
+- [`architecture.test.ts`](https://github.com/adbayb/clean-architecture/blob/main/clean-architecture/src/architecture.test.ts) is the single architecture test file, with three parts: it proves the lint rules on fixture files, it checks the slice conventions (file recipe, shared primitives, `frameworks` grouping, feature slices never importing each other) because the boundary plugin cannot tell a feature slice from an entity slice by path, and it checks the module, slice, and shared kernel interaction rules on the real import graph (static imports, re-exports, side-effect and dynamic imports), proving that each rule detects a violation.
+
+Tests are colocated with the code they exercise. In each module, they cover the entity, gateway, data source, interactors, presenters, and controllers.
+Interactor tests replace the gateway and the presenter with test doubles, and `bookmark-integration.test.ts` runs overlapping toggles through the real gateway and in-memory data source.
+The DummyJSON data source tests stub `fetch`, so they do not prove that the live API is available.
+
+#### Alternative boundary tools
+
+Alternatives to `eslint-plugin-boundaries` for checking architecture boundaries and dependency rules include:
+
+- [Sheriff](https://github.com/sheriff-arch/sheriff): detects barrel-based modules and checks public exports; tags and dependency rules must be configured for layer direction.
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser): checks a dependency graph against custom rules and detects cycles.
+- [Fallow](https://github.com/fallow-rs/fallow): checks boundary zones and cycles alongside broader code-quality analysis; files belong to one zone, so nested boundaries need care.
+- [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS): defines dependency and cycle rules as architecture tests, run with a test framework rather than the linter.
+- [Oxlint or ESLint `no-restricted-imports`](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports): restricts import paths, but needs per-scope patterns for architectural rules.
+- [eslint-plugin-import-x](https://github.com/un-ts/eslint-plugin-import-x): provides path-resolved `no-restricted-paths` zones for forbidden dependencies.
+
+Any option needs rules tailored to the layout and checks for aliases, relative paths, type-only imports, and dynamic imports.
 
 ### Components
 
@@ -288,25 +374,7 @@ Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/
 - Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
 - Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
-<br>
-
-## 💬 Miscellaneous
-
-### Onion, hexagonal, clean architecture and domain-driven design… what're the differences?
-
-- [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) by Alistair Cockburn in 2005: it introduces a kind of plugin architecture with a ports and adapters architecture so that external and internal hexagon are not tightly coupled.
-- [Onion architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/) by Jeffrey Palermo in 2008: it defines several layers within and outside the hexagon with clear responsibilities and dependency direction.
-- [Clean architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) by Uncle Bob in 2012: it tries to mix the best of all previous architectures with some subtle semantic differences ("domain model" becomes "entity", …). It puts use cases in the center of the application making it screamingly clear what the application does.
-
-Though these architectures all vary in their details, they're very similar: same objective (separation of concerns) by dividing the software into layers (each has at least one layer for the business logic and other for the externals).
-
-They're means (architecture patterns) that can be used to design concretely domain-driven system (tactical domain-driven design).
-
-### How the number of layers can impact accidental coupling?
-
-Putting all infrastructure in one source tree can let a web controller call a database adapter directly, bypassing application rules. Separate technology roles and enforce their boundaries to keep those calls behind use cases.
-
-### Why classes, and what would a functional implementation look like?
+### Class-based and functional approaches
 
 This implementation is **class-based**: every building block is a class extending a shared base class or implementing an inner-owned contract, and its dependencies are injected through the constructor. The base classes (`UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`) own that constructor, so its signature is fixed by their type arguments exactly as the functional `*Factory` types fixed the factory arguments.
 Clean Architecture does not require a particular programming paradigm: the layers and dependency rules stay the same with either style.
@@ -595,37 +663,11 @@ Both approaches keep the same slices, layers, and dependency rules; only the per
 A functional style fits better in a product codebase where most code is React, building blocks rarely hold state, and brevity matters more than mirroring the literature. Whichever is chosen, use one style per codebase and enforce it.
 Classes remain mandatory anyway when a library requires one, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
 
-### Could the modular monolith use separate packages?
+[^1]: In this repository, a [bounded context](https://martinfowler.com/bliki/BoundedContext.html) is implemented by one module, so a bounded context is equivalent to a module here. However, it's not always the case since [a bounded context is not strictly equivalent to a module](https://stackoverflow.com/a/77923055). Indeed, while a module is a technical-oriented concept that defines logical boundaries in the code, a [bounded context](https://deviq.com/domain-driven-design/bounded-context) is a business-oriented one (domain-driven design tactical pattern) that represents a [cohesive area of the business domain](https://ddd-practitioners.com/2023/03/07/the-difference-between-domains-subdomains-and-bounded-contexts/). A module is a technical enabler to implement a bounded context, which can contain one or multiple modules.
 
-This project keeps the hosts, shared code, and modules in one application package.
-It is a modular monolith: modules organize the application by bounded context, while the application is deployed as one unit.
-The [Oxlint configuration](../oxlint.config.ts) uses [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) to enforce module and slice boundaries and check direct imports against Clean Architecture's layer dependency rules.
-Inner layers access another slice's entities through its `entities/<entity>-entity.ts` file, rather than its outer-layer entry point.
-These checks do not analyze dependencies hidden behind public barrels or dynamic import paths computed at runtime.
+[^2]: By its standalone nature, a module enables more easily local decisions such as which architecture makes the most sense depending on the nature of the business and its complexity. For example, a module A with no or little business logic can implement a non-layered architecture (e.g. MVC, [transaction scripts](https://martinfowler.com/eaaCatalog/transactionScript.html), ...) while a module B with more extensive and complex business rules can use a [layered-like architecture to allow better separation of concerns](https://ddd-practitioners.com/home/glossary/layered-architecture/) (e.g. Clean Architecture, Onion Architecture, ...). In the repository, we're focusing on the clean architecture. Consequently, each module implements this architecture.
 
-An alternative is to make the hosts, shared code, and each module separate workspace packages:
-
-```text
-hosts/web/
-modules/
-  catalog/
-  shared/
-```
-
-Packages make dependency declarations and public entry points explicit, and `exports` restricts package-name imports to the declared API.
-They also allow separate builds and dependency manifests and can support ownership boundaries within or across teams.
-However, packages require more workspace configuration, relative imports can still bypass package exports, and layer dependency rules need additional checks.
-
-Alternatives to `eslint-plugin-boundaries` for checking architecture boundaries and dependency rules include:
-
-- [Sheriff](https://github.com/sheriff-arch/sheriff): detects barrel-based modules and checks public exports; tags and dependency rules must be configured for layer direction.
-- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser): checks a dependency graph against custom rules and detects cycles.
-- [Fallow](https://github.com/fallow-rs/fallow): checks boundary zones and cycles alongside broader code-quality analysis; files belong to one zone, so nested boundaries need care.
-- [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS): defines dependency and cycle rules as architecture tests, run with a test framework rather than the linter.
-- [Oxlint or ESLint `no-restricted-imports`](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports): restricts import paths, but needs per-scope patterns for architectural rules.
-- [eslint-plugin-import-x](https://github.com/un-ts/eslint-plugin-import-x): provides path-resolved `no-restricted-paths` zones for forbidden dependencies.
-
-Any option needs rules tailored to the layout and checks for aliases, relative paths, type-only imports, and dynamic imports.
+[^3]: A feature represents solution functionality that delivers business value while a capability represents larger solution functionality (generally a subdomain) grouping multiple features together in a cohesive way.
 
 <br>
 
@@ -643,7 +685,9 @@ Any option needs rules tailored to the layout and checks for aliases, relative p
 
 ## ✍️ Contribution
 
-We're open to new contributions, you can find more details [here](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md).
+We're open to new contributions. The [contributing guide](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md) covers the first contribution and [how to add a module](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module).
+
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). [AGENTS.md](https://github.com/adbayb/clean-architecture/blob/main/AGENTS.md) lists the repository commands and rules for contributors and coding agents.
 
 <br>
 
