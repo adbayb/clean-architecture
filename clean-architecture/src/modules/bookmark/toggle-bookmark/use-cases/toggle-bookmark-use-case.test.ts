@@ -200,6 +200,58 @@ describe(ToggleBookmarkInteractor, () => {
 		});
 	});
 
+	test.each([
+		["create", undefined, [], false],
+		["remove", entity, [entity], true],
+	] as const)(
+		"should present a %s failure when a notification supersedes the follow-up read",
+		async (_operation, existing, bookmarks, isBookmarked) => {
+			const error = new DomainError("unavailable", "Unavailable");
+			const { notify, subscribe } = createSubscription();
+
+			const gateway = createGateway({
+				bookmarks: [...bookmarks],
+				created: failure(error),
+				removed: failure(error),
+			});
+
+			let finishRead: ((result: Result<BookmarkEntity | undefined>) => void) | undefined;
+
+			vi.mocked(gateway.subscribe).mockImplementation(subscribe);
+
+			vi.mocked(gateway.get)
+				.mockResolvedValueOnce(success(existing))
+				.mockImplementationOnce(async () => {
+					return new Promise((resolve) => {
+						finishRead = resolve;
+					});
+				})
+				.mockResolvedValue(success(existing));
+
+			const presenter = { display: vi.fn() };
+			const interactor = new ToggleBookmarkInteractor(gateway, presenter);
+			const pending = interactor.execute({ ...input, intent: "toggle" });
+
+			await vi.waitFor(() => {
+				expect(finishRead).toBeDefined();
+			});
+
+			notify();
+
+			await vi.waitFor(() => {
+				expect(presenter.display).toHaveBeenCalledWith({
+					payload: { ...input, hasChanged: false, isBookmarked },
+					type: "success",
+				});
+			});
+
+			finishRead?.(success(existing));
+			await pending;
+			expect(presenter.display).toHaveBeenLastCalledWith(failure(error));
+			interactor.dispose();
+		},
+	);
+
 	test("should execute overlapping toggles in order", async () => {
 		let stored: BookmarkEntity | undefined;
 		let finishCreate: (() => void) | undefined;

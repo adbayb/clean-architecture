@@ -1,6 +1,4 @@
 packages:
-    - "examples/*"
-    - "tools/*"
     - "clean-architecture"
 saveExact: true
 verifyDepsBeforeRun: "warn"

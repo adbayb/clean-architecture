@@ -15,7 +15,7 @@ A TypeScript implementation of [the Clean Architecture specified by Robert C. Ma
 - See loading, empty, and error states. The products already displayed stay visible while the next request is pending, and an older response never overwrites a newer one.
 
 The workspace uses the [Stack single-project template](https://github.com/adbayb/stack/tree/main/stack/templates/single-project), React, the [design system](https://github.com/adbayb/design-system), Vite, Vitest, pnpm, and Turborepo.
-It contains the web application package, private playgrounds, and private local tooling; the workspace is defined by [pnpm-workspace.yaml](https://github.com/adbayb/clean-architecture/blob/main/pnpm-workspace.yaml).
+It contains the web application package; the workspace is defined by [pnpm-workspace.yaml](https://github.com/adbayb/clean-architecture/blob/main/pnpm-workspace.yaml).
 
 The codebase combines three complementary approaches:
 
@@ -699,7 +699,7 @@ Classes remain mandatory anyway when a library requires one, such as a custom [R
 
 We're open to new contributions. The [contributing guide](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md) covers the first contribution and [how to add a module](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module).
 
-Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). The [pull request template](https://github.com/adbayb/clean-architecture/blob/main/.github/pull_request_template.md) asks for a description, screenshots, and resources.
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). The [pull request template](https://github.com/adbayb/clean-architecture/blob/main/.github/PULL_REQUEST_TEMPLATE.md) asks for a description, screenshots, and resources.
 
 <br>
 

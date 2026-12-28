@@ -29,76 +29,76 @@ export abstract class NetworkDataSource<DataSourceDto> {
 
 		this.client = {
 			async delete(endpoint, payload) {
-				return request("DELETE", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("DELETE", createEndpoint(endpoint), payload);
 			},
 			async get(endpoint, payload) {
-				return request("GET", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("GET", createEndpoint(endpoint), payload);
 			},
 			async post(endpoint, payload) {
-				return request("POST", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("POST", createEndpoint(endpoint), payload);
 			},
 			async put(endpoint, payload) {
-				return request("PUT", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("PUT", createEndpoint(endpoint), payload);
 			},
 		};
 	}
 
-	protected abstract toDto(input: unknown): Result<DataSourceDto>;
-}
+	private static async request(
+		method: "DELETE" | "GET" | "POST" | "PUT",
+		url: string,
+		options: {
+			body?: Record<string, unknown>;
+			token?: string;
+		} = {},
+	): Promise<Result<unknown>> {
+		const createError = (message: string, errorOptions?: ErrorOptions) => {
+			return new DomainError(
+				"unavailable",
+				[`An error occurred while fetching \`${url}\`.`, message].join("\n"),
+				errorOptions,
+			);
+		};
 
-const request = async (
-	method: "DELETE" | "GET" | "POST" | "PUT",
-	url: string,
-	options: {
-		body?: Record<string, unknown>;
-		token?: string;
-	} = {},
-): Promise<Result<unknown>> => {
-	const createError = (message: string, errorOptions?: ErrorOptions) => {
-		return new DomainError(
-			"unavailable",
-			[`An error occurred while fetching \`${url}\`.`, message].join("\n"),
-			errorOptions,
-		);
-	};
+		try {
+			const response = await fetch(url, {
+				...(options.body && { body: NetworkDataSource.serializeRecord(options.body) }),
+				headers: {
+					"Content-Type": "application/json",
+					...(options.token && {
+						Authorization: `Bearer ${options.token}`,
+					}),
+				},
+				method,
+			});
 
-	try {
-		const response = await fetch(url, {
-			...(options.body && { body: serializeRecord(options.body) }),
-			headers: {
-				"Content-Type": "application/json",
-				...(options.token && {
-					Authorization: `Bearer ${options.token}`,
-				}),
-			},
-			method,
-		});
+			if (!response.ok) {
+				return failure(
+					createError(
+						`Received a non-successful code \`${response.status}\` from the server with the following message \`${response.statusText}\`.`,
+					),
+				);
+			}
 
-		if (!response.ok) {
+			if (response.status === 204 || response.status === 205) {
+				return success(undefined);
+			}
+
+			const output: unknown = await response.json();
+
+			return success(output);
+		} catch (error) {
 			return failure(
 				createError(
-					`Received a non-successful code \`${response.status}\` from the server with the following message \`${response.statusText}\`.`,
+					`Unable to fetch due to a rejected promise. More details: \`${String(error)}\`.`,
+					{ cause: error },
 				),
 			);
 		}
-
-		if (response.status === 204 || response.status === 205) {
-			return success(undefined);
-		}
-
-		const output: unknown = await response.json();
-
-		return success(output);
-	} catch (error) {
-		return failure(
-			createError(
-				`Unable to fetch due to a rejected promise. More details: \`${String(error)}\`.`,
-				{ cause: error },
-			),
-		);
 	}
-};
 
-const serializeRecord = (input: Record<string, unknown>) => {
-	return JSON.stringify(input);
-};
+	private static serializeRecord(input: Record<string, unknown>) {
+		return JSON.stringify(input);
+	}
+
+	protected abstract toDto(input: unknown): Result<DataSourceDto>;
+}

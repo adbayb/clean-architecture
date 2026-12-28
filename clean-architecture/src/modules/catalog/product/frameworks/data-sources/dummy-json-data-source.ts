@@ -26,6 +26,28 @@ export class ProductDummyJsonDataSource
 		super("https://dummyjson.com/products/");
 	}
 
+	private static isProduct(input: unknown): input is ProductDummyJsonDataSourceDto {
+		return (
+			ProductDummyJsonDataSource.isRecord(input) &&
+			typeof input.id === "number" &&
+			typeof input.title === "string" &&
+			["string", "undefined"].includes(typeof input.brand) &&
+			typeof input.category === "string" &&
+			ProductDummyJsonDataSource.isRecord(input.meta) &&
+			typeof input.meta.createdAt === "string" &&
+			typeof input.price === "number" &&
+			typeof input.thumbnail === "string"
+		);
+	}
+
+	private static isProductList(input: unknown): input is { products: unknown[] } {
+		return ProductDummyJsonDataSource.isRecord(input) && Array.isArray(input.products);
+	}
+
+	private static isRecord(input: unknown): input is Record<string, unknown> {
+		return Guard.mustBeRecord(input).type === "success";
+	}
+
 	public async readMany() {
 		// DummyJSON returns the first 30 products by default, and all of them with a limit of 0.
 		const result = await this.client.get("/?limit=0");
@@ -34,7 +56,7 @@ export class ProductDummyJsonDataSource
 			return [result];
 		}
 
-		if (!isProductList(result.payload)) {
+		if (!ProductDummyJsonDataSource.isProductList(result.payload)) {
 			return [failure(new DomainError("unavailable", "DummyJSON returned no product list."))];
 		}
 
@@ -44,7 +66,7 @@ export class ProductDummyJsonDataSource
 	}
 
 	protected toDto(input: unknown) {
-		if (!isProduct(input)) {
+		if (!ProductDummyJsonDataSource.isProduct(input)) {
 			return failure(new DomainError("invalid", "DummyJSON returned a malformed product."));
 		}
 
@@ -60,25 +82,3 @@ export class ProductDummyJsonDataSource
 		});
 	}
 }
-
-const isRecord = (input: unknown): input is Record<string, unknown> => {
-	return Guard.mustBeRecord(input).type === "success";
-};
-
-const isProductList = (input: unknown): input is { products: unknown[] } => {
-	return isRecord(input) && Array.isArray(input.products);
-};
-
-const isProduct = (input: unknown): input is ProductDummyJsonDataSourceDto => {
-	return (
-		isRecord(input) &&
-		typeof input.id === "number" &&
-		typeof input.title === "string" &&
-		["string", "undefined"].includes(typeof input.brand) &&
-		typeof input.category === "string" &&
-		isRecord(input.meta) &&
-		typeof input.meta.createdAt === "string" &&
-		typeof input.price === "number" &&
-		typeof input.thumbnail === "string"
-	);
-};

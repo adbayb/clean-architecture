@@ -136,6 +136,10 @@ export class ToggleBookmarkInteractor extends UseCaseInteractor<
 		const latest = await this.read(bookmark);
 
 		if (check !== this.latestCheck) {
+			if (output.type === "failure") {
+				this.present(bookmark, output);
+			}
+
 			return;
 		}
 

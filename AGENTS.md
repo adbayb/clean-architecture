@@ -9,11 +9,9 @@ Scaffolded with `@adbayb/stack`; workflow scripts delegate to the `stack` binary
 
 - `clean-architecture`: A TypeScript implementation of Clean Architecture.
 - Repository: `git@github.com:adbayb/clean-architecture.git` (`adbayb/clean-architecture`).
-- `clean-architecture/`: publishable package (`src/index.ts`; colocated `src/*.test.ts` via vitest; `exports` point to `dist/**`; built with quickbundle).
-- `examples/*/`: private playgrounds consuming the package via `workspace:` (excluded from the check build).
-- `tools/*/`: private local tooling.
+- `clean-architecture/`: private Vite web application (`src/hosts/web/index.tsx`; colocated Vitest tests; built with TypeScript and Vite).
 - Root configs: `oxlint.config.ts`/`oxfmt.config.ts` re-export `@adbayb/stack` presets; `tsconfig.json` extends the shared preset; `turbo.json` is local. Extend, don't replace.
-- Workspace: `clean-architecture`, `examples/*`, `tools/*` (`pnpm-workspace.yaml`, `saveExact`). Add nested `AGENTS.md` for package-specific rules; nearest wins.
+- Workspace: `clean-architecture` (`pnpm-workspace.yaml`, `saveExact`). Add nested `AGENTS.md` for package-specific rules; nearest wins.
 
 ## Instruction precedence
 
@@ -29,7 +27,7 @@ Scaffolded with `@adbayb/stack`; workflow scripts delegate to the `stack` binary
 
 Root scripts are thin wrappers; use them, not raw tools.
 
-- `pnpm build` -> `stack build`: cached turbo build to `dist/**` via quickbundle.
+- `pnpm build` -> `stack build`: cached turbo build to `dist/**` via TypeScript and Vite.
 - `pnpm check` -> `stack check`: build + dependency/template/format/code checks; commit checks are separate (`--filter commit` or hook).
 - `pnpm fix` -> `stack fix`: cached build, then oxlint + oxfmt autofix.
 - `pnpm test` -> `stack test`: turbo tests, build first.
