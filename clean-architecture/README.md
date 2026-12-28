@@ -175,6 +175,8 @@ clean-architecture/src/
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
 - A module never imports another module, neither its public API nor its internals: the host composes modules together.
 - Modules can choose their own architecture; every module here implements Clean Architecture[^2].
+- The [`catalog` bounded context](https://deviq.com/domain-driven-design/bounded-context) provides product discovery and browsing.
+- The [`bookmark` bounded context](https://deviq.com/domain-driven-design/bounded-context) manages bookmarked products.
 
 #### Shared code
 
