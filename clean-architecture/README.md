@@ -365,7 +365,7 @@ Two tools check the rules above, except the interaction patterns whose enforceme
 - [`architecture.test.ts`](https://github.com/adbayb/clean-architecture/blob/main/clean-architecture/src/architecture.test.ts) is the single architecture test file, with three parts: it proves the lint rules on fixture files, it checks the slice conventions (file recipe, shared primitives, `frameworks` grouping, feature slices never importing each other) because the boundary plugin cannot tell a feature slice from an entity slice by path, and it checks the module, slice, and shared kernel interaction rules on the real import graph (static imports, re-exports, side-effect and dynamic imports), proving that each rule detects a violation.
 
 Tests are colocated with the code they exercise. In each module, they cover the entity, gateway, data source, interactors, presenters, and controllers.
-Interactor tests replace the gateway and the presenter with test doubles, and `bookmark-integration.test.ts` runs overlapping toggles through the real gateway and in-memory data source.
+Interactor tests replace the gateway and the presenter with test doubles.
 The DummyJSON data source tests stub `fetch`, so they do not prove that the live API is available.
 
 The continuous integration workflow installs the locked dependencies, then runs `pnpm build`, `pnpm check`, and `pnpm test`. Pull requests require a Conventional Commits subject and add a changeset for non-internal package changes.
