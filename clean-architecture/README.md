@@ -261,6 +261,37 @@ The gateway contract lives next to its entity, whereas the diagrams of the Clean
 
 The way layers are divided also affects accidental coupling. Putting all infrastructure in one source tree can let a web controller call a database adapter directly, bypassing application rules. Separate technology roles and enforce their boundaries to keep those calls behind use cases.
 
+#### Components
+
+The building blocks follow the component diagram of the Clean Architecture book: the controller calls the use case through an input boundary, the use case presents through an output boundary, and it reaches data through a data access interface, so every runtime call that crosses a layer goes through an interface owned by the inner layer.
+
+![Component diagram](https://github.com/user-attachments/assets/ab153b72-981b-428f-a2b2-fad515e3acf9)
+
+| Diagram box                 | This repository                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| View                        | React view in `frameworks/react`, which triggers the controller                                          |
+| Controller                  | Class extending `Controller` in `adapters`                                                               |
+| Input Data                  | `UseCaseInputData`                                                                                       |
+| Input Boundary `<I>`        | `UseCaseInputBoundary`, implemented by the use case                                                      |
+| Use Case Interactor         | Class extending `UseCaseInteractor` in `use-cases`                                                       |
+| Output Data                 | `UseCaseOutputData`                                                                                      |
+| Output Boundary `<I>`       | `UseCaseOutputBoundary`, implemented by the presenter                                                    |
+| Presenter                   | Class extending `Presenter` in `adapters`                                                                |
+| View Model                  | `ViewModel` in `adapters`                                                                                |
+| Entities                    | Classes extending `Entity` in the entity slice's `entities`                                              |
+| Data Access Interface `<I>` | `<Entity>EntityGatewayBoundary`, owned by the entity slice and implemented by the entity gateway         |
+| Data Access                 | Class extending `EntityGateway` in `adapters`, which maps data transfer objects to entities (`toEntity`) |
+| Database                    | Data source behind `DataSourceBoundary` in `frameworks/data-sources`                                     |
+
+Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/ddd-part-2-tactical-domain-driven-design)):
+
+- Entities and Value Objects: classes extending `Entity` and `ValueObject`, created by a static `create` method validated by guards, and failing with a `Result` instead of throwing. Two of them are equal only when they have the same type, then the same identity or value.
+- Failures: every failed `Result` carries a `DomainError`, whose `code` is translated for users by the presenter (`formatFailure`) and whose technical message stays out of the view.
+- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters by classes extending `EntityGateway` (which fixes their constructor to a `DataSourceBoundary`) that exchanges data transfer objects.
+- Use cases: interactors extending the `UseCaseInteractor` base class (which fixes their constructor to their named dependencies, one or several entity gateways and any other port, and to the output boundary), with input and output data, and presenting through an output boundary.
+- Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
+- Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
+
 ### Modules, slices, and layers
 
 #### Differences
@@ -302,6 +333,12 @@ An entity slice such as `bookmark` has no use cases, and a feature slice has no 
 - Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
 - Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
 - Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each scope has one composition mechanism.
+
+#### Parallel work
+
+The nested scopes also reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
+
+Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
 
 #### Interaction patterns
 
@@ -345,37 +382,6 @@ Alternatives to `eslint-plugin-boundaries` for checking architecture boundaries 
 - [eslint-plugin-import-x](https://github.com/un-ts/eslint-plugin-import-x): provides path-resolved `no-restricted-paths` zones for forbidden dependencies.
 
 Any option needs rules tailored to the layout and checks for aliases, relative paths, type-only imports, and dynamic imports.
-
-### Components
-
-The building blocks follow the component diagram of the Clean Architecture book: the controller calls the use case through an input boundary, the use case presents through an output boundary, and it reaches data through a data access interface, so every runtime call that crosses a layer goes through an interface owned by the inner layer.
-
-![Component diagram](https://github.com/user-attachments/assets/ab153b72-981b-428f-a2b2-fad515e3acf9)
-
-| Diagram box                 | This repository                                                                                          |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| View                        | React view in `frameworks/react`, which triggers the controller                                          |
-| Controller                  | Class extending `Controller` in `adapters`                                                               |
-| Input Data                  | `UseCaseInputData`                                                                                       |
-| Input Boundary `<I>`        | `UseCaseInputBoundary`, implemented by the use case                                                      |
-| Use Case Interactor         | Class extending `UseCaseInteractor` in `use-cases`                                                       |
-| Output Data                 | `UseCaseOutputData`                                                                                      |
-| Output Boundary `<I>`       | `UseCaseOutputBoundary`, implemented by the presenter                                                    |
-| Presenter                   | Class extending `Presenter` in `adapters`                                                                |
-| View Model                  | `ViewModel` in `adapters`                                                                                |
-| Entities                    | Classes extending `Entity` in the entity slice's `entities`                                              |
-| Data Access Interface `<I>` | `<Entity>EntityGatewayBoundary`, owned by the entity slice and implemented by the entity gateway         |
-| Data Access                 | Class extending `EntityGateway` in `adapters`, which maps data transfer objects to entities (`toEntity`) |
-| Database                    | Data source behind `DataSourceBoundary` in `frameworks/data-sources`                                     |
-
-Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/ddd-part-2-tactical-domain-driven-design)):
-
-- Entities and Value Objects: classes extending `Entity` and `ValueObject`, created by a static `create` method validated by guards, and failing with a `Result` instead of throwing. Two of them are equal only when they have the same type, then the same identity or value.
-- Failures: every failed `Result` carries a `DomainError`, whose `code` is translated for users by the presenter (`formatFailure`) and whose technical message stays out of the view.
-- Gateways (the repository role): inner-owned `EntityGatewayBoundary` contracts implemented in adapters by classes extending `EntityGateway` (which fixes their constructor to a `DataSourceBoundary`) that exchanges data transfer objects.
-- Use cases: interactors extending the `UseCaseInteractor` base class (which fixes their constructor to their named dependencies, one or several entity gateways and any other port, and to the output boundary), with input and output data, and presenting through an output boundary.
-- Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
-- Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
 ### Class-based and functional approaches
 
@@ -691,10 +697,6 @@ Classes remain mandatory anyway when a library requires one, such as a custom [R
 We're open to new contributions. The [contributing guide](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md) covers the first contribution and [how to add a module](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module).
 
 Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). The [pull request template](https://github.com/adbayb/clean-architecture/blob/main/.github/pull_request_template.md) asks for a description, screenshots, and resources.
-
-### Coding agents
-
-[AGENTS.md](https://github.com/adbayb/clean-architecture/blob/main/AGENTS.md) is the repository instruction source: it lists workspace scope, bootstrap and release commands, testing, formatting, security, and pull request conventions. [CLAUDE.md](https://github.com/adbayb/clean-architecture/blob/main/CLAUDE.md) imports it, and nested `AGENTS.md` files would take precedence for their subtrees. Read the nearest instructions before changing code, and run the package checks required by those instructions.
 
 <br>
 
