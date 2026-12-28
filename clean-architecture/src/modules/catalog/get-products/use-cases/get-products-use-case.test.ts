@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { failure, success, unwrap } from "../../../../shared/entities";
+import { DomainError, failure, success, unwrap } from "../../../../shared/entities";
 import type { ProductEntityGatewayBoundary } from "../../product/entities/product-entity";
 import { ProductEntity } from "../../product/entities/product-entity";
 import { GetProductsInteractor } from "./get-products-use-case";
@@ -15,6 +15,7 @@ const createProduct = (
 			brand,
 			category: "drinks",
 			createdAt: "2024-01-01T00:00:00.000Z",
+			currency: "USD",
 			price,
 			thumbnail: "image",
 		}),
@@ -28,7 +29,10 @@ const setUp = (results: Awaited<ReturnType<ProductEntityGatewayBoundary["getMany
 
 	const presenter = { display: vi.fn() };
 
-	return { interactor: new GetProductsInteractor(gateway, presenter), presenter };
+	return {
+		interactor: new GetProductsInteractor(gateway, presenter),
+		presenter,
+	};
 };
 
 type Input = Parameters<GetProductsInteractor["execute"]>[0];
@@ -53,41 +57,30 @@ describe(GetProductsInteractor, () => {
 	const water = createProduct("3", { title: "Water", brand: undefined, price: 100 });
 
 	test("should present products as output data and keep failures", async () => {
-		const error = new Error("Unavailable");
+		const error = new DomainError("unavailable", "Unavailable");
 		const { interactor, presenter } = setUp([success(coffee), failure(error)]);
 
 		await interactor.execute({ query: "", sort: "default" });
 
 		expect(presenter.display).toHaveBeenNthCalledWith(1, {
-			payload: { failures: [], isLoading: true, products: [] },
+			payload: { status: "pending" },
 			type: "success",
 		});
 
 		expect(presenter.display).toHaveBeenNthCalledWith(2, {
 			payload: {
 				failures: [error],
-				isLoading: false,
 				products: [
-					{ id: "1", title: "Coffee", brand: "Acme", price: 20, thumbnail: "image" },
+					{
+						id: "1",
+						title: "Coffee",
+						brand: "Acme",
+						currency: "USD",
+						price: 20,
+						thumbnail: "image",
+					},
 				],
-			},
-			type: "success",
-		});
-	});
-
-	test("should keep presenting the previous products while the next request is pending", async () => {
-		const { interactor, presenter } = setUp([success(coffee)]);
-
-		await interactor.execute({ query: "", sort: "default" });
-		await interactor.execute({ query: "tea", sort: "default" });
-
-		expect(presenter.display).toHaveBeenNthCalledWith(3, {
-			payload: {
-				failures: [],
-				isLoading: true,
-				products: [
-					{ id: "1", title: "Coffee", brand: "Acme", price: 20, thumbnail: "image" },
-				],
+				status: "settled",
 			},
 			type: "success",
 		});
@@ -115,7 +108,7 @@ describe(GetProductsInteractor, () => {
 		).resolves.toStrictEqual([]);
 	});
 
-	test("should search products without a brand and the displayed uppercase title", async () => {
+	test("should search products without a brand and with full case folding", async () => {
 		const strasse = createProduct("4", { title: "Straße", brand: undefined, price: 1 });
 
 		await expect(
@@ -143,12 +136,7 @@ describe(GetProductsInteractor, () => {
 		});
 
 		const presenter = { display: vi.fn() };
-
-		const interactor = new GetProductsInteractor(
-			{ getMany } as unknown as ProductEntityGatewayBoundary,
-			presenter,
-		);
-
+		const interactor = new GetProductsInteractor({ getMany }, presenter);
 		const first = interactor.execute({ query: "coffee", sort: "default" });
 		const second = interactor.execute({ query: "tea", sort: "default" });
 
@@ -157,7 +145,7 @@ describe(GetProductsInteractor, () => {
 		await Promise.all([first, second]);
 
 		const settled = presenter.display.mock.calls.filter(([{ payload }]) => {
-			return !(payload as { isLoading: boolean }).isLoading;
+			return (payload as { status: string }).status === "settled";
 		});
 
 		expect(settled).toStrictEqual([
@@ -165,20 +153,34 @@ describe(GetProductsInteractor, () => {
 				{
 					payload: {
 						failures: [],
-						isLoading: false,
 						products: [
 							{
 								id: "2",
 								title: "Tea",
 								brand: "Garden",
+								currency: "USD",
 								price: 3,
 								thumbnail: "image",
 							},
 						],
+						status: "settled",
 					},
 					type: "success",
 				},
 			],
 		]);
+	});
+
+	test("should not present a response received after dispose", async () => {
+		const { interactor, presenter } = setUp([success(coffee)]);
+		const pending = interactor.execute({ query: "", sort: "default" });
+
+		interactor.dispose();
+		await pending;
+
+		expect(presenter.display).toHaveBeenCalledExactlyOnceWith({
+			payload: { status: "pending" },
+			type: "success",
+		});
 	});
 });

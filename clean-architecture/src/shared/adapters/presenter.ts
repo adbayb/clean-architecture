@@ -1,3 +1,4 @@
+import type { DomainError } from "../entities";
 import type { UseCaseOutputBoundary, UseCaseOutputData } from "../use-cases";
 import type { ViewModel } from "./view-model";
 
@@ -21,4 +22,20 @@ export abstract class Presenter<
 	}
 
 	public abstract display(input: OutputData): void;
+
+	/**
+	 * Translates a failure for users: its technical message never reaches the view.
+	 *
+	 * @param error - The failure to translate.
+	 * @param error.code - The stable code selecting the message.
+	 * @returns The message to display.
+	 */
+	protected formatFailure({ code }: DomainError) {
+		return failureMessages[code];
+	}
 }
+
+const failureMessages: Record<DomainError["code"], string> = {
+	invalid: "Some data is invalid and cannot be used.",
+	unavailable: "The service is unavailable. Please try again later.",
+};

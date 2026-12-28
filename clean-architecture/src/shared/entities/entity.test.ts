@@ -1,10 +1,16 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { Entity } from "./entity";
 import { IdValueObject } from "./id-value-object";
-import { failure, success, unwrap } from "./result";
+import { success, unwrap } from "./result";
 
 // An entity declaring no constructor inherits the protected one of `Entity`.
 class NoConstructorEntity extends Entity {}
+
+class OtherEntity extends Entity {
+	public static create(id: string) {
+		return new OtherEntity({ id: unwrap(IdValueObject.create(id)) });
+	}
+}
 
 class TestEntity extends Entity {
 	public get frozen() {
@@ -12,11 +18,11 @@ class TestEntity extends Entity {
 	}
 
 	public static create(id: string) {
-		if (id === "") {
-			return failure(new TypeError("empty"));
-		}
+		const idValueObject = IdValueObject.create(id);
 
-		return success(new TestEntity({ id: IdValueObject.create(id) }));
+		return idValueObject.type === "failure"
+			? idValueObject
+			: success(new TestEntity({ id: idValueObject.payload }));
 	}
 }
 
@@ -55,5 +61,9 @@ describe(Entity, () => {
 
 		expectTypeOf<typeof TestEntity>().not.toExtend<PublicConstructor>();
 		expectTypeOf<typeof NoConstructorEntity>().not.toExtend<PublicConstructor>();
+	});
+
+	test("should not equal an entity of another type sharing its identifier", () => {
+		expect(unwrap(TestEntity.create("1")).isEqualTo(OtherEntity.create("1"))).toBe(false);
 	});
 });

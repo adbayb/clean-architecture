@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { CreatedAtValueObject } from "./created-at-value-object";
 import { IdValueObject } from "./id-value-object";
 import { PriceValueObject } from "./price-value-object";
+import { unwrap } from "./result";
 import { ValueObject } from "./value-object";
 
 class TestValueObject extends ValueObject<number> {
@@ -22,12 +23,34 @@ describe(ValueObject, () => {
 	});
 });
 
+const createId = (input: string) => {
+	return unwrap(IdValueObject.create(input));
+};
+
 describe(IdValueObject, () => {
-	test("should keep a given identifier, generate one otherwise, and compare by value", () => {
-		expect(IdValueObject.create("1").value).toBe("1");
-		expect(IdValueObject.create().value).not.toBe(IdValueObject.create().value);
-		expect(IdValueObject.create("1").isEqualTo(IdValueObject.create("1"))).toBe(true);
-		expect(IdValueObject.create("1").isEqualTo(IdValueObject.create("2"))).toBe(false);
+	test("should keep a given identifier and compare by value", () => {
+		expect(createId("1").value).toBe("1");
+		expect(createId("1").isEqualTo(createId("1"))).toBe(true);
+		expect(createId("1").isEqualTo(createId("2"))).toBe(false);
+	});
+});
+
+describe("value object validation", () => {
+	test.each(["", "  \t"])("should reject a blank identifier", (id) => {
+		expect(IdValueObject.create(id).type).toBe("failure");
+	});
+
+	test.each([Number.NaN, Number.POSITIVE_INFINITY])("should reject the price %d", (price) => {
+		expect(PriceValueObject.create(price).type).toBe("failure");
+	});
+
+	test("should not equal another type holding the same value, nor a look-alike", () => {
+		const date = "2024-01-01T00:00:00.000Z";
+		const id = createId(date);
+		const createdAt = unwrap(CreatedAtValueObject.create(date));
+
+		expect(id.isEqualTo(createdAt)).toBe(false);
+		expect(id.isEqualTo({ value: date })).toBe(false);
 	});
 });
 
@@ -43,11 +66,13 @@ describe(PriceValueObject, () => {
 });
 
 describe(CreatedAtValueObject, () => {
-	test("should keep a given date, or use the current time", () => {
+	test("should keep a given date", () => {
 		const date = "2024-01-01T00:00:00.000Z";
-		const now = CreatedAtValueObject.create(undefined).value;
 
-		expect(CreatedAtValueObject.create(date).value).toBe(date);
-		expect(Number.isNaN(Date.parse(now))).toBe(false);
+		expect(unwrap(CreatedAtValueObject.create(date)).value).toBe(date);
+	});
+
+	test.each(["yesterday", "foo 1", "2024-02-31", "2024-13-01"])("should reject %s", (date) => {
+		expect(CreatedAtValueObject.create(date).type).toBe("failure");
 	});
 });

@@ -14,6 +14,11 @@ export class GetProductsController extends Controller<GetProductsInputData> {
 
 	private lastQuery: string | undefined;
 
+	public override dispose() {
+		this.cancelPending?.();
+		super.dispose();
+	}
+
 	public async execute(input: GetProductsInputData) {
 		this.cancelPending?.();
 

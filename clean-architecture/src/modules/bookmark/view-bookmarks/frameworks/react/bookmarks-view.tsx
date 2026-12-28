@@ -60,12 +60,15 @@ export const BookmarksView = ({ actionSlot }: BookmarksViewProps) => {
 					alignItems="stretch"
 					gap={4}
 				>
-					{errors.length > 0 && <Callout variant="danger">{errors.join("; ")}</Callout>}
-					{bookmarks.length === 0 ? (
+					{errors.length > 0 && (
+						<Callout variant="danger">{[...new Set(errors)].join("; ")}</Callout>
+					)}
+					{bookmarks.length === 0 && errors.length === 0 && (
 						<Typography variant="caption">
 							No bookmarks yet. Bookmark a product to find it back here.
 						</Typography>
-					) : (
+					)}
+					{bookmarks.length > 0 && (
 						<List
 							items={bookmarks}
 							renderItem={({ id, title }) => {

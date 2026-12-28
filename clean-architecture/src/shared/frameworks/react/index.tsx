@@ -41,7 +41,7 @@ export const createDependencyInjection = <EntityGateway extends EntityGatewayBou
 		const guardOutput = Guard.mustBeDefinedAndNonNull(contextValue);
 
 		if (guardOutput.type === "failure") {
-			throw guardOutput.payload;
+			throw new TypeError("The entity gateway must be consumed inside of its provider.");
 		}
 
 		return guardOutput.payload;

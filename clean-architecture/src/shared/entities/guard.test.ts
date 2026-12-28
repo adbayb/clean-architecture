@@ -20,6 +20,7 @@ describe("guard clauses", () => {
 			Guard.mustBeNonNegativeNumber(-1),
 			Guard.mustBeNonNegativeNumber(0),
 		],
+		["mustBeDate", Guard.mustBeDate("yesterday"), Guard.mustBeDate("2024-01-01")],
 		["mustBeRecord", Guard.mustBeRecord([]), Guard.mustBeRecord({})],
 	])("should fail then succeed with %s", (_name, invalid, valid) => {
 		expect(invalid.type).toBe("failure");

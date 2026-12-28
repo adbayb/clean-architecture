@@ -1,33 +1,26 @@
-import type { DataSourceBoundary } from "../../adapters";
 import type { Result } from "../../entities";
-import { failure, success } from "../../entities";
+import { DomainError, failure, success } from "../../entities";
 
-type NetworkClient<NetworkDto> = {
-	delete: (endpoint: `/${string}`, payload?: { token?: string }) => Promise<Result<NetworkDto>>;
-	get: <Output = NetworkDto>(
-		endpoint: `/${string}`,
-		payload?: { token?: string },
-	) => Promise<Result<Output>>;
+type NetworkClient = {
+	delete: (endpoint: `/${string}`, payload?: { token?: string }) => Promise<Result<unknown>>;
+	get: (endpoint: `/${string}`, payload?: { token?: string }) => Promise<Result<unknown>>;
 	post: (
 		endpoint: `/${string}`,
 		payload: { body: Record<string, unknown>; token?: string },
-	) => Promise<Result<NetworkDto>>;
+	) => Promise<Result<unknown>>;
 	put: (
 		endpoint: `/${string}`,
 		payload: { body: Record<string, unknown>; token?: string },
-	) => Promise<Result<NetworkDto>>;
+	) => Promise<Result<unknown>>;
 };
 
 /**
  * Base class of the data sources reaching a network API: subclasses call `super` with the base URL
- * and implement the `DataSourceBoundary` of their DTO through the protected `client`, mapping the
- * network DTO with `toDto`.
+ * and implement the data source boundary of their entity slice through the protected `client`. A
+ * response is untrusted, hence `unknown`: `toDto` validates it before mapping it.
  */
-export abstract class NetworkDataSource<
-	DataSourceDto,
-	NetworkDto,
-> implements DataSourceBoundary<DataSourceDto> {
-	protected readonly client: NetworkClient<NetworkDto>;
+export abstract class NetworkDataSource<DataSourceDto> {
+	protected readonly client: NetworkClient;
 
 	public constructor(baseUrl: `https://${string}/`) {
 		const createEndpoint = (endpoint: `/${string}`) => {
@@ -36,75 +29,76 @@ export abstract class NetworkDataSource<
 
 		this.client = {
 			async delete(endpoint, payload) {
-				return request("DELETE", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("DELETE", createEndpoint(endpoint), payload);
 			},
 			async get(endpoint, payload) {
-				return request("GET", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("GET", createEndpoint(endpoint), payload);
 			},
 			async post(endpoint, payload) {
-				return request("POST", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("POST", createEndpoint(endpoint), payload);
 			},
 			async put(endpoint, payload) {
-				return request("PUT", createEndpoint(endpoint), payload);
+				return NetworkDataSource.request("PUT", createEndpoint(endpoint), payload);
 			},
 		};
 	}
 
-	public abstract create(payload: Partial<DataSourceDto>): Promise<Result<DataSourceDto>>;
+	private static async request(
+		method: "DELETE" | "GET" | "POST" | "PUT",
+		url: string,
+		options: {
+			body?: Record<string, unknown>;
+			token?: string;
+		} = {},
+	): Promise<Result<unknown>> {
+		const createError = (message: string, errorOptions?: ErrorOptions) => {
+			return new DomainError(
+				"unavailable",
+				[`An error occurred while fetching \`${url}\`.`, message].join("\n"),
+				errorOptions,
+			);
+		};
 
-	public abstract delete(id: number | string): Promise<Result<boolean>>;
+		try {
+			const response = await fetch(url, {
+				...(options.body && { body: NetworkDataSource.serializeRecord(options.body) }),
+				headers: {
+					"Content-Type": "application/json",
+					...(options.token && {
+						Authorization: `Bearer ${options.token}`,
+					}),
+				},
+				method,
+			});
 
-	public abstract read(id: number | string): Promise<Result<DataSourceDto>>;
+			if (!response.ok) {
+				return failure(
+					createError(
+						`Received a non-successful code \`${response.status}\` from the server with the following message \`${response.statusText}\`.`,
+					),
+				);
+			}
 
-	public abstract readMany(): Promise<Result<DataSourceDto[]>>;
+			if (response.status === 204 || response.status === 205) {
+				return success(undefined);
+			}
 
-	public abstract toDto(input: NetworkDto): DataSourceDto;
-}
+			const output: unknown = await response.json();
 
-const request = async <Output>(
-	method: "DELETE" | "GET" | "POST" | "PUT",
-	url: string,
-	options: {
-		body?: Record<string, unknown>;
-		token?: string;
-	} = {},
-) => {
-	const createError = (message: string) => {
-		return new Error([`An error occurred while fetching \`${url}\`.`, message].join("\n"));
-	};
-
-	try {
-		const response = await fetch(url, {
-			...(options.body && { body: serializeRecord(options.body) }),
-			headers: {
-				"Content-Type": "application/json",
-				...(options.token && {
-					Authorization: `Bearer ${options.token}`,
-				}),
-			},
-			method,
-		});
-
-		if (!response.ok) {
+			return success(output);
+		} catch (error) {
 			return failure(
 				createError(
-					`Received a non-successful code \`${response.status}\` from the server with the following message \`${response.statusText}\`.`,
+					`Unable to fetch due to a rejected promise. More details: \`${String(error)}\`.`,
+					{ cause: error },
 				),
 			);
 		}
-
-		const output = (await response.json()) as Output;
-
-		return success(output);
-	} catch (error) {
-		return failure(
-			createError(
-				`Unable to fetch due to a rejected promise. More details: \`${String(error)}\`.`,
-			),
-		);
 	}
-};
 
-const serializeRecord = (input: Record<string, unknown>) => {
-	return JSON.stringify(input);
-};
+	private static serializeRecord(input: Record<string, unknown>) {
+		return JSON.stringify(input);
+	}
+
+	protected abstract toDto(input: unknown): Result<DataSourceDto>;
+}

@@ -10,9 +10,6 @@ import type { EntityGatewayBoundary, Result } from "../../../../shared/entities"
 
 export type ProductEntityGatewayBoundary = EntityGatewayBoundary<{
 	getMany: () => Promise<Result<ProductEntity>[]>;
-	getOne: (id: string) => Promise<Result<ProductEntity>>;
-	subscribe: (listener: () => void) => () => void;
-	toEntity: (input: ProductEntityInput) => Result<ProductEntity>;
 }>;
 
 export type ProductEntityInput = {
@@ -21,6 +18,7 @@ export type ProductEntityInput = {
 	brand: string | undefined;
 	category: string;
 	createdAt: string;
+	currency: string;
 	price: number;
 	thumbnail: string;
 };
@@ -31,6 +29,7 @@ type ProductEntityAttributes = {
 	brand: string | undefined;
 	category: string;
 	createdAt: CreatedAtValueObject;
+	currency: string;
 	price: PriceValueObject;
 	thumbnail: string;
 };
@@ -46,6 +45,10 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 
 	public get createdAt() {
 		return this.attributes.createdAt;
+	}
+
+	public get currency() {
+		return this.attributes.currency;
 	}
 
 	public get price() {
@@ -66,13 +69,30 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 		brand,
 		category,
 		createdAt,
+		currency,
 		price,
 		thumbnail,
 	}: ProductEntityInput): Result<ProductEntity> {
-		const failedGuard = Guard.against(Guard.mustBeLessThanCharacters(title, 280));
+		const failedGuard = Guard.against(
+			Guard.mustBeNonEmptyString(title),
+			Guard.mustBeLessThanCharacters(title, 280),
+			Guard.mustBeCurrency(currency),
+		);
 
 		if (failedGuard) {
 			return failedGuard;
+		}
+
+		const idValueObject = IdValueObject.create(id);
+
+		if (idValueObject.type === "failure") {
+			return idValueObject;
+		}
+
+		const createdAtValueObject = CreatedAtValueObject.create(createdAt);
+
+		if (createdAtValueObject.type === "failure") {
+			return createdAtValueObject;
 		}
 
 		const priceValueObject = PriceValueObject.create(price);
@@ -83,11 +103,12 @@ export class ProductEntity extends Entity<ProductEntityAttributes> {
 
 		return success(
 			new ProductEntity({
-				id: IdValueObject.create(id),
+				id: idValueObject.payload,
 				title,
 				brand,
 				category,
-				createdAt: CreatedAtValueObject.create(createdAt),
+				createdAt: createdAtValueObject.payload,
+				currency,
 				price: priceValueObject.payload,
 				thumbnail,
 			}),

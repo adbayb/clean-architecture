@@ -1,3 +1,4 @@
+import type { DomainError } from "../entities";
 import type { DataTransferObject } from "./data-transfer-object";
 
 export type UseCaseOutputData<
@@ -5,4 +6,4 @@ export type UseCaseOutputData<
 	FailureInput extends FailureInputConstraint = FailureInputConstraint,
 > = DataTransferObject<SuccessInput, FailureInput>;
 
-type FailureInputConstraint = Error;
+type FailureInputConstraint = DomainError;

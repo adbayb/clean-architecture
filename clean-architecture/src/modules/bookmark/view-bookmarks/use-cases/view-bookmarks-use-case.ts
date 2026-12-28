@@ -14,11 +14,15 @@ export class ViewBookmarksInteractor extends UseCaseInteractor<
 	ViewBookmarksOutputData,
 	BookmarkEntityGatewayBoundary
 > {
+	/* Responses can resolve out of order: only the latest request may present, until `dispose`. */
+	private latestRequest = 0;
+
 	private unsubscribe: (() => void) | undefined;
 
 	public override dispose() {
 		this.unsubscribe?.();
 		this.unsubscribe = undefined;
+		this.latestRequest += 1;
 	}
 
 	/*
@@ -34,7 +38,15 @@ export class ViewBookmarksInteractor extends UseCaseInteractor<
 	}
 
 	private async present() {
+		this.latestRequest += 1;
+
+		const request = this.latestRequest;
 		const results = await this.entityGateway.getMany();
+
+		if (request !== this.latestRequest) {
+			return;
+		}
+
 		const presenterInput: ViewBookmarksOutputData = [];
 
 		results.forEach(({ payload, type }) => {

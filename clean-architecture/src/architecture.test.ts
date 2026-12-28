@@ -42,6 +42,26 @@ const createSpecifier = (fromPath: string, toPath: string) => {
 describe("framework technology boundaries", () => {
 	const probes: string[] = [];
 
+	const lintProbe = (path: string, content: string) => {
+		// The override globs are relative to the real configuration, so probes live in the source tree.
+		const probe = join(root, path);
+
+		probes.push(probe);
+		mkdirSync(dirname(probe), { recursive: true });
+		writeFileSync(probe, content);
+
+		const result = spawnSync(
+			join(root, "node_modules/.bin/oxlint"),
+			["-c", join(root, "oxlint.config.ts"), "-f", "json", probe],
+			{ cwd: root, encoding: "utf8" },
+		);
+
+		expect(result.error).toBeUndefined();
+		expect(result.stdout).toMatch(/"number_of_files":\s*1/u);
+
+		return result.stdout;
+	};
+
 	afterEach(() => {
 		for (const probe of probes.splice(0)) {
 			rmSync(probe, { force: true });
@@ -54,27 +74,49 @@ describe("framework technology boundaries", () => {
 		["adapter", `${product}/adapters/react-probe.ts`, true],
 		["data source", `${product}/frameworks/data-sources/react-probe.ts`, true],
 		["react framework", `${product}/frameworks/react/react-probe.ts`, false],
+		["shared entity", `${sourceRoot}/shared/entities/react-probe.ts`, true],
+		["shared use case", `${sourceRoot}/shared/use-cases/react-probe.ts`, true],
+		["shared adapter", `${sourceRoot}/shared/adapters/react-probe.ts`, true],
 	] as const)("should check React imports from %s", (_name, from, forbidden) => {
-		// The override globs are relative to the real configuration, so probes live in the source tree.
-		const probe = join(root, from);
-
-		probes.push(probe);
-		mkdirSync(dirname(probe), { recursive: true });
-
-		writeFileSync(
-			probe,
+		const output = lintProbe(
+			from,
 			'import type { ReactNode } from "react";\n\nexport type Node = ReactNode;\n',
 		);
 
-		const result = spawnSync(
-			join(root, "node_modules/.bin/oxlint"),
-			["-c", join(root, "oxlint.config.ts"), "-f", "json", probe],
-			{ cwd: root, encoding: "utf8" },
-		);
-
-		expect(result.error).toBeUndefined();
-		expect(result.stdout.includes("no-restricted-imports")).toBe(forbidden);
+		expect(output.includes("no-restricted-imports")).toBe(forbidden);
 	});
+
+	test.each([
+		["use case", `${feature}/use-cases/package-probe.ts`, true],
+		["data source", `${product}/frameworks/data-sources/package-probe.ts`, true],
+		["react framework", `${product}/frameworks/react/package-probe.ts`, false],
+	] as const)("should check UI package imports from %s", (_name, from, forbidden) => {
+		const output = lintProbe(from, 'export { Button } from "@adbayb/design-system";\n');
+
+		expect(output.includes("no-restricted-imports")).toBe(forbidden);
+	});
+
+	test.each([
+		["use case", `${feature}/use-cases/global-probe.ts`, true],
+		["shared adapter", `${sourceRoot}/shared/adapters/global-probe.ts`, true],
+		["data source", `${product}/frameworks/data-sources/global-probe.ts`, false],
+	] as const)("should check I/O globals from %s", (_name, from, forbidden) => {
+		const output = lintProbe(from, 'export const response = fetch("https://api.test");\n');
+
+		expect(output.includes("no-restricted-globals")).toBe(forbidden);
+	});
+
+	test.each(["globalThis.fetch('https://api.test')", "new WebSocket('wss://api.test')"])(
+		"should reject %s in use cases",
+		(expression) => {
+			const output = lintProbe(
+				`${feature}/use-cases/global-probe.ts`,
+				`export const value = ${expression};\n`,
+			);
+
+			expect(output).toContain("no-restricted-globals");
+		},
+	);
 });
 
 describe("architecture boundaries", () => {
@@ -88,6 +130,7 @@ describe("architecture boundaries", () => {
 			`${product}/entities/product-entity.ts`,
 			`${product}/adapters/gateway.ts`,
 			`${product}/frameworks/provider.ts`,
+			`${product}/frameworks/data-sources/source.ts`,
 			`${product}/index.ts`,
 			`${catalog}/index.ts`,
 			`${catalog}/internal.ts`,
@@ -172,6 +215,49 @@ describe("architecture boundaries", () => {
 			true,
 		],
 		["own slice barrel", `${product}/entities/probe.ts`, `${product}/index.ts`, "type", true],
+		["own module barrel", `${product}/entities/probe.ts`, `${catalog}/index.ts`, "value", true],
+		[
+			"use case to own module barrel",
+			`${feature}/use-cases/probe.ts`,
+			`${catalog}/index.ts`,
+			"value",
+			true,
+		],
+		[
+			"react to sibling slice barrel",
+			`${feature}/frameworks/react/probe.ts`,
+			`${product}/index.ts`,
+			"value",
+			false,
+		],
+		[
+			"react to module barrel",
+			`${feature}/frameworks/react/probe.ts`,
+			`${catalog}/index.ts`,
+			"value",
+			true,
+		],
+		[
+			"react to sibling data source",
+			`${feature}/frameworks/react/probe.ts`,
+			`${product}/frameworks/data-sources/source.ts`,
+			"value",
+			true,
+		],
+		[
+			"react to own data source",
+			`${product}/frameworks/react/probe.ts`,
+			`${product}/frameworks/data-sources/source.ts`,
+			"value",
+			false,
+		],
+		[
+			"data source to design system",
+			`${product}/frameworks/data-sources/probe.ts`,
+			`${sourceRoot}/shared/frameworks/design-system/index.tsx`,
+			"value",
+			true,
+		],
 		["cross-module API", `${product}/entities/probe.ts`, `${orders}/index.ts`, "type", true],
 		[
 			"cross-module internals",
@@ -502,12 +588,9 @@ const isViolated = (slicePath: string, [file, required, forbidden]: Convention) 
 	return !content.includes(required) || (forbidden !== undefined && content.includes(forbidden));
 };
 
-// Data sources implement the data source contract of their own entity slice, or extend a shared base class.
+// Data sources implement the data source contract of their own entity slice.
 const createDataSourcePattern = (name: string) => {
-	return new RegExp(
-		`(?:implements ${toPascalCase(name)}DataSourceBoundary\\b|extends NetworkDataSource<)`,
-		"u",
-	);
+	return new RegExp(`implements ${toPascalCase(name)}DataSourceBoundary\\b`, "u");
 };
 
 const findInvalidDataSources = (slicePath: string) => {
@@ -608,6 +691,12 @@ describe("module conventions", () => {
 		}),
 	)("should follow the slice recipe in %s", (_label, slice) => {
 		expect(existsSync(join(slice.path, "index.ts"))).toBe(true);
+
+		expect(
+			listDirectories(slice.path).filter((entry) => {
+				return !["adapters", "entities", "frameworks", "use-cases"].includes(entry);
+			}),
+		).toStrictEqual([]);
 
 		const violations = slice.conventions.filter((convention) => {
 			return isViolated(slice.path, convention);

@@ -35,6 +35,12 @@ export const GetProductsView = ({ actionSlot }: GetProductsViewProps) => {
 		void controller.execute({ query, sort });
 	}, [controller, query, sort]);
 
+	useEffect(() => {
+		return () => {
+			controller.dispose();
+		};
+	}, [controller]);
+
 	const renderProducts = () => {
 		if (products.length === 0 && isLoading) {
 			return (

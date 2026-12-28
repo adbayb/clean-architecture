@@ -8,6 +8,7 @@ const input = {
 	brand: "Acme",
 	category: "drinks",
 	createdAt: "2024-01-01T00:00:00.000Z",
+	currency: "USD",
 	price: 12.5,
 	thumbnail: "image",
 };
@@ -23,6 +24,10 @@ describe(ProductEntity, () => {
 
 	test.each([
 		["price", { ...input, price: -1 }],
+		["currency", { ...input, currency: "not currency" }],
+		["empty identifier", { ...input, id: "" }],
+		["empty title", { ...input, title: "" }],
+		["creation date", { ...input, createdAt: "yesterday" }],
 		["title", { ...input, title: "a".repeat(280) }],
 	])("should reject an invalid %s", (_name, invalidInput) => {
 		expect(ProductEntity.create(invalidInput).type).toBe("failure");

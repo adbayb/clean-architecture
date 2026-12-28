@@ -3,11 +3,7 @@ import { describe, expect, test } from "vitest";
 import { createDependencyInjection } from ".";
 import type { EntityGatewayBoundary } from "../../entities";
 
-const gateway = {
-	toEntity: () => {
-		return undefined;
-	},
-} as unknown as EntityGatewayBoundary;
+const gateway: EntityGatewayBoundary = {};
 
 describe(createDependencyInjection, () => {
 	test("should provide the entity gateway to consumers", () => {

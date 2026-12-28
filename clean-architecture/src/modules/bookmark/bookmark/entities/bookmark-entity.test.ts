@@ -13,6 +13,8 @@ describe(BookmarkEntity, () => {
 	test.each([
 		["identifier", { id: "", title: "Coffee" }],
 		["title", { id: "1", title: "" }],
+		["blank identifier", { id: " \t", title: "Coffee" }],
+		["blank title", { id: "1", title: " \t" }],
 	])("should reject an empty %s", (_name, input) => {
 		expect(BookmarkEntity.create(input).type).toBe("failure");
 	});

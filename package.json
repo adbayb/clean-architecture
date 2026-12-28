@@ -9,6 +9,7 @@
 		"clean": "stack clean",
 		"fix": "stack fix",
 		"install": "stack install",
+		"migrate": "stack migrate",
 		"release:changelog": "stack release --changelog",
 		"release:publish": "stack release --publish",
 		"release:snapshot": "stack release --snapshot",
@@ -18,19 +19,19 @@
 		"watch": "stack watch"
 	},
 	"devDependencies": {
-		"@adbayb/stack": "3.8.2",
-		"eslint-import-resolver-typescript": "4.4.5",
-		"eslint-plugin-boundaries": "7.4.4"
+		"@adbayb/stack": "3.10.1",
+		"eslint-import-resolver-typescript": "4.4.6",
+		"eslint-plugin-boundaries": "7.4.5"
 	},
 	"devEngines": {
 		"packageManager": {
 			"name": "pnpm",
-			"version": "12.24.0",
+			"version": "12.31.0",
 			"onFail": "download"
 		},
 		"runtime": {
 			"name": "node",
-			"version": "26.14.0",
+			"version": "26.15.1",
 			"onFail": "error"
 		}
 	}

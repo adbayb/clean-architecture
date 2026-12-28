@@ -5,12 +5,10 @@ import { ProductEntityGateway } from "../../adapters/product-entity-gateway";
 import type { ProductEntityGatewayBoundary } from "../../entities/product-entity";
 import { ProductDummyJsonDataSource } from "../data-sources/dummy-json-data-source";
 
-type ProductEntityGatewayProviderProps = PropsWithChildren;
-
 const { DependencyInjection, useDependencyInjection } =
 	createDependencyInjection<ProductEntityGatewayBoundary>();
 
-export const ProductEntityGatewayProvider = ({ children }: ProductEntityGatewayProviderProps) => {
+export const ProductEntityGatewayProvider = ({ children }: PropsWithChildren) => {
 	const entityGateway = useMemo(() => {
 		return new ProductEntityGateway(new ProductDummyJsonDataSource());
 	}, []);

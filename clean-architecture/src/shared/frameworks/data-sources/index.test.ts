@@ -2,29 +2,11 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { NetworkDataSource } from ".";
 import { success } from "../../entities";
 
-class TestDataSource extends NetworkDataSource<unknown, unknown> {
+class TestDataSource extends NetworkDataSource<unknown> {
 	public readonly api = this.client;
 
-	public async create(payload: Record<string, unknown>) {
-		return this.client.post("/", { body: payload });
-	}
-
-	public async delete(id: number | string) {
-		const result = await this.client.delete(`/${id}`);
-
-		return result.type === "failure" ? result : success(true);
-	}
-
-	public async read(id: number | string) {
-		return this.client.get(`/${id}`);
-	}
-
-	public async readMany() {
-		return this.client.get<unknown[]>("/");
-	}
-
-	public toDto(input: unknown) {
-		return input;
+	protected toDto(input: unknown) {
+		return success(input);
 	}
 }
 
@@ -90,6 +72,31 @@ describe(NetworkDataSource, () => {
 
 		expect(result.type).toBe("failure");
 		expect((result as { payload: Error }).payload.message).toContain("`404`");
+	});
+
+	test.each([204, 205])("should accept an empty %i response", async (status) => {
+		const json = vi.fn();
+
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json, ok: true, status }));
+		await expect(create().delete("/items")).resolves.toStrictEqual(success(undefined));
+		expect(json).not.toHaveBeenCalled();
+	});
+
+	test("should reject malformed JSON in a successful response", async () => {
+		const json = vi.fn().mockRejectedValue(new SyntaxError("invalid JSON"));
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue({
+				json,
+				ok: true,
+				status: 200,
+			}),
+		);
+
+		const result = await create().get("/items");
+
+		expect(result.type).toBe("failure");
 	});
 
 	test("should fail on a rejected request", async () => {
