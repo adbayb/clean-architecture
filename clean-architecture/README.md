@@ -73,6 +73,21 @@ Though these architectures all vary in their details, they're very similar: same
 
 They're means (architecture patterns) that can be used to design concretely domain-driven system (tactical domain-driven design).
 
+### When Clean Architecture fits
+
+Clean Architecture pays off in a module whose business rules are worth protecting, and which also shows at least two of these signals today:
+
+- Several use cases share entities with invariants and must stay in sync.
+- The output needs its own layer: several formats, or presentation logic worth testing without the UI.
+- Many contributors need one identical, tool-checked recipe for every capability.
+
+The trade-off is the number of files and indirections. Here, a query with a UI needs six files (use case, controller, presenter, view model, hook, and view), before its entry point and tests. For code that mostly validates, maps, and stores data, that structure protects nothing. This catalog is small on purpose, so the structure stays easy to read; an application this simple would not need it.
+
+Two lighter alternatives:
+
+- [Vertical Slice Architecture](https://github.com/adbayb/vertical-slice-architecture): plain files in each slice, without layers. It suits operations that read as one procedure. The linked example implements a similar catalog with the same modules.
+- [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/): one boundary between the application and its technology. It suits rules that must run without a UI or a live service.
+
 ### Runtime flows
 
 The following diagrams show runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
@@ -174,9 +189,25 @@ clean-architecture/src/
 
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
 - A module never imports another module, neither its public API nor its internals: the host composes modules together.
-- Modules can choose their own architecture; every module here implements Clean Architecture[^2].
+- Modules can choose their own architecture[^2]. Every module here implements Clean Architecture, but a simpler module could use [flat slices](https://github.com/adbayb/vertical-slice-architecture) or [one hexagon](https://alistair.cockburn.us/hexagonal-architecture/) behind the same `index.ts`. The lint rules and `architecture.test.ts` expect Clean slices everywhere, so adapt them first.
 - The [`catalog` bounded context](https://deviq.com/domain-driven-design/bounded-context) provides product discovery and browsing.
 - The [`bookmark` bounded context](https://deviq.com/domain-driven-design/bounded-context) manages bookmarked products.
+
+#### Single-module applications
+
+With only one identified module, omit the `modules/` level: a folder with a single child adds nesting without separating anything. Capabilities belong to the same module when they share a language, data, and an owner, and usually change together. A second module that is only planned does not count.
+
+Flattening removes the module level and its `index.ts`, not the slices or their layers:
+
+```text
+src/
+  get-products/                    # Feature slice: use-cases, adapters, frameworks/react
+  product/                         # Entity slice: entities, adapters, frameworks
+  shared/                          # Shared kernel, unchanged
+  hosts/web/                       # Imports the index.ts of each slice
+```
+
+Adapt both checks, which locate slices under `modules/<module>/`. Update the path patterns in the lint configuration, exclude `hosts/` and `shared/` from the slice patterns, and let hosts import the `index.ts` of a slice. A pattern that matches nothing stops applying silently, so update the fixtures of `architecture.test.ts` too: they prove that each rule still detects a violation. When a second module is identified, move the slices into `modules/<module>/` and add its `index.ts`.
 
 #### Shared code
 
@@ -687,6 +718,7 @@ Classes remain mandatory anyway when a library requires one, such as a custom [R
 
 ## 📚 Resources
 
+- [Vertical Slice Architecture example](https://github.com/adbayb/vertical-slice-architecture): a similar catalog, built with the same modules and flat slices.
 - [Clean Architecture original blog post](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html).
 - [Clean Architecture talk (video)](https://www.youtube.com/watch?v=Nsjsiz2A9mg).
 - [Clean Architecture book summary](https://github.com/serodriguez68/clean-architecture/).
