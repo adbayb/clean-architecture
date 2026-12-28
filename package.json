@@ -19,7 +19,7 @@
 		"watch": "stack watch"
 	},
 	"devDependencies": {
-		"@adbayb/stack": "3.10.1",
+		"@adbayb/stack": "3.10.2",
 		"eslint-import-resolver-typescript": "4.4.6",
 		"eslint-plugin-boundaries": "7.4.5"
 	},

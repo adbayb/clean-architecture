@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@adbayb/stack':
-        specifier: 3.10.1
-        version: 3.10.1(conventional-commits-parser@7.1.6)(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+        specifier: 3.10.2
+        version: 3.10.2(conventional-commits-parser@7.1.6)(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       eslint-import-resolver-typescript:
         specifier: 4.4.6
         version: 4.4.6(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
@@ -246,8 +246,8 @@ packages:
       react-native-svg:
         optional: true
 
-  '@adbayb/stack@3.10.1':
-    resolution: {integrity: sha512-fzxwm/UZqWzJe/5VBY5AIr6JLvnfMBngntyLbkPo1OBdZPRH5CUlsIw6MN+2Kaj2h9IK3/tUgCogD+4guz6gpQ==}
+  '@adbayb/stack@3.10.2':
+    resolution: {integrity: sha512-sv2snN+aG4rcqgPvlifIDjALDz7zQ+4M5gp6BetklYgYZ0z9wsgK730g08VKn5U883DgxDbTUBWqNBBioqaWUQ==}
     hasBin: true
 
   '@babel/code-frame@7.29.20':
@@ -2289,7 +2289,7 @@ snapshots:
       csstype: 3.2.4
       react: 19.3.1
 
-  '@adbayb/stack@3.10.1(conventional-commits-parser@7.1.6)(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@adbayb/stack@3.10.2(conventional-commits-parser@7.1.6)(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
       '@changesets/changelog-github': 2.0.1
       '@changesets/cli': 3.2.0
