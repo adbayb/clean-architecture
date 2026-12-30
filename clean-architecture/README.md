@@ -88,13 +88,9 @@ The neighboring examples implement a similar catalog with the same modules:
 - [Vertical Slice Architecture](https://github.com/adbayb/vertical-slice-architecture): this example uses plain files without layers for operations that read as one procedure. A more complex slice can use layers.
 - [Hexagonal Architecture](https://github.com/adbayb/hexagonal-architecture): this example uses one hexagon per module to isolate rules from the UI and live services.
 
-<a id="modules-slices-and-layers"></a>
-
 ### Overview
 
 Modules group business areas, slices group capabilities or entities, and layers separate their responsibilities.
-
-<a id="synergies"></a>
 
 ```text
                                       host: composes the modules through their public APIs
@@ -121,8 +117,6 @@ An entity slice such as `bookmark` has no use cases, and a feature slice has no 
 - Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
 - Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
 - Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each scope has one composition mechanism.
-
-<a id="differences"></a>
 
 #### Scopes
 
@@ -240,8 +234,6 @@ clean-architecture/src/
 - Modules can choose their own architecture[^2]. Every module here implements Clean Architecture, but a simpler module could use [flat slices](https://github.com/adbayb/vertical-slice-architecture) or [one hexagon](https://github.com/adbayb/hexagonal-architecture) behind the same `index.ts`. The lint rules and `architecture.test.ts` expect Clean slices everywhere, so adapt them first.
 - The [`catalog` bounded context](https://deviq.com/domain-driven-design/bounded-context) provides product discovery and browsing.
 - The [`bookmark` bounded context](https://deviq.com/domain-driven-design/bounded-context) manages bookmarked products.
-
-<a id="shared-code"></a>
 
 #### Shared kernel
 
