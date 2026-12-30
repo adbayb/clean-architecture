@@ -63,16 +63,6 @@ Use the Node.js and pnpm versions declared by `devEngines` in the root [`package
 
 The Clean Architecture is an architectural pattern that enables the creation of loosely coupled and testable systems by enforcing a clear separation of concerns. This separation isolates the business rules from the details (such as frameworks and external dependencies like databases), making the system more maintainable and evolutive.
 
-### Clean, onion, and hexagonal architectures
-
-- [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) by Alistair Cockburn in 2005: it introduces a kind of plugin architecture with a ports and adapters architecture so that external and internal hexagon are not tightly coupled.
-- [Onion architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/) by Jeffrey Palermo in 2008: it defines several layers within and outside the hexagon with clear responsibilities and dependency direction.
-- [Clean architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) by Uncle Bob in 2012: it tries to mix the best of all previous architectures with some subtle semantic differences ("domain model" becomes "entity", …). It puts use cases in the center of the application making it screamingly clear what the application does.
-
-Though these architectures all vary in their details, they're very similar: same objective (separation of concerns) by dividing the software into layers (each has at least one layer for the business logic and other for the externals).
-
-They're means (architecture patterns) that can be used to design concretely domain-driven system (tactical domain-driven design).
-
 ### When Clean Architecture fits
 
 Clean Architecture pays off in a module whose business rules are worth protecting, and which also shows at least two of these signals today:
@@ -83,10 +73,20 @@ Clean Architecture pays off in a module whose business rules are worth protectin
 
 The trade-off is the number of files and indirections. Here, a query with a UI needs six files (use case, controller, presenter, view model, hook, and view), before its entry point and tests. For code that mostly validates, maps, and stores data, that structure protects nothing. This catalog is small on purpose, so the structure stays easy to read; an application this simple would not need it.
 
-Two lighter alternatives implement a similar catalog with the same modules:
+This structure can suit enterprise applications with long-lived business rules, multiple use cases, and teams that benefit from consistent boundaries. It does not by itself make a system enterprise-grade: operational and security requirements still need their own solutions.
 
-- [Vertical Slice Architecture](https://github.com/adbayb/vertical-slice-architecture): plain files in each slice, without layers. It suits operations that read as one procedure.
-- [Hexagonal Architecture](https://github.com/adbayb/hexagonal-architecture): one boundary between the application and its technology. It suits rules that must run without a UI or a live service.
+#### Comparison with other architecture styles
+
+[Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), published by Robert C. Martin in 2012, followed [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/) by Alistair Cockburn in 2005 and [Onion Architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/) by Jeffrey Palermo in 2008. All three protect application behavior from technology details and can support domain-driven design without requiring it.
+
+- Hexagonal Architecture separates the application inside from external devices through ports and adapters, leaving the hexagon's internal structure open.
+- Onion Architecture organizes responsibilities in layers with dependencies pointing toward the domain.
+- Clean Architecture describes entities, use cases, adapters, and frameworks with an inward dependency rule. It is more prescriptive about these roles than Hexagonal Architecture, although the number of circles can vary.
+
+The neighboring examples implement a similar catalog with the same modules:
+
+- [Vertical Slice Architecture](https://github.com/adbayb/vertical-slice-architecture): this example uses plain files without layers for operations that read as one procedure. A more complex slice can use layers.
+- [Hexagonal Architecture](https://github.com/adbayb/hexagonal-architecture): this example uses one hexagon per module to isolate rules from the UI and live services.
 
 ### Runtime flows
 
@@ -162,7 +162,7 @@ The shared gateway serializes toggles per bookmark within this application insta
 Following the ["decompose by subdomain" pattern](https://microservices.io/patterns/decomposition/decompose-by-subdomain.html), a **modular architecture** has also been implemented to encapsulate and group all concerns from presentation to data per bounded context[^1]. This modular monolith approach enables decision autonomy within a module boundary[^2] and the creation of [self-contained systems](https://scs-architecture.org/) centered around business capabilities[^3].
 
 Each module implements one business capability area.
-The application is a single package containing a web host, business modules, and shared code:
+The application is a single package containing a web host, business modules, and a shared kernel:
 
 ```text
 clean-architecture/src/
@@ -193,9 +193,51 @@ clean-architecture/src/
 - The [`catalog` bounded context](https://deviq.com/domain-driven-design/bounded-context) provides product discovery and browsing.
 - The [`bookmark` bounded context](https://deviq.com/domain-driven-design/bounded-context) manages bookmarked products.
 
+<a id="shared-code"></a>
+
+#### Shared kernel
+
+The [shared directory](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/shared) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
+
+- `shared/entities`: the `Entity` and `ValueObject` base classes, guards, the `Result` type with its coded `DomainError`, and the id, price, and creation date value objects.
+- `shared/use-cases`: the use case input, output, interactor, and boundary contracts.
+- `shared/adapters`: the controller, presenter, view model, and data source contracts.
+- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for the `@adbayb/design-system` UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source base class).
+
+There is no root `shared/index.ts`: each layer is imported through its own entry point, and a layer only imports the same or an inner kernel layer (an entity cannot import the `Presenter` contract, a use case cannot import the controller contract).
+Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
+The kernel does not depend on business modules or hosts.
+
+The [shared kernel](https://deviq.com/domain-driven-design/shared-kernel) is not a Clean Architecture concept. It comes from domain-driven design, where it is one of the [sharing patterns between contexts and teams](https://github.com/ddd-crew/context-mapping?tab=readme-ov-file#shared-kernel): code and data common to several bounded contexts of the same domain. This example calls the entire `shared/` directory the shared kernel. Alongside domain value objects, it contains technical contracts and helpers outside that domain-driven design meaning.
+
+Keep the shared kernel small and stable because changes require coordination with its consumers. Prefer local code or some duplication until consumers need the same semantics, and do not share a business model across contexts that use it differently. When a shared contract changes, check its consumers and their integration.
+
+#### Interaction patterns
+
+The patterns below are choices for this example. They keep feature slices and modules from importing one another; the [slice](#slices) and [layer](#layers) sections describe their contracts.
+
+| Pattern (scope)                                                 | Use it for                                                 | Pros                                                         | Cons                                                                                              | Enforcement                                                                                  |
+| --------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Entity slice as the shared seam** (slice to slice)            | Shared data and state in a module                          | Independent feature slices; one owner of the shared state    | Changes to the shared contract affect consumers; asynchronous refreshes can complete out of order | Lint and `architecture.test.ts`: only through `entities/<entity>-entity.ts` or its outer API |
+| **Merge the slices** (slice to slice)                           | When no other pattern fits                                 | No cross-slice dependency; one place to change               | A wider use case may combine command and query intents, as `toggle-bookmark` does                 | Not enforceable (design decision)                                                            |
+| **Host composition with a consumer-owned slot** (slice, module) | Placing one UI inside another                              | Neither side knows the other; the consumer owns the contract | Wiring repeated per host and can drift; wrong wiring fails late                                   | Lint and `architecture.test.ts` (no module or host imports); slot contract by convention     |
+| **Mapping at the host** (module to module)                      | Data crossing a module boundary                            | Modules keep their own language; a model change stays local  | The host knows a bit of both modules; business rules there would escape the modules               | `architecture.test.ts` (host imports public APIs only); trivial mapping by convention        |
+| **Shared kernel** (module to module)                            | Stable shared domain concepts or technical building blocks | One implementation, no duplication                           | Every change needs coordination with consumers; a growing shared kernel couples modules           | Lint and `architecture.test.ts` (entry points, no module imports); size by convention        |
+| ~~Import a sibling feature slice~~ (slice to slice)             | Rejected in this example                                   | Simplest to write                                            | A change ripples into the other slice; the slice dependency graph grows                           | `architecture.test.ts`                                                                       |
+| ~~Import another module~~ (module to module)                    | Rejected in this example                                   | No host wiring                                               | Same coupling at the context level; makes extracting a module harder                              | Lint and `architecture.test.ts`                                                              |
+| ~~Global store or event bus~~ (any)                             | Rejected in this example                                   | Decoupled senders and receivers                              | Hidden coupling, implicit ordering, no static dependency to review                                | Not detectable (convention)                                                                  |
+
+The in-memory bookmark data source invokes listeners synchronously after a change. Those listeners start asynchronous reads, so a view refresh can lag or finish out of order; the use cases guard against stale responses. This behavior belongs to this implementation, not to entity slices in general.
+
+A direct dependency on a stable public contract can be simpler when the benefit outweighs coupling, but it would require relaxing this repository's current rules. Events can support independent reactions when eventual consistency is acceptable; they also need explicit delivery, duplicate-handling, and ordering decisions. Do not introduce a bus solely to avoid an import.
+
+To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host. If nothing fits, consider whether the slices are one capability and whether combining command and query intents is acceptable.
+
 #### Single-module applications
 
 With only one identified module, omit the `modules/` level: a folder with a single child adds nesting without separating anything. Capabilities belong to the same module when they share a language, data, and an owner, and usually change together. A second module that is only planned does not count.
+
+`src/shared/` is optional in a single-module application. Keep business models and rules shared by feature slices in an entity slice, and keep helpers local until multiple consumers need them. This example already depends on the layered `shared/` directory, so the flattened layout below retains it; a new application need not create one in advance.
 
 Flattening removes the module level and its `index.ts`, not the slices or their layers:
 
@@ -209,27 +251,12 @@ src/
 
 Adapt both checks, which locate slices under `modules/<module>/`. Update the path patterns in the lint configuration, exclude `hosts/` and `shared/` from the slice patterns, and let hosts import the `index.ts` of a slice. A pattern that matches nothing stops applying silently, so update the fixtures of `architecture.test.ts` too: they prove that each rule still detects a violation. When a second module is identified, move the slices into `modules/<module>/` and add its `index.ts`.
 
-#### Shared code
-
-The [shared directory](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/shared) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
-
-- `shared/entities`: the `Entity` and `ValueObject` base classes, guards, the `Result` type with its coded `DomainError`, and the id, price, and creation date value objects.
-- `shared/use-cases`: the use case input, output, interactor, and boundary contracts.
-- `shared/adapters`: the controller, presenter, view model, and data source contracts.
-- `shared/frameworks`: technology helpers, each with its own entry point (`design-system` for the `@adbayb/design-system` UI components, `react` for dependency injection and the `Hook` contract, `data-sources` for the network data source base class).
-
-There is no root `shared/index.ts`: each layer is imported through its own entry point, and a layer only imports the same or an inner kernel layer (an entity cannot import the `Presenter` contract, a use case cannot import the controller contract).
-Only frameworks and hosts import `shared/frameworks`, like the `frameworks` layer of a slice.
-The kernel does not depend on business modules or hosts.
-
-The [shared kernel](https://deviq.com/domain-driven-design/shared-kernel) is not a Clean Architecture concept. It comes from domain-driven design, where it is one of the [sharing patterns between contexts and teams](https://github.com/ddd-crew/context-mapping?tab=readme-ov-file#shared-kernel): code and data common to several bounded contexts of the same domain. Keep it as small as possible, because every change must be synchronized with its consumers. Here, the directory also holds technical helpers, so not everything in it is domain code.
-
 #### Separate packages as an alternative
 
-This project keeps the hosts, shared code, and modules in one application package.
+This project keeps the hosts, shared kernel, and modules in one application package.
 Modules organize the application by bounded context, while the application is deployed as one unit.
 
-An alternative is to make the hosts, shared code, and each module separate workspace packages:
+An alternative is to make the hosts, shared kernel, and each module separate workspace packages:
 
 ```text
 hosts/web/
@@ -373,23 +400,6 @@ An entity slice such as `bookmark` has no use cases, and a feature slice has no 
 The nested scopes also reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
 
 Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
-
-#### Interaction patterns
-
-Each scope has only the patterns below; each keeps the scopes' members independent of one another.
-
-| Pattern (scope)                                                 | Use it for                           | Pros                                                         | Cons                                                                                                                   | Enforcement                                                                                  |
-| --------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Entity slice as the shared seam** (slice to slice)            | Shared data and state in a module    | Independent feature slices; one owner of the shared state    | A stable, costly-to-change dependency that must stay small; notifications are eventually consistent (ordering matters) | Lint and `architecture.test.ts`: only through `entities/<entity>-entity.ts` or its outer API |
-| **Merge the slices** (slice to slice)                           | When no other pattern fits           | No cross-slice dependency; one place to change               | Wider use case input and loss of strict CQS (`toggle-bookmark` reads and changes state); slice grows                   | Not enforceable (design decision)                                                            |
-| **Host composition with a consumer-owned slot** (slice, module) | Placing one UI inside another        | Neither side knows the other; the consumer owns the contract | Wiring repeated per host and can drift; wrong wiring fails late                                                        | Lint and `architecture.test.ts` (no module or host imports); slot contract by convention     |
-| **Mapping at the host** (module to module)                      | Data crossing a module boundary      | Modules keep their own language; a model change stays local  | The host knows a bit of both modules; business rules there would escape the modules                                    | `architecture.test.ts` (host imports public APIs only); trivial mapping by convention        |
-| **Shared kernel** (module to module)                            | Generic, domain-free building blocks | One implementation, no duplication                           | Every change needs sync with all consumers; a growing kernel couples modules                                           | Lint and `architecture.test.ts` (entry points, no module imports); size by convention        |
-| ~~Import a sibling feature slice~~ (slice to slice)             | Rejected                             | Simplest to write                                            | A change ripples into the other slice; the slice dependency graph grows                                                | `architecture.test.ts`                                                                       |
-| ~~Import another module~~ (module to module)                    | Rejected                             | No host wiring                                               | Same coupling at the context level; prevents extracting a module                                                       | Lint and `architecture.test.ts`                                                              |
-| ~~Global store or event bus~~ (any)                             | Rejected                             | Decoupled senders and receivers                              | Hidden coupling, implicit ordering, no static dependency to review                                                     | Not detectable (convention)                                                                  |
-
-To choose: shared data or state inside a module goes through the entity slice; placing one slice's or module's UI inside another goes through a host slot; data crossing modules is mapped by the host; if nothing feels natural, the slices are probably one capability (accepting the loss of strict CQS).
 
 ### Development and testing strategy
 
