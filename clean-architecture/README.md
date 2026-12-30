@@ -197,6 +197,8 @@ clean-architecture/src/
 
 With only one identified module, omit the `modules/` level: a folder with a single child adds nesting without separating anything. Capabilities belong to the same module when they share a language, data, and an owner, and usually change together. A second module that is only planned does not count.
 
+`src/shared/` is optional in a single-module application. Keep business models and rules shared by feature slices in an entity slice, and keep helpers local until multiple consumers need them. This example already depends on the layered `shared/` directory, so the flattened layout below retains it; a new application need not create one in advance.
+
 Flattening removes the module level and its `index.ts`, not the slices or their layers:
 
 ```text
