@@ -88,12 +88,60 @@ The neighboring examples implement a similar catalog with the same modules:
 - [Vertical Slice Architecture](https://github.com/adbayb/vertical-slice-architecture): this example uses plain files without layers for operations that read as one procedure. A more complex slice can use layers.
 - [Hexagonal Architecture](https://github.com/adbayb/hexagonal-architecture): this example uses one hexagon per module to isolate rules from the UI and live services.
 
-### Runtime flows
+<a id="modules-slices-and-layers"></a>
+
+### Overview
+
+Modules group business areas, slices group capabilities or entities, and layers separate their responsibilities.
+
+<a id="synergies"></a>
+
+```text
+                                      host: composes the modules through their public APIs
+                                                                ▼
+              ┌───────────────────────────────────────┐ ┌─────────────────────────────────────────────────────────┐
+              │ module: catalog                       │ │ module: bookmark                                        │
+              │ ┌─────────────────┬─────────────────┐ │ │ ┌─────────────────┬─────────────────┬─────────────────┐ │
+              │ │  get-products   │     product     │ │ │ │ toggle-bookmark │ view-bookmarks  │    bookmark     │ │
+              │ ├─────────────────┼─────────────────┤ │ │ ├─────────────────┼─────────────────┼─────────────────┤ │
+frameworks    │ │        ■        │        ■        │ │ │ │        ■        │        ■        │        ■        │ │   ▲
+adapters      │ │        ■        │        ■        │ │ │ │        ■        │        ■        │        ■        │ │   │ layers: source
+use-cases     │ │        ■        │                 │ │ │ │        ■        │        ■        │                 │ │   │ dependencies point
+entities      │ │                 │        ■        │ │ │ │                 │                 │        ■        │ │   │ inward, per slice
+              │ └─────────────────┴─────────────────┘ │ │ └─────────────────┴─────────────────┴─────────────────┘ │
+              └───────────────────────────────────────┘ └─────────────────────────────────────────────────────────┘
+                                                                ▲
+                                   shared kernel: entities, use-cases, adapters layers, and shared/frameworks
+```
+
+Read it from the outside in: the host composes **modules** (outer boxes), each module contains independent **slices** (columns, `■` marks the layers a slice has), and each slice is built from **layers** (rows) whose source dependencies point inward.
+An entity slice such as `bookmark` has no use cases, and a feature slice has no entities of its own.
+
+- Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
+- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
+- Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
+- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each scope has one composition mechanism.
+
+<a id="differences"></a>
+
+#### Scopes
+
+Each scope answers a different question and has its own dependency rule:
+
+| Scope      | Groups                                               | Answers the question                  | Public entry point                                           | Dependency rule                                                                            | Example                                        |
+| ---------- | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| **Module** | Slices of one business capability area               | "Which part of the business is this?" | `modules/<module>/index.ts`                                  | Modules never import each other; the host composes them                                    | `catalog`, `bookmark`                          |
+| **Slice**  | Everything needed by one capability or one entity    | "What does the application do?"       | `index.ts` (outer) and `entities/<entity>-entity.ts` (inner) | Feature slices never import each other; they share only through an entity slice's contract | `toggle-bookmark`, `get-products`, `product`   |
+| **Layer**  | Code with the same abstraction level, inside a slice | "How is this capability built?"       | Layer directories (no public entry point)                    | The Clean Architecture dependency rule: source dependencies only point inward              | `use-cases/`, `adapters/`, `frameworks/react/` |
+
+The rules are independent and do not substitute for each other: a slice importing another slice can still respect the layer direction, and a slice can be perfectly independent while breaking layer direction.
+
+#### Runtime flows
 
 The following diagrams show runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
 Each participant is annotated with its layer. Hooks only wire the view, controller, use case, and presenter, so they are not shown.
 
-#### Product catalog
+##### Product catalog
 
 The get products use case receives the search query and the sort direction as input data, so each change runs it again: it reads the products through the entity gateway, filters and sorts them, and the presenter formats the result.
 When the catalog view loads:
@@ -122,7 +170,7 @@ sequenceDiagram
 
 The DummyJSON adapter assigns USD to its prices, preserving the example's existing assumption. The presenter formats the currency supplied with each product; price sorting assumes a single currency in the catalog.
 
-#### Bookmark toggle
+##### Bookmark toggle
 
 The bookmark module reads and changes bookmarks through an entity gateway.
 The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
@@ -353,55 +401,9 @@ Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/
 - Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
 - Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
-### Modules, slices, and layers
+### Implementation choices
 
-#### Differences
-
-Modules, slices, and layers are three nested scopes, each with its own question and its own dependency rule:
-
-| Scope      | Groups                                               | Answers the question                  | Public entry point                                           | Dependency rule                                                                            | Example                                        |
-| ---------- | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| **Module** | Slices of one business capability area               | "Which part of the business is this?" | `modules/<module>/index.ts`                                  | Modules never import each other; the host composes them                                    | `catalog`, `bookmark`                          |
-| **Slice**  | Everything needed by one capability or one entity    | "What does the application do?"       | `index.ts` (outer) and `entities/<entity>-entity.ts` (inner) | Feature slices never import each other; they share only through an entity slice's contract | `toggle-bookmark`, `get-products`, `product`   |
-| **Layer**  | Code with the same abstraction level, inside a slice | "How is this capability built?"       | Layer directories (no public entry point)                    | The Clean Architecture dependency rule: source dependencies only point inward              | `use-cases/`, `adapters/`, `frameworks/react/` |
-
-The rules are independent and do not substitute for each other: a slice importing another slice can still respect the layer direction, and a slice can be perfectly independent while breaking layer direction.
-
-#### Synergies
-
-```text
-                                      host: composes the modules through their public APIs
-                                                                ▼
-              ┌───────────────────────────────────────┐ ┌─────────────────────────────────────────────────────────┐
-              │ module: catalog                       │ │ module: bookmark                                        │
-              │ ┌─────────────────┬─────────────────┐ │ │ ┌─────────────────┬─────────────────┬─────────────────┐ │
-              │ │  get-products   │     product     │ │ │ │ toggle-bookmark │ view-bookmarks  │    bookmark     │ │
-              │ ├─────────────────┼─────────────────┤ │ │ ├─────────────────┼─────────────────┼─────────────────┤ │
-frameworks    │ │        ■        │        ■        │ │ │ │        ■        │        ■        │        ■        │ │   ▲
-adapters      │ │        ■        │        ■        │ │ │ │        ■        │        ■        │        ■        │ │   │ layers: source
-use-cases     │ │        ■        │                 │ │ │ │        ■        │        ■        │                 │ │   │ dependencies point
-entities      │ │                 │        ■        │ │ │ │                 │                 │        ■        │ │   │ inward, per slice
-              │ └─────────────────┴─────────────────┘ │ │ └─────────────────┴─────────────────┴─────────────────┘ │
-              └───────────────────────────────────────┘ └─────────────────────────────────────────────────────────┘
-                                                                ▲
-                                   shared kernel: entities, use-cases, adapters layers, and shared/frameworks
-```
-
-Read it from the outside in: the host composes **modules** (outer boxes), each module contains independent **slices** (columns, `■` marks the layers a slice has), and each slice is built from **layers** (rows) whose source dependencies point inward.
-An entity slice such as `bookmark` has no use cases, and a feature slice has no entities of its own.
-
-- Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
-- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
-- Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
-- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each scope has one composition mechanism.
-
-#### Parallel work
-
-The nested scopes also reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
-
-Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
-
-### Development and testing strategy
+#### Development and testing strategy
 
 Two tools check the rules above, except the interaction patterns whose enforcement is a convention or a design decision:
 
@@ -414,7 +416,7 @@ The DummyJSON data source tests stub `fetch`, so they do not prove that the live
 
 The continuous integration workflow installs the locked dependencies, then runs `pnpm build`, `pnpm check`, and `pnpm test`. Pull requests require a Conventional Commits subject and add a changeset for non-internal package changes.
 
-#### Alternative boundary tools
+##### Alternative boundary tools
 
 Alternatives to `eslint-plugin-boundaries` for checking architecture boundaries and dependency rules include:
 
@@ -427,7 +429,7 @@ Alternatives to `eslint-plugin-boundaries` for checking architecture boundaries 
 
 Any option needs rules tailored to the layout and checks for aliases, relative paths, type-only imports, and dynamic imports.
 
-### Class-based and functional approaches
+#### Class-based and functional approaches
 
 This implementation is **class-based**: every building block is a class extending a shared base class or implementing an inner-owned contract, and its dependencies are injected through the constructor. The base classes (`UseCaseInteractor`, `Controller`, `Presenter`, `EntityGateway`) own that constructor, so its signature is fixed by their type arguments exactly as the functional `*Factory` types fixed the factory arguments.
 Clean Architecture does not require a particular programming paradigm: the layers and dependency rules stay the same with either style.
@@ -450,7 +452,7 @@ This repository used it before the class-based rewrite (for example commit `d38f
 The functional samples below illustrate that earlier version and its contracts, not the current ones.
 Here is how the same building blocks look in each layer in both styles (the `catalog` module is used as the example).
 
-#### Enforcement per layer
+##### Enforcement per layer
 
 Each functional `*Factory` type fixed the arguments of a factory and the shape of the object it returned. The class-based implementation keeps both guarantees, through the base class signatures and contracts, checked by TypeScript, and through `architecture.test.ts` where a type cannot express the rule:
 
@@ -466,7 +468,7 @@ Each functional `*Factory` type fixed the arguments of a factory and the shape o
 
 The subclasses of `UseCaseInteractor`, `Controller`, `Presenter`, and `EntityGateway` declare no constructor (checked by `architecture.test.ts`): a constructor would accept extra dependencies, which a factory type did not allow.
 
-#### Entities and value objects
+##### Entities and value objects
 
 Classes extending `ValueObject<Value>` or `Entity<Attributes>`, which own a protected constructor: the static `create` method returning a `Result` is the only way to build one (construction is the only place where invariants are checked). An entity keeps its attributes frozen in a protected `attributes` field and exposes them through getters (the name follows Evans' Domain-Driven Design and avoids React's `props`):
 
@@ -526,7 +528,7 @@ export const createProductEntity = createEntityFactory<ProductEntity, ProductEnt
 );
 ```
 
-#### Use cases
+##### Use cases
 
 Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor receives that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written:
 
@@ -563,7 +565,7 @@ export const createGetProductsInteractor: UseCaseInteractorFactory<
 };
 ```
 
-#### Adapters (controllers, presenters, entity gateways)
+##### Adapters (controllers, presenters, entity gateways)
 
 Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base classes, which own the constructor (the injected use case, view model change handler, and data source are fixed by the type arguments); the entity gateway also implements the contract owned by the entity slice:
 
@@ -643,7 +645,7 @@ export const createProductEntityGateway: EntityGatewayFactory<
 };
 ```
 
-#### Frameworks (data sources, providers, hooks)
+##### Frameworks (data sources, providers, hooks)
 
 A class extending the shared `NetworkDataSource` base class, which owns the HTTP client and requires `toDto`, and implementing the data source contract of its entity slice, limited to the operations its gateway calls. Responses are `unknown` until `toDto` validates them, so a malformed item becomes a failure next to the valid ones. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
 
@@ -702,7 +704,7 @@ const entityGateway = useMemo(
 const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
 ```
 
-#### Trade-offs
+##### Trade-offs
 
 | Concern                 | Class-based (this implementation)                                                                                            | Functional                                                 |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -718,6 +720,12 @@ const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
 Both approaches keep the same slices, layers, and dependency rules; only the per-file convention checked by `architecture.test.ts` would differ (`extends` here, `*Factory` types in the functional style).
 A functional style fits better in a product codebase where most code is React, building blocks rarely hold state, and brevity matters more than mirroring the literature. Whichever is chosen, use one style per codebase and enforce it.
 Classes remain mandatory anyway when a library requires one, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
+
+#### Parallel work
+
+The nested scopes can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
+
+Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
 
 [^1]: In this repository, a [bounded context](https://martinfowler.com/bliki/BoundedContext.html) is implemented by one module, so a bounded context is equivalent to a module here. However, it's not always the case since [a bounded context is not strictly equivalent to a module](https://stackoverflow.com/a/77923055). Indeed, while a module is a technical-oriented concept that defines logical boundaries in the code, a [bounded context](https://deviq.com/domain-driven-design/bounded-context) is a business-oriented one (domain-driven design tactical pattern) that represents a [cohesive area of the business domain](https://ddd-practitioners.com/2023/03/07/the-difference-between-domains-subdomains-and-bounded-contexts/). A module is a technical enabler to implement a bounded context, which can contain one or multiple modules.
 
