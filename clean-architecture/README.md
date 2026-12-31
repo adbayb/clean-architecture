@@ -416,7 +416,7 @@ Classes stay an implementation detail of the inner layers and the data sources: 
 
 The alternative is a **functional** implementation, where every building block is a factory function returning an object, with dependencies passed as arguments and state held in closures.
 It matches common React and Vue patterns and needs less ceremony.
-This repository used it before the class-based rewrite (for example commit `d38fe0e`), with shared `*Factory` types and `create*Factory` helpers that no longer exist in the shared kernel.
+This repository used it before the class-based rewrite (for example commit [`d38fe0e`](https://github.com/adbayb/clean-architecture/commit/d38fe0e850952a4f51193320047bbd09141f775a)), with shared `*Factory` types and `create*Factory` helpers that no longer exist in the shared kernel.
 That earlier version is preserved in the commit; the per-layer notes below summarize the current class shapes without reproducing the files.
 
 ##### Enforcement per layer
