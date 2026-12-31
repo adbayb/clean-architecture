@@ -253,7 +253,25 @@ With only one identified module, omit the `modules/` level: a folder with a sing
 
 `src/shared/` is optional in a single-module application. Keep business models and rules shared by feature slices in an entity slice, and keep helpers local until multiple consumers need them. This example already depends on the layered `shared/` directory, so the flattened layout below retains it; a new application need not create one in advance.
 
-Flattening removes the module level and its `index.ts`, not the slices or their layers.
+Flattening removes the module level and its `index.ts`, not the slices or their layers:
+
+```text
+src/
+  get-products/                    # Feature slice
+    index.ts                       # Slice API
+    use-cases/
+    adapters/
+    frameworks/react/
+  product/                         # Entity slice
+    index.ts                       # Slice API
+    entities/
+    adapters/
+    frameworks/
+      data-sources/
+      react/
+  shared/                          # Shared kernel, unchanged
+  hosts/web/                       # Imports the index.ts of each slice
+```
 
 Adapt both checks, which locate slices under `modules/<module>/`. Update the path patterns in the lint configuration, exclude `hosts/` and `shared/` from the slice patterns, and let hosts import the `index.ts` of a slice. A pattern that matches nothing stops applying silently, so update the fixtures of `architecture.test.ts` too: they prove that each rule still detects a violation. When a second module is identified, move the slices into `modules/<module>/` and add its `index.ts`.
 
