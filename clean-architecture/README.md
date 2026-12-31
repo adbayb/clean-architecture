@@ -463,25 +463,143 @@ The subclasses of `UseCaseInteractor`, `Controller`, `Presenter`, and `EntityGat
 
 Classes extending `ValueObject<Value>` or `Entity<Attributes>`, which own a protected constructor: the static `create` method returning a `Result` is the only way to build one (construction is the only place where invariants are checked). An entity keeps its attributes frozen in a protected `attributes` field and exposes them through getters (the name follows Evans' Domain-Driven Design and avoids React's `props`).
 
-The earlier functional version used a factory built with `createEntityFactory` (and `createValueObjectFactory` for value objects), returning a plain object that carries its own `isEqualTo`.
+The earlier functional version used a factory built with `createEntityFactory` (and `createValueObjectFactory` for value objects), returning a plain object that carries its own `isEqualTo`:
+
+```ts
+export const createPriceValueObject = createValueObjectFactory<Result<PriceValueObject>, number>(
+	(helpers, input) => {
+		const failedGuard = Guard.against(Guard.mustBeNonNegativeNumber(input));
+
+		if (failedGuard) {
+			return failedGuard;
+		}
+
+		const valueObject: PriceValueObject = {
+			isEqualTo: (value) => helpers.isEqualTo(valueObject, value),
+			value: input,
+		};
+
+		return success(valueObject);
+	},
+);
+
+export const createProductEntity = createEntityFactory<ProductEntity, ProductEntityInput>(
+	(helpers, { id, title, price /* … */ }) => {
+		// Guards, value objects, then:
+		const entity: ProductEntity = {
+			id: createIdValueObject(id),
+			title,
+			isEqualTo: (input) => helpers.isEqualTo(entity, input),
+			// …
+		};
+
+		return success(entity);
+	},
+);
+```
 
 ##### Use cases
 
 Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor receives that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written.
 
-The earlier functional version used a factory typed with `UseCaseInteractorFactory`, closing over its dependencies.
+The earlier functional version used a factory typed with `UseCaseInteractorFactory`, closing over its dependencies:
+
+```ts
+export const createGetProductsInteractor: UseCaseInteractorFactory<
+	GetProductsInteractor,
+	GetProductsInputData,
+	GetProductsOutputData,
+	ProductEntityGatewayBoundary
+> = (entityGateway, presenter) => {
+	return {
+		async execute({ query, sort }) {
+			const results = await entityGateway.getMany();
+
+			presenter.display(/* filter by query, sort, and map entities to output data */);
+		},
+	};
+};
+```
 
 ##### Adapters (controllers, presenters, entity gateways)
 
 Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base classes, which own the constructor (the injected use case, view model change handler, and data source are fixed by the type arguments); the entity gateway also implements the contract owned by the entity slice.
 
-The earlier functional version used factories typed with `ControllerFactory`, `PresenterFactory`, and `EntityGatewayFactory`.
+The earlier functional version used factories typed with `ControllerFactory`, `PresenterFactory`, and `EntityGatewayFactory`:
+
+```ts
+export const createGetProductsController: ControllerFactory<
+	GetProductsController,
+	GetProductsInputData
+> = (useCase) => {
+	return {
+		async execute(input) {
+			await useCase.execute(input);
+		},
+	};
+};
+
+export const createGetProductsPresenter: PresenterFactory<
+	GetProductsPresenter,
+	GetProductsOutputData,
+	GetProductsViewModel
+> = (onViewModelChange) => {
+	return {
+		display(input) {
+			onViewModelChange(/* map output data to view model */);
+		},
+	};
+};
+
+export const createProductEntityGateway: EntityGatewayFactory<
+	ProductEntityGatewayBoundary,
+	ProductDataSourceBoundary
+> = (dataSource) => {
+	return {
+		async getMany() {
+			const output = await dataSource.readMany();
+
+			return output.type === "failure"
+				? [output]
+				: output.payload.map((item) => this.toEntity(item));
+		},
+		toEntity(input) {
+			return createProductEntity(input);
+		},
+	};
+};
+```
 
 ##### Frameworks (data sources, providers, hooks)
 
 A class extending the shared `NetworkDataSource` base class, which owns the HTTP client and requires `toDto`, and implementing the data source contract of its entity slice, limited to the operations its gateway calls. Responses are `unknown` until `toDto` validates them, so a malformed item becomes a failure next to the valid ones. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
 
-The earlier functional version used a data source factory built with `createNetworkDataSourceFactory`, which receives the HTTP client.
+The earlier functional version used a data source factory built with `createNetworkDataSourceFactory`, which receives the HTTP client:
+
+```ts
+export const createProductDummyJsonDataSource = createNetworkDataSourceFactory<
+	ProductDataSourceBoundary,
+	ProductDummyJsonDataSourceDto
+>("https://dummyjson.com/products/", (client) => {
+	return {
+		async readMany() {
+			const result = await client.get<{ products: ProductDummyJsonDataSourceDto[] }>("/");
+
+			return result.type === "failure"
+				? result
+				: success(result.payload.products.map((item) => this.toDto(item)));
+		},
+		// …
+	};
+});
+
+// Wiring: factories called once per hook or provider.
+const entityGateway = useMemo(
+	() => createProductEntityGateway(createProductDummyJsonDataSource()),
+	[],
+);
+const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
+```
 
 ##### Trade-offs
 
