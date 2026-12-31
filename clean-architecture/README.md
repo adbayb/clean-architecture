@@ -188,10 +188,16 @@ The DummyJSON adapter assigns USD to its prices, preserving the example's existi
 
 #### Design principles
 
-- Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
-- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
-- Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
-- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each level has one composition mechanism.
+- Keep business rules independent of frameworks, drivers, and the UI. Source dependencies point only inward — frameworks and drivers depend on interface adapters, adapters on use cases, and use cases on entities — and an inner layer never knows an outer one, even though runtime calls cross outward through inner-owned interfaces.
+- Put enterprise rules and invariants in entities and application behavior in use cases. Entities own their validation and are built only through their static `create`, with guards and `Result` failures; use cases coordinate one capability through an entity gateway and a presenter, receiving input data and producing output data.
+- Let inner layers own the contracts. The entity slice defines the gateway contract and the use case boundaries define the presenter contract; outer layers implement them, so every runtime call that crosses a layer goes through an interface owned by the inner side — an input boundary into the use case and an output boundary out of it.
+- Keep adapters as translators, not owners of business rules. Controllers invoke the interactor, presenters format output and failures for the view, and gateways convert data-source records into entities; adapters depend on use cases and entities, never on frameworks, React, or the design system.
+- Treat frameworks and drivers as replaceable details. Views trigger controllers and hooks only wire the gateway, interactor, presenter, and controller, while data sources perform the I/O behind the gateway contract — replacing DummyJSON changes the product provider's wiring, not the inner layers.
+- Make slices independent and cohesive. A feature slice makes a change local to one capability, never imports another feature slice, has no entities of its own, and uses only the layers its capability requires; the shared model, state, and rules live in the entity slice, reached only through its `entities/<entity>-entity.ts` contract or its outer `index.ts` API.
+- Make modules independent. A module bounds the blast radius of a change and the language of a context: it owns its slices, data, and vocabulary for one business capability area, never imports another module — not even its public API — and is composed with the others by the host through `index.ts`.
+- Test the inner layers without React or I/O. Entities are checked through their guards and `create`, use cases run against test doubles for the gateway and presenter, and adapters are tested without a UI; then test adapters and data sources against doubles and stubs, which do not prove that a live API is available.
+- Give each level one composition mechanism: modules through the host, slices through entity slices, and layers through inner-owned contracts. The same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
+- Apply the full layers only where the rules are worth protecting. They cost files and indirections on every capability; code that mostly validates, maps, and stores data may need none of that structure.
 
 ### Modules
 
