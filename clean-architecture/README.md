@@ -130,6 +130,33 @@ Each level groups code differently, answers a different question, and has its ow
 
 The rules are independent and do not substitute for each other: a slice importing another slice can still respect the layer direction, and a slice can be perfectly independent while breaking layer direction.
 
+#### Folder structure
+
+The folders mirror the levels above: the application is a single package containing a web host, business modules, and a shared kernel:
+
+```text
+clean-architecture/src/
+  hosts/web/                       # React entry point and composition
+  modules/
+    catalog/                       # Catalog module
+      index.ts                     # Module API
+      get-products/                # Feature slice
+      product/                     # Entity slice
+    bookmark/                      # Bookmark module
+      index.ts                     # Module API
+      toggle-bookmark/             # Feature slice: bookmark button (check, add or remove)
+      view-bookmarks/              # Feature slice: display bookmarked products
+      bookmark/                    # Entity slice
+  shared/                          # Shared kernel, organized by the same layers as slices
+    entities/                      # Entity, value objects, guards, result
+    use-cases/                     # Use case input, output, and interactor contracts
+    adapters/                      # Controller, presenter, view model, gateway contracts
+    frameworks/                    # Technology helpers, one entry point each
+      design-system/               # Entry point to @adbayb/design-system
+      data-sources/                # Network data source base class
+      react/                       # Dependency injection and hook contract
+```
+
 #### Runtime flows
 
 The following diagrams show runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
@@ -204,30 +231,7 @@ The shared gateway serializes toggles per bookmark within this application insta
 Following the ["decompose by subdomain" pattern](https://microservices.io/patterns/decomposition/decompose-by-subdomain.html), a **modular architecture** has also been implemented to encapsulate and group all concerns from presentation to data per bounded context[^1]. This modular monolith approach enables decision autonomy within a module boundary[^2] and the creation of [self-contained systems](https://scs-architecture.org/) centered around business capabilities[^3].
 
 Each module implements one business capability area.
-The application is a single package containing a web host, business modules, and a shared kernel:
-
-```text
-clean-architecture/src/
-  hosts/web/                       # React entry point and composition
-  modules/
-    catalog/                       # Catalog module
-      index.ts                     # Module API
-      get-products/                # Feature slice
-      product/                     # Entity slice
-    bookmark/                      # Bookmark module
-      index.ts                     # Module API
-      toggle-bookmark/             # Feature slice: bookmark button (check, add or remove)
-      view-bookmarks/              # Feature slice: display bookmarked products
-      bookmark/                    # Entity slice
-  shared/                          # Shared kernel, organized by the same layers as slices
-    entities/                      # Entity, value objects, guards, result
-    use-cases/                     # Use case input, output, and interactor contracts
-    adapters/                      # Controller, presenter, view model, gateway contracts
-    frameworks/                    # Technology helpers, one entry point each
-      design-system/               # Entry point to @adbayb/design-system
-      data-sources/                # Network data source base class
-      react/                       # Dependency injection and hook contract
-```
+The [folder structure](#folder-structure) above shows the web host, business modules, and shared kernel.
 
 - A module owns its slices, its data, and its language, and exposes a public API only through its `index.ts` (the web host imports `catalog` and `bookmark` that way).
 - A module never imports another module, neither its public API nor its internals: the host composes modules together.
