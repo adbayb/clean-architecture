@@ -116,13 +116,13 @@ An entity slice such as `bookmark` has no use cases, and a feature slice has no 
 - Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
 - Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
 - Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
-- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each scope has one composition mechanism.
+- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each level has one composition mechanism.
 
-#### Scopes
+#### Levels of organization
 
-Each scope answers a different question and has its own dependency rule:
+Each level groups code differently, answers a different question, and has its own dependency rule:
 
-| Scope      | Groups                                               | Answers the question                  | Public entry point                                           | Dependency rule                                                                            | Example                                        |
+| Level      | Groups                                               | Answers the question                  | Public entry point                                           | Dependency rule                                                                            | Example                                        |
 | ---------- | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | **Module** | Slices of one business capability area               | "Which part of the business is this?" | `modules/<module>/index.ts`                                  | Modules never import each other; the host composes them                                    | `catalog`, `bookmark`                          |
 | **Slice**  | Everything needed by one capability or one entity    | "What does the application do?"       | `index.ts` (outer) and `entities/<entity>-entity.ts` (inner) | Feature slices never import each other; they share only through an entity slice's contract | `toggle-bookmark`, `get-products`, `product`   |
@@ -715,7 +715,7 @@ Classes remain mandatory anyway when a library requires one, such as a custom [R
 
 #### Parallel work
 
-The nested scopes can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
+The nested levels can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
 
 Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
 
