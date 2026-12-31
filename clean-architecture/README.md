@@ -113,11 +113,6 @@ entities      │ │                 │        ■        │ │ │ │     
 Read it from the outside in: the host composes **modules** (outer boxes), each module contains independent **slices** (columns, `■` marks the layers a slice has), and each slice is built from **layers** (rows) whose source dependencies point inward.
 An entity slice such as `bookmark` has no use cases, and a feature slice has no entities of its own.
 
-- Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
-- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
-- Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
-- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each level has one composition mechanism.
-
 #### Levels of organization
 
 Each level groups code differently, answers a different question, and has its own dependency rule:
@@ -159,7 +154,7 @@ clean-architecture/src/
 
 #### Runtime flows
 
-The following diagrams show runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
+The following diagram shows runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
 Each participant is annotated with its layer. Hooks only wire the view, controller, use case, and presenter, so they are not shown.
 
 ##### Product catalog
@@ -195,36 +190,16 @@ The DummyJSON adapter assigns USD to its prices, preserving the example's existi
 
 The bookmark module reads and changes bookmarks through an entity gateway.
 The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
-When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice:
-
-```mermaid
-sequenceDiagram
-    participant Button as Bookmark button<br/>(frameworks/react)
-    participant Controller as Controller<br/>(adapters)
-    participant UseCase as Toggle bookmark use case<br/>(use-cases)
-    participant Gateway as Bookmark gateway<br/>(adapters)
-    participant DataSource as In-memory data source<br/>(frameworks/data-sources)
-    participant Views as Other bookmark use cases<br/>(use-cases)
-    participant Presenter as Presenter<br/>(adapters)
-
-    Button->>Controller: execute (toggle)
-    Controller->>UseCase: execute
-    UseCase->>Gateway: get by id
-    Gateway->>DataSource: read by id
-    DataSource-->>Gateway: bookmark data or absence
-    Gateway-->>UseCase: bookmark entity or absence
-    UseCase->>Gateway: create or remove
-    Gateway->>DataSource: create or delete
-    DataSource-->>Gateway: notify the change
-    Gateway-->>Views: notify the other use cases, which present again
-    DataSource-->>Gateway: done or error
-    Gateway-->>UseCase: result
-    UseCase->>Gateway: get by id
-    UseCase->>Presenter: display output
-    Presenter-->>Button: update view model
-```
+When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice.
 
 The shared gateway serializes toggles per bookmark within this application instance. A persistent source shared across processes would also need atomic concurrency control.
+
+#### Design principles
+
+- Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
+- Slices give layers their meaning: the same rules apply to every slice, so a reader who knows one slice knows them all (the recipe in [CONTRIBUTING.md](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module)).
+- Layers give slices their testability: use cases and adapters are tested without React or I/O, so slices can be composed freely.
+- Modules compose through the host, slices through entity slices, layers through inner-owned contracts: each level has one composition mechanism.
 
 ### Modules
 
@@ -283,15 +258,7 @@ With only one identified module, omit the `modules/` level: a folder with a sing
 
 `src/shared/` is optional in a single-module application. Keep business models and rules shared by feature slices in an entity slice, and keep helpers local until multiple consumers need them. This example already depends on the layered `shared/` directory, so the flattened layout below retains it; a new application need not create one in advance.
 
-Flattening removes the module level and its `index.ts`, not the slices or their layers:
-
-```text
-src/
-  get-products/                    # Feature slice: use-cases, adapters, frameworks/react
-  product/                         # Entity slice: entities, adapters, frameworks
-  shared/                          # Shared kernel, unchanged
-  hosts/web/                       # Imports the index.ts of each slice
-```
+Flattening removes the module level and its `index.ts`, not the slices or their layers.
 
 Adapt both checks, which locate slices under `modules/<module>/`. Update the path patterns in the lint configuration, exclude `hosts/` and `shared/` from the slice patterns, and let hosts import the `index.ts` of a slice. A pattern that matches nothing stops applying silently, so update the fixtures of `architecture.test.ts` too: they prove that each rule still detects a violation. When a second module is identified, move the slices into `modules/<module>/` and add its `index.ts`.
 
@@ -300,14 +267,7 @@ Adapt both checks, which locate slices under `modules/<module>/`. Update the pat
 This project keeps the hosts, shared kernel, and modules in one application package.
 Modules organize the application by bounded context, while the application is deployed as one unit.
 
-An alternative is to make the hosts, shared kernel, and each module separate workspace packages:
-
-```text
-hosts/web/
-modules/
-  catalog/
-  shared/
-```
+An alternative is to make the hosts, shared kernel, and each module separate workspace packages.
 
 Packages make dependency declarations and public entry points explicit, and `exports` restricts package-name imports to the declared API.
 They also allow separate builds and dependency manifests and can support ownership boundaries within or across teams.
@@ -366,7 +326,7 @@ The gateway contract lives next to its entity, whereas the diagrams of the Clean
 
 The way layers are divided also affects accidental coupling. Putting all infrastructure in one source tree can let a web controller call a database adapter directly, bypassing application rules. Separate technology roles and enforce their boundaries to keep those calls behind use cases.
 
-#### Components
+### Components
 
 The building blocks follow the component diagram of the Clean Architecture book: the controller calls the use case through an input boundary, the use case presents through an output boundary, and it reaches data through a data access interface, so every runtime call that crosses a layer goes through an interface owned by the inner layer.
 
@@ -414,16 +374,15 @@ The continuous integration workflow installs the locked dependencies, then runs 
 
 ##### Alternative boundary tools
 
-Alternatives to `eslint-plugin-boundaries` for checking architecture boundaries and dependency rules include:
-
-- [Sheriff](https://github.com/sheriff-arch/sheriff): detects barrel-based modules and checks public exports; tags and dependency rules must be configured for layer direction.
-- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser): checks a dependency graph against custom rules and detects cycles.
-- [Fallow](https://github.com/fallow-rs/fallow): checks boundary zones and cycles alongside broader code-quality analysis; files belong to one zone, so nested boundaries need care.
-- [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS): defines dependency and cycle rules as architecture tests, run with a test framework rather than the linter.
-- [Oxlint or ESLint `no-restricted-imports`](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports): restricts import paths, but needs per-scope patterns for architectural rules.
-- [eslint-plugin-import-x](https://github.com/un-ts/eslint-plugin-import-x): provides path-resolved `no-restricted-paths` zones for forbidden dependencies.
+Alternatives to `eslint-plugin-boundaries` include [Sheriff](https://github.com/sheriff-arch/sheriff), [dependency-cruiser](https://github.com/sverweij/dependency-cruiser), [Fallow](https://github.com/fallow-rs/fallow) (with care for nested zones), [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS), [Oxlint or ESLint `no-restricted-imports`](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports), and [eslint-plugin-import-x](https://github.com/un-ts/eslint-plugin-import-x), differing in whether they check exports and barrels, dependency graphs and cycles, zones, test-defined rules, or path restrictions.
 
 Any option needs rules tailored to the layout and checks for aliases, relative paths, type-only imports, and dynamic imports.
+
+##### Parallel work
+
+The nested levels can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
+
+Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
 
 #### Class-based and functional approaches
 
@@ -445,8 +404,7 @@ Classes stay an implementation detail of the inner layers and the data sources: 
 The alternative is a **functional** implementation, where every building block is a factory function returning an object, with dependencies passed as arguments and state held in closures.
 It matches common React and Vue patterns and needs less ceremony.
 This repository used it before the class-based rewrite (for example commit `d38fe0e`), with shared `*Factory` types and `create*Factory` helpers that no longer exist in the shared kernel.
-The functional samples below illustrate that earlier version and its contracts, not the current ones.
-Here is how the same building blocks look in each layer in both styles (the `catalog` module is used as the example).
+That earlier version is preserved in the commit; the per-layer notes below summarize the current class shapes without reproducing the files.
 
 ##### Enforcement per layer
 
@@ -466,239 +424,27 @@ The subclasses of `UseCaseInteractor`, `Controller`, `Presenter`, and `EntityGat
 
 ##### Entities and value objects
 
-Classes extending `ValueObject<Value>` or `Entity<Attributes>`, which own a protected constructor: the static `create` method returning a `Result` is the only way to build one (construction is the only place where invariants are checked). An entity keeps its attributes frozen in a protected `attributes` field and exposes them through getters (the name follows Evans' Domain-Driven Design and avoids React's `props`):
+Classes extending `ValueObject<Value>` or `Entity<Attributes>`, which own a protected constructor: the static `create` method returning a `Result` is the only way to build one (construction is the only place where invariants are checked). An entity keeps its attributes frozen in a protected `attributes` field and exposes them through getters (the name follows Evans' Domain-Driven Design and avoids React's `props`).
 
-```ts
-export class PriceValueObject extends ValueObject<number> {
-	public static create(input: number): Result<PriceValueObject> {
-		const failedGuard = Guard.against(Guard.mustBeNonNegativeNumber(input));
-
-		return failedGuard ?? success(new PriceValueObject(input));
-	}
-}
-
-export class ProductEntity extends Entity<ProductEntityAttributes> {
-	public get title() {
-		return this.attributes.title;
-	}
-	// …
-
-	public static create(input: ProductEntityInput): Result<ProductEntity> {
-		// Guards, value objects, then `success(new ProductEntity({ id, title, price /* … */ }))`
-	}
-}
-```
-
-Functional alternative: a factory built with `createEntityFactory` (and `createValueObjectFactory` for value objects), returning a plain object that carries its own `isEqualTo`:
-
-```ts
-export const createPriceValueObject = createValueObjectFactory<Result<PriceValueObject>, number>(
-	(helpers, input) => {
-		const failedGuard = Guard.against(Guard.mustBeNonNegativeNumber(input));
-
-		if (failedGuard) {
-			return failedGuard;
-		}
-
-		const valueObject: PriceValueObject = {
-			isEqualTo: (value) => helpers.isEqualTo(valueObject, value),
-			value: input,
-		};
-
-		return success(valueObject);
-	},
-);
-
-export const createProductEntity = createEntityFactory<ProductEntity, ProductEntityInput>(
-	(helpers, { id, title, price /* … */ }) => {
-		// Guards, value objects, then:
-		const entity: ProductEntity = {
-			id: createIdValueObject(id),
-			title,
-			isEqualTo: (input) => helpers.isEqualTo(entity, input),
-			// …
-		};
-
-		return success(entity);
-	},
-);
-```
+The earlier functional version used a factory built with `createEntityFactory` (and `createValueObjectFactory` for value objects), returning a plain object that carries its own `isEqualTo`.
 
 ##### Use cases
 
-Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor receives that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written:
+Class extending the shared `UseCaseInteractor` base class, which implements the input boundary and owns the constructor: the type arguments fix the input data, the output data, and the entity gateway, so the interactor receives that gateway and a presenter of that output (the guarantee the functional factory type gave). Only `execute` is written.
 
-```ts
-export class GetProductsInteractor extends UseCaseInteractor<
-	GetProductsInputData,
-	GetProductsOutputData,
-	ProductEntityGatewayBoundary
-> {
-	public async execute({ query, sort }: GetProductsInputData) {
-		const results = await this.entityGateway.getMany();
-
-		this.presenter.display(/* filter by query, sort, and map entities to output data */);
-	}
-}
-```
-
-Functional alternative: a factory typed with `UseCaseInteractorFactory`, closing over its dependencies:
-
-```ts
-export const createGetProductsInteractor: UseCaseInteractorFactory<
-	GetProductsInteractor,
-	GetProductsInputData,
-	GetProductsOutputData,
-	ProductEntityGatewayBoundary
-> = (entityGateway, presenter) => {
-	return {
-		async execute({ query, sort }) {
-			const results = await entityGateway.getMany();
-
-			presenter.display(/* filter by query, sort, and map entities to output data */);
-		},
-	};
-};
-```
+The earlier functional version used a factory typed with `UseCaseInteractorFactory`, closing over its dependencies.
 
 ##### Adapters (controllers, presenters, entity gateways)
 
-Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base classes, which own the constructor (the injected use case, view model change handler, and data source are fixed by the type arguments); the entity gateway also implements the contract owned by the entity slice:
+Classes extending the shared `Controller`, `Presenter`, and `EntityGateway` base classes, which own the constructor (the injected use case, view model change handler, and data source are fixed by the type arguments); the entity gateway also implements the contract owned by the entity slice.
 
-```ts
-export class GetProductsController extends Controller<GetProductsInputData> {
-	public async execute(input: GetProductsInputData) {
-		await this.useCase.execute(input);
-	}
-}
-
-export class GetProductsPresenter extends Presenter<GetProductsOutputData, GetProductsViewModel> {
-	public display(input: GetProductsOutputData) {
-		this.onViewModelChange(/* map output data to view model */);
-	}
-}
-
-export class ProductEntityGateway
-	extends EntityGateway<ProductDataSourceBoundary, ProductDataSourceBoundaryDto>
-	implements ProductEntityGatewayBoundary
-{
-	public async getMany() {
-		const results = await this.dataSource.readMany();
-
-		return results.map((result) =>
-			result.type === "failure" ? result : this.toEntity(result.payload),
-		);
-	}
-
-	protected toEntity(input: ProductDataSourceBoundaryDto) {
-		return ProductEntity.create(input);
-	}
-}
-```
-
-Functional alternative: factories typed with `ControllerFactory`, `PresenterFactory`, and `EntityGatewayFactory`:
-
-```ts
-export const createGetProductsController: ControllerFactory<
-	GetProductsController,
-	GetProductsInputData
-> = (useCase) => {
-	return {
-		async execute(input) {
-			await useCase.execute(input);
-		},
-	};
-};
-
-export const createGetProductsPresenter: PresenterFactory<
-	GetProductsPresenter,
-	GetProductsOutputData,
-	GetProductsViewModel
-> = (onViewModelChange) => {
-	return {
-		display(input) {
-			onViewModelChange(/* map output data to view model */);
-		},
-	};
-};
-
-export const createProductEntityGateway: EntityGatewayFactory<
-	ProductEntityGatewayBoundary,
-	ProductDataSourceBoundary
-> = (dataSource) => {
-	return {
-		async getMany() {
-			const output = await dataSource.readMany();
-
-			return output.type === "failure"
-				? [output]
-				: output.payload.map((item) => this.toEntity(item));
-		},
-		toEntity(input) {
-			return createProductEntity(input);
-		},
-	};
-};
-```
+The earlier functional version used factories typed with `ControllerFactory`, `PresenterFactory`, and `EntityGatewayFactory`.
 
 ##### Frameworks (data sources, providers, hooks)
 
 A class extending the shared `NetworkDataSource` base class, which owns the HTTP client and requires `toDto`, and implementing the data source contract of its entity slice, limited to the operations its gateway calls. Responses are `unknown` until `toDto` validates them, so a malformed item becomes a failure next to the valid ones. The provider and the hook stay functions: React components and hooks are functions, whatever the paradigm of the inner layers.
 
-```ts
-export class ProductDummyJsonDataSource
-	extends NetworkDataSource<ProductDataSourceBoundaryDto>
-	implements ProductDataSourceBoundary
-{
-	public constructor() {
-		super("https://dummyjson.com/products/");
-	}
-
-	public async readMany() {
-		const result = await this.client.get("/?limit=0");
-
-		// Return the failure or check the list, then map each item with `this.toDto(item)`.
-	}
-
-	protected toDto(input: unknown) {
-		// Validate the input, then return a `Result` of the data transfer object.
-	}
-}
-
-// Wiring: the provider creates the gateway, a feature hook creates its presenter.
-const productEntityGateway = useMemo(
-	() => new ProductEntityGateway(new ProductDummyJsonDataSource()),
-	[],
-);
-const presenter = useMemo(() => new GetProductsPresenter(setViewModel), []);
-```
-
-Functional alternative: a data source factory built with `createNetworkDataSourceFactory`, which receives the HTTP client:
-
-```ts
-export const createProductDummyJsonDataSource = createNetworkDataSourceFactory<
-	ProductDataSourceBoundary,
-	ProductDummyJsonDataSourceDto
->("https://dummyjson.com/products/", (client) => {
-	return {
-		async readMany() {
-			const result = await client.get<{ products: ProductDummyJsonDataSourceDto[] }>("/");
-
-			return result.type === "failure"
-				? result
-				: success(result.payload.products.map((item) => this.toDto(item)));
-		},
-		// …
-	};
-});
-
-// Wiring: factories called once per hook or provider.
-const entityGateway = useMemo(
-	() => createProductEntityGateway(createProductDummyJsonDataSource()),
-	[],
-);
-const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
-```
+The earlier functional version used a data source factory built with `createNetworkDataSourceFactory`, which receives the HTTP client.
 
 ##### Trade-offs
 
@@ -716,12 +462,6 @@ const presenter = useMemo(() => createGetProductsPresenter(setViewModel), []);
 Both approaches keep the same slices, layers, and dependency rules; only the per-file convention checked by `architecture.test.ts` would differ (`extends` here, `*Factory` types in the functional style).
 A functional style fits better in a product codebase where most code is React, building blocks rarely hold state, and brevity matters more than mirroring the literature. Whichever is chosen, use one style per codebase and enforce it.
 Classes remain mandatory anyway when a library requires one, such as a custom [React error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
-
-#### Parallel work
-
-The nested levels can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
-
-Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
 
 [^1]: In this repository, a [bounded context](https://martinfowler.com/bliki/BoundedContext.html) is implemented by one module, so a bounded context is equivalent to a module here. However, it's not always the case since [a bounded context is not strictly equivalent to a module](https://stackoverflow.com/a/77923055). Indeed, while a module is a technical-oriented concept that defines logical boundaries in the code, a [bounded context](https://deviq.com/domain-driven-design/bounded-context) is a business-oriented one (domain-driven design tactical pattern) that represents a [cohesive area of the business domain](https://ddd-practitioners.com/2023/03/07/the-difference-between-domains-subdomains-and-bounded-contexts/). A module is a technical enabler to implement a bounded context, which can contain one or multiple modules.
 

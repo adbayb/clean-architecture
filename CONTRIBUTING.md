@@ -48,7 +48,7 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
       The hook only wires; the view triggers `controller.execute`.
     - `index.ts`: public API of the slice.
     - A feature slice must not import another feature slice: use the entity slice, a host slot, or
-      merge the slices (see the README section "Modules, slices, and layers").
+      merge the slices (see the README section "Levels of organization").
 3. Expose the module API in `<module>/index.ts` and compose its providers and views in `hosts/web` (modules never import each other; use slots or providers).
 4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and
    controller.
