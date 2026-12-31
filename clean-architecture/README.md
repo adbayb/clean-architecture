@@ -186,14 +186,6 @@ sequenceDiagram
 
 The DummyJSON adapter assigns USD to its prices, preserving the example's existing assumption. The presenter formats the currency supplied with each product; price sorting assumes a single currency in the catalog.
 
-##### Bookmark toggle
-
-The bookmark module reads and changes bookmarks through an entity gateway.
-The gateway uses an in-memory data source, so bookmarks are lost when the page is reloaded.
-When a user toggles a bookmark, another bookmark view stays in sync through the entity slice's change notification, without importing the toggle slice.
-
-The shared gateway serializes toggles per bookmark within this application instance. A persistent source shared across processes would also need atomic concurrency control.
-
 #### Design principles
 
 - Modules bound the blast radius of a change and the language of a context; slices make a change local to one capability; layers keep each slice's business rules independent of its technology.
