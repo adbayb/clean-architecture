@@ -372,7 +372,7 @@ Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/
 
 #### Naming conventions
 
-Component files extend the slice name with their role, in kebab-case:
+Paths below are relative to the slice directory. Component files extend the slice name with their role, in kebab-case:
 
 | Component        | File                                                      | Example                                         |
 | ---------------- | --------------------------------------------------------- | ----------------------------------------------- |
@@ -387,6 +387,10 @@ Component files extend the slice name with their role, in kebab-case:
 | View             | `frameworks/react/<view>.tsx`                             | `GetProductsView`, `BookmarkButton`             |
 | Provider         | `frameworks/react/<entity>-entity-gateway-provider.tsx`   | `ProductEntityGatewayProvider`                  |
 | Data source      | `frameworks/data-sources/<implementation>-data-source.ts` | `ProductDummyJsonDataSource`                    |
+| Host             | `hosts/web/index.tsx`, `hosts/web/main.tsx`               | `Main`                                          |
+| Test             | Colocated `<name>.test.ts` or `<name>.test.tsx`           | `get-products-controller.test.ts`               |
+
+View files and components are named for their purpose (`BookmarkButton`, `BookmarksView`), and classes retain their role suffix (`Controller`, `Presenter`, `Gateway`, `Provider`, `DataSource`).
 
 ### Implementation choices
 
