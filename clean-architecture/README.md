@@ -152,12 +152,9 @@ clean-architecture/src/
       react/                       # Dependency injection and hook contract
 ```
 
-#### Runtime flows
+#### How the levels interact at runtime
 
-The following diagram shows runtime flows, not the direction of source-code dependencies (see [Layers](#layers)).
-Each participant is annotated with its layer. Hooks only wire the view, controller, use case, and presenter, so they are not shown.
-
-##### Product catalog
+To illustrate how the levels interact at runtime, the diagram below follows one module — catalog — through one request: loading products. It shows runtime calls, not the direction of source-code dependencies, which point inward (see [Layers](#layers)). Each participant is annotated with its layer, and hooks — which only wire the view, controller, use case, and presenter — are not shown.
 
 The get products use case receives the search query and the sort direction as input data, so each change runs it again: it reads the products through the entity gateway, filters and sorts them, and the presenter formats the result.
 When the catalog view loads:
