@@ -370,6 +370,24 @@ Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/
 - Controllers, presenters, and view models: adapters extending the `Controller` and `Presenter` base classes (which fix their constructor to the use case input boundary and the view model change handler), and `ViewModel` types.
 - Data sources, providers, hooks, and views: framework details. Hooks (typed with `Hook`) only wire the gateway, interactor, presenter, and controller; views trigger the controller.
 
+#### Naming conventions
+
+Component files extend the slice name with their role, in kebab-case:
+
+| Component        | File                                                      | Example                                         |
+| ---------------- | --------------------------------------------------------- | ----------------------------------------------- |
+| Entity           | `entities/<entity>-entity.ts`                             | `ProductEntity`                                 |
+| Gateway contract | `entities/<entity>-entity.ts`                             | `ProductEntityGatewayBoundary`                  |
+| Use case         | `use-cases/<feature>-use-case.ts`                         | `GetProductsInteractor`, `GetProductsInputData` |
+| Controller       | `adapters/<feature>-controller.ts`                        | `GetProductsController`                         |
+| Presenter        | `adapters/<feature>-presenter.ts`                         | `GetProductsPresenter`                          |
+| View model       | `adapters/<feature>-view-model.ts`                        | `GetProductsViewModel`                          |
+| Gateway          | `adapters/<entity>-entity-gateway.ts`                     | `ProductEntityGateway`                          |
+| Hook             | `frameworks/react/use-<feature>.ts`                       | `useGetProducts`                                |
+| View             | `frameworks/react/<view>.tsx`                             | `GetProductsView`, `BookmarkButton`             |
+| Provider         | `frameworks/react/<entity>-entity-gateway-provider.tsx`   | `ProductEntityGatewayProvider`                  |
+| Data source      | `frameworks/data-sources/<implementation>-data-source.ts` | `ProductDummyJsonDataSource`                    |
+
 ### Implementation choices
 
 #### Development strategy
@@ -503,7 +521,7 @@ Classes remain mandatory anyway when a library requires one, such as a custom [R
 
 We're open to new contributions. The [contributing guide](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md) covers the first contribution and [how to add a module](https://github.com/adbayb/clean-architecture/blob/main/CONTRIBUTING.md#how-to-add-a-module).
 
-Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices). The [pull request template](https://github.com/adbayb/clean-architecture/blob/main/.github/PULL_REQUEST_TEMPLATE.md) asks for a description, screenshots, and resources.
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by the Git hooks and continuous integration. Directories and files follow the naming conventions described in [Slices](#slices) and [Components](#components). The [pull request template](https://github.com/adbayb/clean-architecture/blob/main/.github/PULL_REQUEST_TEMPLATE.md) asks for a description, screenshots, and resources.
 
 <br>
 
