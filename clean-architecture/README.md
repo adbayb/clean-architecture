@@ -93,8 +93,6 @@ The neighboring examples implement a similar catalog with the same modules:
 Modules group business areas, slices group capabilities or entities, and layers separate their responsibilities.
 
 ```text
-layers: frameworks · adapters · use-cases · entities
-source dependencies point inward ▲ · ■ = slice has this layer
                                       host: composes the modules through their public APIs
                                                                 ▼
               ┌─────────────────────────────────────────────────────┐ ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -102,10 +100,10 @@ source dependencies point inward ▲ · ■ = slice has this layer
               │ ┌────────────────────────┬────────────────────────┐ │ │ ┌────────────────────────┬────────────────────────┬────────────────────────┐ │
               │ │  slice: get-products   │     slice: product     │ │ │ │ slice: toggle-bookmark │ slice: view-bookmarks  │    slice: bookmark     │ │
               │ ├────────────────────────┼────────────────────────┤ │ │ ├────────────────────────┼────────────────────────┼────────────────────────┤ │
-frameworks    │ │        ■               │        ■               │ │ │ │        ■               │        ■               │        ■               │ │
-adapters      │ │        ■               │        ■               │ │ │ │        ■               │        ■               │        ■               │ │
-use-cases     │ │        ■               │                        │ │ │ │        ■               │        ■               │                        │ │
-entities      │ │                        │        ■               │ │ │ │                        │                        │        ■               │ │
+frameworks  ▲ │ │        ■               │        ■               │ │ │ │        ■               │        ■               │        ■               │ │
+adapters    │ │ │        ■               │        ■               │ │ │ │        ■               │        ■               │        ■               │ │     layers: source
+use-cases   │ │ │        ■               │                        │ │ │ │        ■               │        ■               │                        │ │     dependencies point
+entities    │ │ │                        │        ■               │ │ │ │                        │                        │        ■               │ │     inward, per slice
               │ └────────────────────────┴────────────────────────┘ │ │ └────────────────────────┴────────────────────────┴────────────────────────┘ │
               └─────────────────────────────────────────────────────┘ └──────────────────────────────────────────────────────────────────────────────┘
                                                                 ▲
