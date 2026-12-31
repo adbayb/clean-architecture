@@ -23,7 +23,7 @@ The codebase combines three complementary approaches:
 - A [modular monolith](#modules) groups the code per bounded context.
 - [Vertical slices](#slices) group the code per business feature within a module.
 
-[Lint rules and architecture tests](#development-and-testing-strategy) check the boundaries between modules, slices, and layers.
+[Lint rules and architecture tests](#testing-strategy) check the boundaries between modules, slices, and layers.
 
 <br>
 
@@ -372,7 +372,17 @@ Used building blocks (including [DDD tactical patterns](https://vaadin.com/blog/
 
 ### Implementation choices
 
-#### Development and testing strategy
+#### Development strategy
+
+The continuous integration workflow installs the locked dependencies, then runs `pnpm build`, `pnpm check`, and `pnpm test`. Pull requests require a Conventional Commits subject and add a changeset for non-internal package changes.
+
+##### Parallel work
+
+The nested levels can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
+
+Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
+
+#### Testing strategy
 
 Two tools check the rules above, except the interaction patterns whose enforcement is a convention or a design decision:
 
@@ -383,19 +393,11 @@ Tests are colocated with the code they exercise. In each module, they cover the 
 Interactor tests replace the gateway and the presenter with test doubles.
 The DummyJSON data source tests stub `fetch`, so they do not prove that the live API is available.
 
-The continuous integration workflow installs the locked dependencies, then runs `pnpm build`, `pnpm check`, and `pnpm test`. Pull requests require a Conventional Commits subject and add a changeset for non-internal package changes.
-
 ##### Alternative boundary tools
 
 Alternatives to `eslint-plugin-boundaries` include [Sheriff](https://github.com/sheriff-arch/sheriff), [dependency-cruiser](https://github.com/sverweij/dependency-cruiser), [Fallow](https://github.com/fallow-rs/fallow) (with care for nested zones), [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS), [Oxlint or ESLint `no-restricted-imports`](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports), and [eslint-plugin-import-x](https://github.com/un-ts/eslint-plugin-import-x), differing in whether they check exports and barrels, dependency graphs and cycles, zones, test-defined rules, or path restrictions.
 
 Any option needs rules tailored to the layout and checks for aliases, relative paths, type-only imports, and dynamic imports.
-
-##### Parallel work
-
-The nested levels can reduce merge conflicts and coordination for multiple coding agents or contributors working on the same application. A feature slice gives one change a narrow, cohesive area; a module gives a larger change clear ownership and language; public entry points make integration points explicit.
-
-Independent feature work stays within separate slices and can proceed without importing or editing another feature slice. Module work is integrated only through the host and public module APIs. Shared kernel changes and host composition are narrower by design but affect several consumers, so they need shared coordination and integration tests. Lint boundaries and `architecture.test.ts` catch cross-slice, cross-module, and inward-dependency violations before merge.
 
 #### Class-based and functional approaches
 
