@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { success } from "../../../../../shared/entities";
-import { ProductDummyJsonDataSource } from "./dummy-json-data-source";
+import { DummyJsonProductDataSource } from "./dummy-json-product-data-source";
 
 const product = {
 	id: 1,
@@ -15,7 +15,7 @@ const product = {
 	thumbnail: "image",
 };
 
-describe(ProductDummyJsonDataSource, () => {
+describe(DummyJsonProductDataSource, () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
@@ -28,7 +28,7 @@ describe(ProductDummyJsonDataSource, () => {
 
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await new ProductDummyJsonDataSource().readMany();
+		const result = await new DummyJsonProductDataSource().readMany();
 
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
 			"https://dummyjson.com/products/?limit=0",
@@ -57,7 +57,7 @@ describe(ProductDummyJsonDataSource, () => {
 			vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({ products }), ok: true }),
 		);
 
-		const results = await new ProductDummyJsonDataSource().readMany();
+		const results = await new DummyJsonProductDataSource().readMany();
 
 		expect(
 			results.map(({ type }) => {
@@ -74,7 +74,7 @@ describe(ProductDummyJsonDataSource, () => {
 				vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue(payload), ok: true }),
 			);
 
-			await expect(new ProductDummyJsonDataSource().readMany()).resolves.toMatchObject([
+			await expect(new DummyJsonProductDataSource().readMany()).resolves.toMatchObject([
 				{ payload: { code: "unavailable" }, type: "failure" },
 			]);
 		},
@@ -86,7 +86,7 @@ describe(ProductDummyJsonDataSource, () => {
 			vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: "Server Error" }),
 		);
 
-		const result = await new ProductDummyJsonDataSource().readMany();
+		const result = await new DummyJsonProductDataSource().readMany();
 
 		expect(result).toMatchObject([{ payload: { code: "unavailable" }, type: "failure" }]);
 	});
