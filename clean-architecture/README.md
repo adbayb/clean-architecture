@@ -209,10 +209,6 @@ The [folder structure](#folder-structure) above shows the web host, business mod
 - The [`catalog` bounded context](https://deviq.com/domain-driven-design/bounded-context) provides product discovery and browsing.
 - The [`bookmark` bounded context](https://deviq.com/domain-driven-design/bounded-context) manages bookmarked products.
 
-#### Host (composition root)
-
-`hosts/web/index.tsx` starts `main.tsx`, which composes the module providers and views. Each React provider chooses its data source and constructs a shared gateway, while feature hooks wire presenters, use cases, and controllers. Replacing DummyJSON requires changing the product provider's wiring, not the inner layers.
-
 #### Shared kernel
 
 The [shared directory](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/shared) is organized by the same layers as a slice, so the same dependency rules apply to it and nothing can leak through a single flat entry point:
@@ -323,7 +319,7 @@ Slices follow these rules:
 - [Application business rules (use cases)](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/get-products/use-cases): Coordinate application behavior through inner-owned contracts. The get-products interactor obtains products from a gateway and sends output to a presenter.
 - [Interface adapters](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/get-products/adapters): Translate between use cases and external representations. The controller invokes the interactor, the presenter formats its output for the view, and the [product gateway](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/adapters) converts data-source records into entities.
 - [Frameworks and drivers](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/modules/catalog/product/frameworks): Integrate external technologies, grouped by role: `react/` holds everything that imports React (views, hooks, providers) and `data-sources/` holds I/O implementations. The example uses a React view and provider and a DummyJSON network data source.
-- [Hosts](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/hosts): Form the outermost layer, providing entry points and composing modules. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server. The host is not depicted in the diagram above. See [Host (composition root)](#host-composition-root) under Modules.
+- [Hosts](https://github.com/adbayb/clean-architecture/tree/main/clean-architecture/src/hosts): Form the outermost layer, providing entry points and composing modules. Similar to the configurator in [Hexagonal Architecture](https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf), the host includes the main component described in the Clean Architecture book. It sits on the driver side, such as a web UI, CLI, or back-end server. The host is not depicted in the diagram above. Here, `hosts/web/index.tsx` starts `main.tsx`, which composes the module providers and views. Each React provider chooses its data source and constructs a shared gateway, while feature hooks wire presenters, use cases, and controllers. Replacing DummyJSON requires changing the product provider's wiring, not the inner layers.
 
 The Clean Architecture dependency rule applies **inside every slice**: source dependencies point inward (frameworks and drivers, then interface adapters, then use cases, then entities), and an inner layer never knows an outer one.
 Importing a file of the same layer, such as one framework file importing another, does not point the wrong way and is allowed.
