@@ -6,7 +6,7 @@ import type {
 } from "../../adapters/product-entity-gateway";
 
 /** The fields read from a DummyJSON product, which has more of them. */
-type ProductDummyJsonDataSourceDto = {
+type DummyJsonProductDataSourceDto = {
 	id: number;
 	title: string;
 	brand?: string;
@@ -18,7 +18,7 @@ type ProductDummyJsonDataSourceDto = {
 	thumbnail: string;
 };
 
-export class ProductDummyJsonDataSource
+export class DummyJsonProductDataSource
 	extends NetworkDataSource<ProductDataSourceBoundaryDto>
 	implements ProductDataSourceBoundary
 {
@@ -26,14 +26,14 @@ export class ProductDummyJsonDataSource
 		super("https://dummyjson.com/products/");
 	}
 
-	private static isProduct(input: unknown): input is ProductDummyJsonDataSourceDto {
+	private static isProduct(input: unknown): input is DummyJsonProductDataSourceDto {
 		return (
-			ProductDummyJsonDataSource.isRecord(input) &&
+			DummyJsonProductDataSource.isRecord(input) &&
 			typeof input.id === "number" &&
 			typeof input.title === "string" &&
 			["string", "undefined"].includes(typeof input.brand) &&
 			typeof input.category === "string" &&
-			ProductDummyJsonDataSource.isRecord(input.meta) &&
+			DummyJsonProductDataSource.isRecord(input.meta) &&
 			typeof input.meta.createdAt === "string" &&
 			typeof input.price === "number" &&
 			typeof input.thumbnail === "string"
@@ -41,7 +41,7 @@ export class ProductDummyJsonDataSource
 	}
 
 	private static isProductList(input: unknown): input is { products: unknown[] } {
-		return ProductDummyJsonDataSource.isRecord(input) && Array.isArray(input.products);
+		return DummyJsonProductDataSource.isRecord(input) && Array.isArray(input.products);
 	}
 
 	private static isRecord(input: unknown): input is Record<string, unknown> {
@@ -56,7 +56,7 @@ export class ProductDummyJsonDataSource
 			return [result];
 		}
 
-		if (!ProductDummyJsonDataSource.isProductList(result.payload)) {
+		if (!DummyJsonProductDataSource.isProductList(result.payload)) {
 			return [failure(new DomainError("unavailable", "DummyJSON returned no product list."))];
 		}
 
@@ -66,7 +66,7 @@ export class ProductDummyJsonDataSource
 	}
 
 	protected toDto(input: unknown) {
-		if (!ProductDummyJsonDataSource.isProduct(input)) {
+		if (!DummyJsonProductDataSource.isProduct(input)) {
 			return failure(new DomainError("invalid", "DummyJSON returned a malformed product."));
 		}
 
