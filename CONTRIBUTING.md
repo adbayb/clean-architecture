@@ -8,13 +8,13 @@ It can be about reporting an issue, proposing a bug fix, adding some features, a
 
 ## 🥇 Your first contribution
 
-1. Read the [Architecture section of the README](./README.md#️-architecture), in particular [Modules, slices, and layers](./README.md#modules-slices-and-layers).
+1. Read the [Architecture section of the README](./README.md#️-architecture), in particular the [levels of organization](./README.md#levels-of-organization).
 2. Install the dependencies with `pnpm install`, then run `pnpm check` and `pnpm test` to get a green baseline.
 3. Follow the recipe below, and run the checks listed in [AGENTS.md](./AGENTS.md) before opening a pull request.
 
 ## 🗂️ Conventions
 
-The conventions (slice naming, file recipe, dependency rules, interaction patterns) are documented in the [README](./README.md#modules-slices-and-layers) and enforced by `clean-architecture/src/architecture.test.ts` and the [Oxlint configuration](./oxlint.config.ts). Commits follow the [Conventional Commits](https://www.conventionalcommits.org/) specification.
+The conventions (slice naming, file recipe, dependency rules, interaction patterns) are documented in the [README](./README.md#levels-of-organization) and enforced by `clean-architecture/src/architecture.test.ts` and the [Oxlint configuration](./oxlint.config.ts). Commits follow the [Conventional Commits](https://www.conventionalcommits.org/) specification.
 
 ## 👨‍🍳 Recipes
 
@@ -48,7 +48,7 @@ Name feature slices with a verb phrase (`<verb>-<noun>`) and entity slices with 
       The hook only wires; the view triggers `controller.execute`.
     - `index.ts`: public API of the slice.
     - A feature slice must not import another feature slice: use the entity slice, a host slot, or
-      merge the slices (see the README section "Modules, slices, and layers").
+      merge the slices (see the README section "Levels of organization").
 3. Expose the module API in `<module>/index.ts` and compose its providers and views in `hosts/web` (modules never import each other; use slots or providers).
 4. Test each layer: entity, gateway, data source, interactor (success and failure), presenter and
    controller.
